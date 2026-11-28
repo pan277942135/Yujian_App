@@ -61,7 +61,6 @@ import kotlin.math.min
  */
 class SlimSamSegmenter(
     private val context: Context,
-    private val expandRatio: Float = 0.12f,
     private val eventSink: (SlimSamRuntimeEvent) -> Unit = {},
 ) : AutoCloseable {
 
@@ -69,10 +68,10 @@ class SlimSamSegmenter(
     private val threadAllocation = RecognitionModelThreadPolicy.allocate()
 
     private val visionSessionOptionsDelegate = lazy {
-        createSessionOptions(model = "vision", disableCpuArena = true)
+        createSessionOptions(model = "vision")
     }
     private val decoderSessionOptionsDelegate = lazy {
-        createSessionOptions(model = "decoder", disableCpuArena = false)
+        createSessionOptions(model = "decoder")
     }
     private val visionSessionOptions: OrtSession.SessionOptions get() = visionSessionOptionsDelegate.value
     private val decoderSessionOptions: OrtSession.SessionOptions get() = decoderSessionOptionsDelegate.value
@@ -122,6 +121,26 @@ class SlimSamSegmenter(
             decoderTensorMetadata = null
             verifiedVisionModelBytes = null
             verifiedDecoderModelBytes = null
+            closeFailure?.let { throw it }
+        }
+    }
+
+    internal fun setNativeSessionStateListener(listener: ((SlimSamNativeSessionSnapshot) -> Unit)?) {
+        nativeSessionGate.setStateListener(listener)
+    }
+
+    internal fun setSessionGeneration(generation: Long) {
+        nativeSessionGate.setSessionGeneration(generation)
+    }
+
+    private fun requireNativeSessionAdmission(stage: String) {
+        val state = nativeSessionGate.snapshot()
+        if (!state.acceptingRuns || state.poisoned) {
+            throw SlimSamModelException(
+                errorCode = if (state.poisoned) "NATIVE_SESSION_POISONED" else "NATIVE_SESSION_UNAVAILABLE",
+                message = state.poisonReason ?: "SlimSAM Native Session is not accepting work",
+                stage = stage,
+            )
         }
     }
 
@@ -406,6 +425,18 @@ class SlimSamSegmenter(
         cachedPhotoCount = if (embeddingCache.hasValue()) 1 else 0,
         activeNativeRunCount = nativeSessionGate.snapshot().activeRunCount,
         nativeSessionPoisoned = nativeSessionGate.snapshot().poisoned,
+        processorReady = processorAssetsVerified,
+        sessionGeneration = nativeSessionGate.snapshot().sessionGeneration,
+        sessionGateHealthy = nativeSessionGate.snapshot().acceptingRuns && !nativeSessionGate.snapshot().poisoned,
+        generationInvalidated = nativeSessionGate.snapshot().generationInvalidated,
+        nativeRunId = nativeSessionGate.snapshot().nativeRunId,
+        nativeRunStarted = nativeSessionGate.snapshot().nativeRunStarted,
+        nativeRunReturned = nativeSessionGate.snapshot().nativeRunReturned,
+        terminationRequested = nativeSessionGate.snapshot().terminationRequested,
+        terminationConfirmed = nativeSessionGate.snapshot().terminationConfirmed,
+        cleanupCompleted = nativeSessionGate.snapshot().cleanupCompleted,
+        sessionResourcesClosed = nativeSessionGate.snapshot().resourcesClosed,
+        sessionCloseFailure = nativeSessionGate.snapshot().resourceCloseFailure,
     )
 
     fun clearEmbedding(reason: String) {
@@ -432,6 +463,7 @@ class SlimSamSegmenter(
         photoSha256: String,
         identity: RecognitionModelIdentity? = null,
     ) {
+        requireNativeSessionAdmission("PHOTO_EMBEDDING_ADMISSION")
         val operationJob = currentCoroutineContext()[Job]
             ?: throw IllegalStateException("SlimSAM embedding run requires a coroutine Job")
         require(source.width > 0 && source.height > 0) { "Bitmap dimensions must be greater than zero" }
@@ -443,17 +475,17 @@ class SlimSamSegmenter(
             "photoSha256=$photoSha256 source=${source.width}x${source.height}")
     }
 
-    private fun createSessionOptions(model: String, disableCpuArena: Boolean): OrtSession.SessionOptions =
+    private fun createSessionOptions(model: String): OrtSession.SessionOptions =
         OrtSession.SessionOptions().apply {
             val threadCount = threadAllocation.visionEncoderThreads
+            setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
             setIntraOpNumThreads(threadCount)
             setInterOpNumThreads(1)
-            if (disableCpuArena) setCPUArenaAllocator(false)
             Log.i(
                 TAG,
                 "SLIMSAM_SESSION_POLICY model=$model " +
-                    "processors=${threadAllocation.availableProcessors} intra_op=$threadCount inter_op=1 " +
-                    "cpu_arena=${if (disableCpuArena) "DISABLED" else "ORT_DEFAULT"} " +
+                    "processors=${threadAllocation.availableProcessors} optimization=ALL_OPT " +
+                    "intra_op=$threadCount inter_op=1 cpu_arena=ORT_DEFAULT " +
                     "detector_intra_op=${threadAllocation.detectorThreads} " +
                     "classifier_intra_op=${threadAllocation.classifierThreads}",
             )
@@ -575,6 +607,7 @@ class SlimSamSegmenter(
         detectorConfidence: Float? = null,
     ): FishSubjectResult =
         withContext(Dispatchers.Default) {
+            requireNativeSessionAdmission("MASK_ATTEMPT_ADMISSION")
             val operationJob = currentCoroutineContext()[Job]
                 ?: throw IllegalStateException("SlimSAM segmentation requires a coroutine Job")
             val started = SystemClock.elapsedRealtimeNanos()
@@ -850,6 +883,7 @@ class SlimSamSegmenter(
         operationJob: Job,
     ): CachedVisionEmbedding {
         operationJob.ensureActive()
+        requireNativeSessionAdmission("EMBEDDING_ADMISSION")
         require(photoSha256.isSha256()) { "Canonical photo SHA-256 is required for embedding cache" }
         identity?.photoIdentity?.let { photo ->
             require(photo.isValid() && photo.canonicalPixelSha256 == photoSha256 &&
@@ -888,6 +922,7 @@ class SlimSamSegmenter(
         syntheticZeroInput: Boolean = false,
     ): CachedVisionEmbedding {
         operationJob.ensureActive()
+        requireNativeSessionAdmission("PHOTO_PREPROCESS_ADMISSION")
         if (cacheResult) {
             val evicted = embeddingCache.activate(cacheKey)
             if (evicted) {
@@ -975,6 +1010,7 @@ class SlimSamSegmenter(
         val preprocessingEndedNs = SystemClock.elapsedRealtimeNanos()
         recordTiming(identity, "PHOTO_PREPROCESS", "PHOTO_PREPROCESS_END", preprocessingStartedNs, preprocessingEndedNs, "PASS")
 
+        requireNativeSessionAdmission("VISION_ENCODER_ADMISSION")
         val session = getVisionSession()
         val shape = longArrayOf(1, 3, 1024, 1024)
 
@@ -1063,6 +1099,7 @@ class SlimSamSegmenter(
             }
             deadlineGuard?.throwIfExpired()
             operationJob.ensureActive()
+            requireNativeSessionAdmission("VISION_OUTPUT_ADMISSION")
             val encoderStart = SystemClock.elapsedRealtimeNanos()
             recordTiming(
                 identity,
@@ -1293,6 +1330,7 @@ class SlimSamSegmenter(
         )
         operationJob.ensureActive()
         if (cacheResult) {
+            requireNativeSessionAdmission("EMBEDDING_CACHE_PUBLISH")
             check(embeddingCache.putIfActive(cacheKey, cached)) { "Stale SlimSAM embedding write rejected" }
             val cacheWriteAt = SystemClock.elapsedRealtimeNanos()
             recordTiming(identity, "EMBEDDING_CACHE", "EMBEDDING_CACHE_WRITE", cacheWriteAt, cacheWriteAt, "STORED")
@@ -1307,6 +1345,7 @@ class SlimSamSegmenter(
         operationJob: Job,
     ): SlimSamDecoderOutput {
         operationJob.ensureActive()
+        requireNativeSessionAdmission("MASK_DECODER_ADMISSION")
         val decoderStartedAtNs = SystemClock.elapsedRealtimeNanos()
         val decoder = getDecoderSession()
         val numPoints = points.size
@@ -1423,6 +1462,7 @@ class SlimSamSegmenter(
             }
             deadlineGuard?.throwIfExpired()
             operationJob.ensureActive()
+            requireNativeSessionAdmission("MASK_DECODER_NATIVE_ADMISSION")
             val nativeStartNs = SystemClock.elapsedRealtimeNanos()
             recordTiming(
                 identity,
@@ -1447,6 +1487,7 @@ class SlimSamSegmenter(
             }
             deadlineGuard?.throwIfExpired()
             operationJob.ensureActive()
+            requireNativeSessionAdmission("MASK_DECODER_OUTPUT_ADMISSION")
 
             val iouScoresTensor = result["iou_scores"].get() as OnnxTensor
             val predMasksTensor = result["pred_masks"].get() as OnnxTensor
@@ -1682,6 +1723,7 @@ class SlimSamSegmenter(
         terminationWaitMs = SlimSamNativeRunController.DEFAULT_TERMINATION_WAIT_MS,
         setTerminate = { runOptions.setTerminate(true) },
         onEvent = { event, detail ->
+            nativeSessionGate.observeNativeRunEvent(runOptionsId, event)
             val now = SystemClock.elapsedRealtimeNanos()
             val logEvent = Runnable {
                 val unconfirmed = event.contains("UNCONFIRMED")
@@ -1708,7 +1750,7 @@ class SlimSamSegmenter(
                 .onFailure { logEvent.run() }
         },
         onTerminationUnconfirmed = { reason ->
-            nativeSessionGate.poison()
+            nativeSessionGate.poison(reason, runOptionsId)
             Log.e(TAG, "NATIVE_TERMINATION_UNCONFIRMED runOptionsId=$runOptionsId stage=$stage reason=$reason")
         },
     )

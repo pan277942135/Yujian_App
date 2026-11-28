@@ -7,8 +7,10 @@ import com.yujian.ai.model.SelectedImage
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-data class SubjectCropConfig(val expandRatio: Float = 0.45f) {
-    init { require(expandRatio >= 0f && expandRatio <= 1f) }
+data class SubjectCropConfig(
+    val expandRatio: Float = SlimSamMaskQualityGate.DETECTION_CLIP_PADDING_RATIO,
+) {
+    init { require(expandRatio == SlimSamMaskQualityGate.DETECTION_CLIP_PADDING_RATIO) }
 }
 
 /** UI-facing facade for the Application-owned SlimSAM runtime. Closing this facade never closes Sessions. */

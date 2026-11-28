@@ -34,7 +34,10 @@ class FishSubjectModelManager(
 
 fun SlimSamRuntimeSnapshot.toSubjectModelState(): SubjectModelState = when (state) {
     SlimSamRuntimeState.READY -> SubjectModelState(SubjectModelStatus.READY)
-    SlimSamRuntimeState.FAILED, SlimSamRuntimeState.DEGRADED -> SubjectModelState(
+    SlimSamRuntimeState.FAILED,
+    SlimSamRuntimeState.DEGRADED,
+    SlimSamRuntimeState.DEGRADED_POISONED,
+    SlimSamRuntimeState.CLOSED -> SubjectModelState(
         status = SubjectModelStatus.FAILED,
         errorCode = errorCode ?: "SLIMSAM_RUNTIME_NOT_READY",
         errorMessage = errorMessage ?: "SlimSAM Session initialization did not complete",
@@ -43,5 +46,6 @@ fun SlimSamRuntimeSnapshot.toSubjectModelState(): SubjectModelState = when (stat
     SlimSamRuntimeState.ASSETS_VERIFYING,
     SlimSamRuntimeState.ORT_INITIALIZING,
     SlimSamRuntimeState.VISION_LOADING,
-    SlimSamRuntimeState.DECODER_LOADING -> SubjectModelState(SubjectModelStatus.DOWNLOADING)
+    SlimSamRuntimeState.DECODER_LOADING,
+    SlimSamRuntimeState.REINITIALIZING -> SubjectModelState(SubjectModelStatus.DOWNLOADING)
 }

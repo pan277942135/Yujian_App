@@ -314,6 +314,17 @@ internal data class SlimSamNativeSessionSnapshot(
     val poisoned: Boolean,
     val closeRequested: Boolean,
     val resourcesClosed: Boolean,
+    val sessionGeneration: Long,
+    val generationInvalidated: Boolean,
+    val poisonReason: String?,
+    val poisonRunId: String?,
+    val nativeRunId: String?,
+    val nativeRunStarted: Boolean,
+    val nativeRunReturned: Boolean,
+    val terminationRequested: Boolean,
+    val terminationConfirmed: Boolean,
+    val cleanupCompleted: Boolean,
+    val resourceCloseFailure: String?,
 )
 
 /** Defers closing ORT Sessions and their shared SessionOptions until every Native run lease is released. */
@@ -326,6 +337,63 @@ internal class SlimSamNativeSessionGate(
     private var poisoned = false
     private var closeRequested = false
     private var resourcesClosed = false
+    private var resourcesCloseStarted = false
+    private var sessionGeneration = 1L
+    private var generationInvalidated = false
+    private var poisonReason: String? = null
+    private var poisonRunId: String? = null
+    private var nativeRunId: String? = null
+    private var nativeRunStarted = false
+    private var nativeRunReturned = false
+    private var terminationRequested = false
+    private var terminationConfirmed = false
+    private var cleanupCompleted = false
+    private var resourceCloseFailure: String? = null
+    @Volatile private var stateListener: ((SlimSamNativeSessionSnapshot) -> Unit)? = null
+
+    fun setStateListener(listener: ((SlimSamNativeSessionSnapshot) -> Unit)?) {
+        stateListener = listener
+        listener?.invoke(snapshot())
+    }
+
+    fun setSessionGeneration(generation: Long) {
+        require(generation > 0L)
+        val current = synchronized(lock) {
+            check(activeRunCount == 0 && !closeRequested && !poisoned && !resourcesCloseStarted) {
+                "Session generation can only be assigned before Native Sessions are used"
+            }
+            sessionGeneration = generation
+            snapshotLocked()
+        }
+        stateListener?.invoke(current)
+    }
+
+    fun observeNativeRunEvent(runId: String, event: String) {
+        val current = synchronized(lock) {
+            if (nativeRunId == null || event == "NATIVE_RUN_STARTED") {
+                nativeRunId = runId
+                if (event == "NATIVE_RUN_STARTED") {
+                    nativeRunStarted = true
+                    nativeRunReturned = false
+                    terminationRequested = false
+                    terminationConfirmed = false
+                    cleanupCompleted = false
+                }
+            }
+            if (nativeRunId == runId) {
+                when (event) {
+                    "NATIVE_TERMINATE_REQUESTED" -> terminationRequested = true
+                    "NATIVE_RUN_RETURNED" -> {
+                        nativeRunReturned = true
+                        terminationConfirmed = terminationRequested
+                    }
+                    "RESOURCE_CLEANUP_END" -> cleanupCompleted = true
+                }
+            }
+            snapshotLocked()
+        }
+        stateListener?.invoke(current)
+    }
 
     fun acquire(): Lease? = synchronized(lock) {
         if (!acceptingRuns || closeRequested || resourcesClosed || activeRunCount != 0) return@synchronized null
@@ -339,29 +407,49 @@ internal class SlimSamNativeSessionGate(
             closeRequested = true
             takeCloseOwnershipLocked()
         }
-        if (shouldClose) closeResources()
+        if (shouldClose) closeResourcesSafely()
+        else stateListener?.invoke(snapshot())
     }
 
     /** A run exceeding the bounded termination wait makes its Sessions permanently non-reusable. */
-    fun poison() {
+    fun poison(reason: String = "NATIVE_TERMINATION_UNCONFIRMED", runId: String? = null) {
         val shouldClose = synchronized(lock) {
             acceptingRuns = false
-            poisoned = true
+            if (!poisoned) {
+                poisoned = true
+                poisonReason = reason
+                poisonRunId = runId ?: nativeRunId
+                sessionGeneration += 1L
+                generationInvalidated = true
+            }
             closeRequested = true
             takeCloseOwnershipLocked()
         }
-        if (shouldClose) closeResources()
+        stateListener?.invoke(snapshot())
+        if (shouldClose) closeResourcesSafely()
     }
 
-    fun snapshot() = synchronized(lock) {
+    fun snapshot() = synchronized(lock) { snapshotLocked() }
+
+    private fun snapshotLocked() =
         SlimSamNativeSessionSnapshot(
             activeRunCount = activeRunCount,
             acceptingRuns = acceptingRuns && !closeRequested && !resourcesClosed,
             poisoned = poisoned,
             closeRequested = closeRequested,
             resourcesClosed = resourcesClosed,
+            sessionGeneration = sessionGeneration,
+            generationInvalidated = generationInvalidated,
+            poisonReason = poisonReason,
+            poisonRunId = poisonRunId,
+            nativeRunId = nativeRunId,
+            nativeRunStarted = nativeRunStarted,
+            nativeRunReturned = nativeRunReturned,
+            terminationRequested = terminationRequested,
+            terminationConfirmed = terminationConfirmed,
+            cleanupCompleted = cleanupCompleted,
+            resourceCloseFailure = resourceCloseFailure,
         )
-    }
 
     private fun release() {
         val shouldClose = synchronized(lock) {
@@ -369,13 +457,23 @@ internal class SlimSamNativeSessionGate(
             activeRunCount -= 1
             takeCloseOwnershipLocked()
         }
-        if (shouldClose) closeResources()
+        if (shouldClose) closeResourcesSafely() else stateListener?.invoke(snapshot())
     }
 
     private fun takeCloseOwnershipLocked(): Boolean {
-        if (!closeRequested || activeRunCount != 0 || resourcesClosed) return false
-        resourcesClosed = true
+        if (!closeRequested || activeRunCount != 0 || resourcesCloseStarted || resourcesClosed) return false
+        resourcesCloseStarted = true
         return true
+    }
+
+    private fun closeResourcesSafely() {
+        val failure = runCatching { closeResources() }.exceptionOrNull()
+        val current = synchronized(lock) {
+            resourcesClosed = failure == null
+            resourceCloseFailure = failure?.let { "${it.javaClass.simpleName}:${it.message.orEmpty()}" }
+            snapshotLocked()
+        }
+        stateListener?.invoke(current)
     }
 
     inner class Lease internal constructor() : AutoCloseable {
@@ -385,6 +483,19 @@ internal class SlimSamNativeSessionGate(
             if (released.compareAndSet(false, true)) release()
         }
     }
+}
+
+internal object SlimSamSessionRecoveryReadiness {
+    fun isSafe(
+        poisoned: Boolean,
+        generationInvalidated: Boolean,
+        nativeRunStarted: Boolean,
+        nativeRunReturned: Boolean,
+        activeRunLeaseCount: Int,
+        oldSessionCloseConfirmed: Boolean,
+        closeFailure: String?,
+    ): Boolean = poisoned && generationInvalidated && nativeRunStarted && nativeRunReturned &&
+        activeRunLeaseCount == 0 && oldSessionCloseConfirmed && closeFailure == null
 }
 
 internal object SlimSamNativeRunExecutors {

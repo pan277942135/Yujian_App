@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 enum class SlimSamRuntimeState {
     NOT_STARTED,
@@ -33,6 +34,9 @@ enum class SlimSamRuntimeState {
     DECODER_LOADING,
     READY,
     DEGRADED,
+    DEGRADED_POISONED,
+    REINITIALIZING,
+    CLOSED,
     FAILED,
 }
 
@@ -52,6 +56,22 @@ data class SlimSamRuntimeSnapshot(
     val exceptionClass: String? = null,
     val rootCause: String? = null,
     val tensorMetadata: String? = null,
+    val decoderSmokeStatus: String? = null,
+    val encoderWarmupStatus: String? = null,
+    val nativeSessionPoisoned: Boolean = false,
+    val poisonReason: String? = null,
+    val poisonRunId: String? = null,
+    val sessionGeneration: Long = 1L,
+    val generationInvalidated: Boolean = false,
+    val activeNativeRunLeaseCount: Int = 0,
+    val nativeRunId: String? = null,
+    val nativeRunStarted: Boolean = false,
+    val nativeRunReturned: Boolean = false,
+    val terminationRequested: Boolean = false,
+    val terminationConfirmed: Boolean = false,
+    val cleanupCompleted: Boolean = false,
+    val sessionResourcesClosed: Boolean = false,
+    val sessionCloseFailure: String? = null,
     val updatedUptimeNs: Long = 0L,
 )
 
@@ -111,6 +131,7 @@ class SlimSamRuntimeManager(
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val operationMutex = Mutex()
     private val activeOperations = AtomicInteger(0)
+    private val runtimeGeneration = AtomicLong(1L)
     private val preloadLock = Any()
     private var preloadJob: Job? = null
     @Volatile private var segmenter: SlimSamSegmenter? = null
@@ -121,7 +142,7 @@ class SlimSamRuntimeManager(
     private val mutableState = MutableStateFlow(SlimSamRuntimeSnapshot())
     val state: StateFlow<SlimSamRuntimeSnapshot> = mutableState.asStateFlow()
 
-    private val initializationGate = SlimSamInitializationGate { attempt -> initialize(attempt) }
+    private var initializationGate = newInitializationGate()
 
     /** Safe to call repeatedly from Application startup and an early recognition request. */
     fun startPreload(applicationCreateStartUptimeNs: Long? = null) {
@@ -132,18 +153,23 @@ class SlimSamRuntimeManager(
             record("APP_STARTUP", "APP_CREATE_END", started, ended, "PRELOAD_SCHEDULED")
         }
         synchronized(preloadLock) {
-            if (mutableState.value.state == SlimSamRuntimeState.READY || preloadJob?.isActive == true) return
+            if (mutableState.value.state == SlimSamRuntimeState.READY ||
+                mutableState.value.state == SlimSamRuntimeState.CLOSED || preloadJob?.isActive == true
+            ) return
+            if (mutableState.value.state == SlimSamRuntimeState.DEGRADED_POISONED) return
             if (mutableState.value.state == SlimSamRuntimeState.FAILED) return
+            val gate = initializationGate
             preloadJob = scope.launch(dispatcher) {
                 try {
-                    initializationGate.ensureReady()
-                    if (mutableState.value.state != SlimSamRuntimeState.READY) {
-                        updateState(SlimSamRuntimeState.READY, "RUNTIME_READY")
+                    gate.ensureReady()
+                    check(mutableState.value.state == SlimSamRuntimeState.READY) {
+                        "Initialization gate returned without the production runtime reaching READY"
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Throwable) {
-                    val attempts = initializationGate.attemptCount
+                    if (mutableState.value.state == SlimSamRuntimeState.DEGRADED_POISONED) return@launch
+                    val attempts = gate.attemptCount
                     val failure = error.slimSamFailureDetails()
                     updateState(
                         state = SlimSamRuntimeState.FAILED,
@@ -187,8 +213,9 @@ class SlimSamRuntimeManager(
         val snapshot = mutableState.value
         if (snapshot.state != SlimSamRuntimeState.READY) {
             throw SlimSamModelException(
-                snapshot.errorCode ?: "SLIMSAM_RUNTIME_NOT_READY",
-                snapshot.errorMessage ?: "SlimSAM ONNX Sessions are not ready (${snapshot.state})",
+                snapshot.errorCode ?: if (snapshot.state == SlimSamRuntimeState.DEGRADED_POISONED)
+                    "NATIVE_SESSION_POISONED" else "SLIMSAM_RUNTIME_NOT_READY",
+                snapshot.errorMessage ?: snapshot.poisonReason ?: "SlimSAM ONNX Sessions are not ready (${snapshot.state})",
                 snapshot.stage,
             )
         }
@@ -339,8 +366,74 @@ class SlimSamRuntimeManager(
         operationMutex.withLock {
             segmenter?.close()
             segmenter = null
+            mutableState.value = mutableState.value.copy(
+                state = SlimSamRuntimeState.CLOSED,
+                stage = "PROCESS_RUNTIME_CLOSED",
+                visionSessionReady = false,
+                decoderSessionReady = false,
+                updatedUptimeNs = SystemClock.elapsedRealtimeNanos(),
+            )
         }
         scope.cancel()
+    }
+
+    /** Rebuilds the process Sessions only after the poisoned Native run and old resource close are confirmed. */
+    suspend fun recoverPoisonedRuntime() {
+        val poisonedState = mutableState.value
+        check(poisonedState.state == SlimSamRuntimeState.DEGRADED_POISONED) {
+            "SlimSAM runtime recovery is only valid after Native Session poison"
+        }
+        check(activeOperations.get() == 0) { "Active SlimSAM operations must settle before Session recovery" }
+        val oldWorker = requireNotNull(segmenter) { "Poisoned SlimSAM Segmenter is missing" }
+        val oldStats = oldWorker.runtimeStats()
+        check(SlimSamSessionRecoveryReadiness.isSafe(
+            poisoned = oldStats.nativeSessionPoisoned,
+            generationInvalidated = oldStats.generationInvalidated,
+            nativeRunStarted = oldStats.nativeRunStarted,
+            nativeRunReturned = oldStats.nativeRunReturned,
+            activeRunLeaseCount = oldStats.activeNativeRunCount,
+            oldSessionCloseConfirmed = oldStats.sessionResourcesClosed,
+            closeFailure = oldStats.sessionCloseFailure,
+        )) { "NATIVE_SESSION_RECOVERY_NOT_SAFE:${oldStats.sessionCloseFailure ?: oldStats.nativeRunId}" }
+
+        operationMutex.withLock {
+            val latest = oldWorker.runtimeStats()
+            check(latest.activeNativeRunCount == 0 && latest.sessionResourcesClosed && latest.nativeRunReturned) {
+                "Poisoned Session changed while recovery was being prepared"
+            }
+            oldWorker.close()
+            segmenter = null
+        }
+        runtimeGeneration.set(oldStats.sessionGeneration)
+        synchronized(preloadLock) {
+            check(preloadJob?.isActive != true) { "Poisoned runtime initialization is still active" }
+            initializationGate = newInitializationGate()
+            preloadJob = null
+            mutableState.value = mutableState.value.copy(
+                state = SlimSamRuntimeState.REINITIALIZING,
+                stage = "SAFE_SESSION_REINITIALIZATION",
+                errorCode = null,
+                errorMessage = null,
+                exceptionClass = null,
+                rootCause = null,
+                tensorMetadata = null,
+                nativeSessionPoisoned = false,
+                poisonReason = null,
+                poisonRunId = null,
+                generationInvalidated = false,
+                sessionResourcesClosed = false,
+                sessionCloseFailure = null,
+                decoderSmokeStatus = null,
+                encoderWarmupStatus = null,
+                updatedUptimeNs = SystemClock.elapsedRealtimeNanos(),
+            )
+        }
+        startPreload()
+        val job = synchronized(preloadLock) { preloadJob }
+        job?.join()
+        check(mutableState.value.state == SlimSamRuntimeState.READY) {
+            "SlimSAM Session reinitialization did not reach READY: ${mutableState.value.errorCode ?: mutableState.value.state}"
+        }
     }
 
     private suspend fun initialize(attempt: Int) {
@@ -362,9 +455,40 @@ class SlimSamRuntimeManager(
             updateState(SlimSamRuntimeState.DECODER_LOADING, "DECODER_SESSION_CREATE", attempt)
             timedStage("DECODER_SESSION_CREATE", attempt) { worker.preloadDecoderSession() }
 
+            currentStage = "DECODER_REAL_SMOKE_CHECK"
+            updateState(SlimSamRuntimeState.DECODER_LOADING, currentStage, attempt)
+            val decoderSmoke = timedStage(
+                stage = currentStage,
+                attempt = attempt,
+                resultStatus = { it.status },
+            ) { worker.runDecoderSmokeCheck() }
+            check(decoderSmoke.status == "PASS") {
+                "Decoder real Session.run smoke check did not pass: ${decoderSmoke.status} ${decoderSmoke.detail.orEmpty()}"
+            }
+            updateState(mutableState.value.state, currentStage, attempt, decoderSmokeStatus = decoderSmoke.status)
+
+            currentStage = "ENCODER_SYNTHETIC_WARMUP"
+            updateState(SlimSamRuntimeState.DECODER_LOADING, currentStage, attempt)
+            val encoderWarmup = timedStage(
+                stage = currentStage,
+                attempt = attempt,
+                resultStatus = { it.status },
+            ) { worker.runEncoderSyntheticWarmup() }
+            check(encoderWarmup.status == "PASS" || encoderWarmup.status == "SKIPPED_RESOURCE") {
+                "Encoder synthetic warmup returned an invalid status: ${encoderWarmup.status}"
+            }
+            updateState(mutableState.value.state, currentStage, attempt, encoderWarmupStatus = encoderWarmup.status)
+
             val stats = worker.runtimeStats()
-            check(SlimSamSessionReadiness.isReady(stats.visionSessionReady, stats.decoderSessionReady)) {
-                "Session metadata validation completed without both validated Sessions READY"
+            check(SlimSamSessionReadiness.isReady(
+                visionReady = stats.visionSessionReady,
+                decoderReady = stats.decoderSessionReady,
+                decoderSmokePassed = decoderSmoke.status == "PASS",
+                processorReady = stats.processorReady,
+                sessionGateHealthy = stats.sessionGateHealthy,
+                sessionGenerationValid = stats.sessionGeneration > 0L,
+            )) {
+                "Runtime readiness requires both validated Sessions, Decoder Smoke PASS, processor assets, and a healthy generation"
             }
             updateState(
                 state = SlimSamRuntimeState.READY,
@@ -377,6 +501,8 @@ class SlimSamRuntimeManager(
                 visionTensorMetadata = stats.visionTensorMetadata,
                 decoderTensorMetadata = stats.decoderTensorMetadata,
                 intraOpThreads = stats.intraOpThreads,
+                decoderSmokeStatus = decoderSmoke.status,
+                encoderWarmupStatus = encoderWarmup.status,
             )
             record(
                 "RUNTIME_INITIALIZATION",
@@ -419,13 +545,19 @@ class SlimSamRuntimeManager(
         }
     }
 
-    private suspend fun timedStage(stage: String, attempt: Int, block: suspend () -> Unit) {
+    private suspend fun <T> timedStage(
+        stage: String,
+        attempt: Int,
+        resultStatus: (T) -> String = { "PASS" },
+        block: suspend () -> T,
+    ): T {
         val start = SystemClock.elapsedRealtimeNanos()
         record(stage, "${stage}_START", start, start, "STARTED")
+        val result: T
         try {
-            operationMutex.withLock { block() }
+            result = operationMutex.withLock { block() }
             val end = SystemClock.elapsedRealtimeNanos()
-            record(stage, "${stage}_END", start, end, "PASS")
+            record(stage, "${stage}_END", start, end, resultStatus(result))
         } catch (error: Throwable) {
             val end = SystemClock.elapsedRealtimeNanos()
             val failure = error.slimSamFailureDetails()
@@ -444,10 +576,63 @@ class SlimSamRuntimeManager(
             throw error
         }
         updateState(mutableState.value.state, stage, attempt)
+        return result
     }
 
-    private fun createSegmenter() = (segmenterFactory ?: { app, sink -> SlimSamSegmenter(app, eventSink = sink) })
-        .invoke(appContext, ::recordEvent)
+    private fun newInitializationGate() = SlimSamInitializationGate { attempt -> initialize(attempt) }
+
+    private fun createSegmenter(): SlimSamSegmenter {
+        val worker = (segmenterFactory ?: { app, sink -> SlimSamSegmenter(app, eventSink = sink) })
+            .invoke(appContext, ::recordEvent)
+        worker.setSessionGeneration(runtimeGeneration.get())
+        worker.setNativeSessionStateListener(::onNativeSessionStateChanged)
+        return worker
+    }
+
+    private fun onNativeSessionStateChanged(native: SlimSamNativeSessionSnapshot) {
+        val current = mutableState.value
+        val poisoned = native.poisoned
+        mutableState.value = current.copy(
+            state = if (poisoned) SlimSamRuntimeState.DEGRADED_POISONED else current.state,
+            stage = if (poisoned) "NATIVE_SESSION_POISONED" else current.stage,
+            visionSessionReady = if (poisoned) false else current.visionSessionReady,
+            decoderSessionReady = if (poisoned) false else current.decoderSessionReady,
+            errorCode = if (poisoned) "NATIVE_TERMINATION_UNCONFIRMED" else current.errorCode,
+            errorMessage = if (poisoned) native.poisonReason else current.errorMessage,
+            poisonReason = native.poisonReason,
+            poisonRunId = native.poisonRunId,
+            nativeSessionPoisoned = poisoned,
+            sessionGeneration = native.sessionGeneration,
+            generationInvalidated = native.generationInvalidated,
+            activeNativeRunLeaseCount = native.activeRunCount,
+            nativeRunId = native.nativeRunId,
+            nativeRunStarted = native.nativeRunStarted,
+            nativeRunReturned = native.nativeRunReturned,
+            terminationRequested = native.terminationRequested,
+            terminationConfirmed = native.terminationConfirmed,
+            cleanupCompleted = native.cleanupCompleted,
+            sessionResourcesClosed = native.resourcesClosed,
+            sessionCloseFailure = native.resourceCloseFailure,
+            updatedUptimeNs = SystemClock.elapsedRealtimeNanos(),
+        )
+        if (poisoned) {
+            segmenter?.clearEmbedding("NATIVE_SESSION_POISONED")
+            record(
+                stage = "NATIVE_SESSION_POISONED",
+                event = "NATIVE_SESSION_POISONED",
+                startNs = SystemClock.elapsedRealtimeNanos(),
+                endNs = SystemClock.elapsedRealtimeNanos(),
+                result = "DEGRADED_POISONED",
+                errorCode = "NATIVE_TERMINATION_UNCONFIRMED",
+                errorMessage = native.poisonReason,
+            )
+            synchronized(preloadLock) {
+                preloadJob?.takeIf { it.isActive }?.cancel(
+                    CancellationException("SlimSAM Native Session poisoned: ${native.poisonReason}"),
+                )
+            }
+        }
+    }
 
     private fun updateState(
         state: SlimSamRuntimeState,
@@ -460,6 +645,22 @@ class SlimSamRuntimeManager(
         visionTensorMetadata: String? = mutableState.value.visionTensorMetadata,
         decoderTensorMetadata: String? = mutableState.value.decoderTensorMetadata,
         intraOpThreads: Int? = mutableState.value.intraOpThreads,
+        decoderSmokeStatus: String? = mutableState.value.decoderSmokeStatus,
+        encoderWarmupStatus: String? = mutableState.value.encoderWarmupStatus,
+        nativeSessionPoisoned: Boolean = mutableState.value.nativeSessionPoisoned,
+        poisonReason: String? = mutableState.value.poisonReason,
+        poisonRunId: String? = mutableState.value.poisonRunId,
+        sessionGeneration: Long = mutableState.value.sessionGeneration,
+        generationInvalidated: Boolean = mutableState.value.generationInvalidated,
+        activeNativeRunLeaseCount: Int = mutableState.value.activeNativeRunLeaseCount,
+        nativeRunId: String? = mutableState.value.nativeRunId,
+        nativeRunStarted: Boolean = mutableState.value.nativeRunStarted,
+        nativeRunReturned: Boolean = mutableState.value.nativeRunReturned,
+        terminationRequested: Boolean = mutableState.value.terminationRequested,
+        terminationConfirmed: Boolean = mutableState.value.terminationConfirmed,
+        cleanupCompleted: Boolean = mutableState.value.cleanupCompleted,
+        sessionResourcesClosed: Boolean = mutableState.value.sessionResourcesClosed,
+        sessionCloseFailure: String? = mutableState.value.sessionCloseFailure,
         errorCode: String? = null,
         errorMessage: String? = null,
         exceptionClass: String? = null,
@@ -482,6 +683,22 @@ class SlimSamRuntimeManager(
             exceptionClass = exceptionClass,
             rootCause = rootCause,
             tensorMetadata = tensorMetadata,
+            decoderSmokeStatus = decoderSmokeStatus,
+            encoderWarmupStatus = encoderWarmupStatus,
+            nativeSessionPoisoned = nativeSessionPoisoned,
+            poisonReason = poisonReason,
+            poisonRunId = poisonRunId,
+            sessionGeneration = sessionGeneration,
+            generationInvalidated = generationInvalidated,
+            activeNativeRunLeaseCount = activeNativeRunLeaseCount,
+            nativeRunId = nativeRunId,
+            nativeRunStarted = nativeRunStarted,
+            nativeRunReturned = nativeRunReturned,
+            terminationRequested = terminationRequested,
+            terminationConfirmed = terminationConfirmed,
+            cleanupCompleted = cleanupCompleted,
+            sessionResourcesClosed = sessionResourcesClosed,
+            sessionCloseFailure = sessionCloseFailure,
             updatedUptimeNs = SystemClock.elapsedRealtimeNanos(),
         )
     }
@@ -586,6 +803,18 @@ internal data class SlimSamRuntimeStats(
     val cachedPhotoCount: Int,
     val activeNativeRunCount: Int,
     val nativeSessionPoisoned: Boolean,
+    val processorReady: Boolean,
+    val sessionGeneration: Long,
+    val sessionGateHealthy: Boolean,
+    val generationInvalidated: Boolean,
+    val nativeRunId: String?,
+    val nativeRunStarted: Boolean,
+    val nativeRunReturned: Boolean,
+    val terminationRequested: Boolean,
+    val terminationConfirmed: Boolean,
+    val cleanupCompleted: Boolean,
+    val sessionResourcesClosed: Boolean,
+    val sessionCloseFailure: String?,
 )
 
 data class SlimSamRuntimeMetrics(

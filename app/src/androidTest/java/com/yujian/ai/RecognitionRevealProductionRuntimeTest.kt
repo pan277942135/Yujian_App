@@ -1599,8 +1599,29 @@ class RecognitionRevealProductionRuntimeTest {
                     .put("pipeline_events", org.json.JSONArray(synchronized(pipelineDiagnostics) { pipelineDiagnostics.toList() }))
                 reportSink += evidence
                 assertTrue("production Detector/Classifier did not recognize $assetName", recognition.ready)
-                val box = requireNotNull(detector?.box) { "production Detector returned no BBox for $assetName" }.normalized()
-                val mask = runtime.generate(selected, box, identity)
+                val actualDetector = requireNotNull(detector) { "production Detector returned no detection for $assetName" }
+                val box = actualDetector.box.normalized()
+                val mask = runtime.generate(selected, box, identity, actualDetector.confidence)
+                assertEquals("$assetName must produce a real mask", SubjectStatus.READY, mask.status)
+                assertEquals("$assetName mask must pass the production trust gate", com.yujian.ai.ai.subject.FishSubjectQuality.GOOD, mask.quality)
+                val maskFile = File(requireNotNull(mask.bitmapPath) { "$assetName mask PNG path missing" })
+                assertTrue("$assetName mask PNG must be non-empty", maskFile.isFile && maskFile.length() > 0L)
+                val maskBytes = maskFile.readBytes()
+                assertTrue("$assetName mask SHA256 missing", mask.maskSha256.isNotBlank())
+                assertEquals("$assetName mask content hash mismatch", mask.maskSha256, maskBytes.sha256())
+                assertTrue("$assetName mask must contain foreground pixels", mask.maskSize > 0)
+                assertTrue("$assetName must select an actual decoder candidate", mask.selectedCandidateIndex != null)
+                assertTrue(
+                    "$assetName MaskGeometry identity mismatch",
+                    mask.geometry?.matches(
+                        identity.sessionId,
+                        identity.attemptId,
+                        imageId,
+                        photoSha,
+                        bitmap.width,
+                        bitmap.height,
+                    ) == true,
+                )
                 val photoEvents = runtime.snapshotEvents().filter { it.imageId == imageId && it.photoSha256 == photoSha }
                 val encoderCount = photoEvents.count { it.eventName == "VISION_ENCODER_END" }
                 val decoderCount = photoEvents.count { it.eventName == "MASK_DECODER_END" }
@@ -1618,6 +1639,10 @@ class RecognitionRevealProductionRuntimeTest {
                 evidence
                     .put("mask_status", mask.status.name)
                     .put("mask_quality", mask.quality?.name ?: JSONObject.NULL)
+                    .put("mask_sha256", mask.maskSha256)
+                    .put("mask_size", mask.maskSize)
+                    .put("selected_candidate_index", mask.selectedCandidateIndex)
+                    .put("mask_geometry_identity_valid", true)
                     .put("vision_encoder_count", encoderCount)
                     .put("mask_decoder_count", decoderCount)
                     .put("encoder_detector_overlap_ms", detectorOverlapMs)
@@ -1665,38 +1690,76 @@ class RecognitionRevealProductionRuntimeTest {
         var oldEncoderStarted = false
         var cancellationRequested = false
         var cancelledTaskObserved = false
+        var oldNativeReturned = false
+        var oldCleanupCompleted = false
+        var oldSessionPoisoned = false
+        var oldGenerationInvalidated = false
         try {
             coroutineScope {
                 val oldTask = async(Dispatchers.Default) { runtime.prepare(oldSelected, oldIdentity) }
                 val deadline = SystemClock.elapsedRealtime() + 30_000L
                 while (SystemClock.elapsedRealtime() < deadline && !oldEncoderStarted) {
                     oldEncoderStarted = runtime.snapshotEvents().any {
-                        it.imageId == oldImageId && it.eventName == "VISION_ENCODER_START"
+                        it.recognitionAttemptId == oldIdentity.attemptId && it.eventName == "NATIVE_RUN_STARTED"
                     }
                     if (!oldEncoderStarted && oldTask.isCompleted) break
                     delay(5L)
                 }
-                assertTrue("cancel fixture never entered real Vision Encoder", oldEncoderStarted)
+                assertTrue("cancel fixture never entered real Vision Encoder Native Run", oldEncoderStarted)
                 oldTask.cancel()
                 cancellationRequested = true
-                val replacementTask = async(Dispatchers.Default) { runtime.prepare(newSelected, newIdentity) }
                 runCatching { oldTask.await() }
                 cancelledTaskObserved = oldTask.isCancelled
-                replacementTask.await()
+                var nativeState = runtime.state.value
+                val settleDeadline = SystemClock.elapsedRealtime() + 10_000L
+                fun oldAttemptHas(event: String) = runtime.snapshotEvents().any {
+                    it.recognitionAttemptId == oldIdentity.attemptId && it.eventName == event
+                }
+                while (SystemClock.elapsedRealtime() < settleDeadline &&
+                    !(oldAttemptHas("NATIVE_RUN_RETURNED") && oldAttemptHas("RESOURCE_CLEANUP_END")) &&
+                    !nativeState.nativeSessionPoisoned
+                ) {
+                    delay(10L)
+                    nativeState = runtime.state.value
+                }
+                oldNativeReturned = oldAttemptHas("NATIVE_RUN_RETURNED")
+                oldCleanupCompleted = oldAttemptHas("RESOURCE_CLEANUP_END")
+                oldSessionPoisoned = nativeState.nativeSessionPoisoned
+                oldGenerationInvalidated = nativeState.generationInvalidated
+                assertTrue(
+                    "cancelled Native run must return with cleanup or poison and invalidate its Session",
+                    (oldNativeReturned && oldCleanupCompleted) || (oldSessionPoisoned && oldGenerationInvalidated),
+                )
+                if (!oldSessionPoisoned) {
+                    val replacementTask = async(Dispatchers.Default) { runtime.prepare(newSelected, newIdentity) }
+                    replacementTask.await()
+                } else {
+                    assertTrue("poisoned Session must reject new work", runtime.state.value.nativeSessionPoisoned)
+                }
                 assertEquals(0, runtime.metricsSnapshot().activeOperationCount)
-                assertEquals(1, runtime.metricsSnapshot().cachedPhotoCount)
+                assertEquals(if (oldSessionPoisoned) 0 else 1, runtime.metricsSnapshot().cachedPhotoCount)
             }
             val replacementEvents = runtime.snapshotEvents().filter { it.imageId == newImageId && it.photoSha256 == newSha }
-            assertTrue("replacement photo did not become the active Embedding", replacementEvents.any {
-                it.eventName == "EMBEDDING_CACHE_MISS" || it.eventName == "EMBEDDING_CACHE_HIT"
-            })
+            if (!oldSessionPoisoned) {
+                assertTrue("replacement photo did not become the active Embedding", replacementEvents.any {
+                    it.eventName == "EMBEDDING_CACHE_MISS" || it.eventName == "EMBEDDING_CACHE_HIT"
+                })
+            } else {
+                assertTrue("poisoned Session must not start the replacement Encoder", replacementEvents.none {
+                    it.eventName == "VISION_ENCODER_START"
+                })
+            }
             JSONObject()
                 .put("old_photo_sha256", oldSha)
                 .put("replacement_photo_sha256", newSha)
                 .put("old_encoder_started", oldEncoderStarted)
                 .put("cancellation_requested_after_encoder_start", cancellationRequested)
                 .put("cancelled_task_observed", cancelledTaskObserved)
-                .put("replacement_embedding_ready", replacementEvents.any { it.eventName == "VISION_EMBEDDING_READY" })
+                .put("old_native_returned", oldNativeReturned)
+                .put("old_cleanup_completed", oldCleanupCompleted)
+                .put("old_session_poisoned", oldSessionPoisoned)
+                .put("old_generation_invalidated", oldGenerationInvalidated)
+                .put("replacement_embedding_ready", !oldSessionPoisoned && replacementEvents.any { it.eventName == "VISION_EMBEDDING_READY" })
                 .put("active_operation_count_after_replace", runtime.metricsSnapshot().activeOperationCount)
                 .put("cached_photo_count_after_replace", runtime.metricsSnapshot().cachedPhotoCount)
         } finally {

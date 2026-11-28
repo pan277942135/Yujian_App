@@ -96,5 +96,13 @@ internal object SlimSamTensorContract {
 }
 
 internal object SlimSamSessionReadiness {
-    fun isReady(visionReady: Boolean, decoderReady: Boolean): Boolean = visionReady && decoderReady
+    fun isReady(
+        visionReady: Boolean,
+        decoderReady: Boolean,
+        decoderSmokePassed: Boolean,
+        processorReady: Boolean,
+        sessionGateHealthy: Boolean,
+        sessionGenerationValid: Boolean,
+    ): Boolean = visionReady && decoderReady && decoderSmokePassed && processorReady &&
+        sessionGateHealthy && sessionGenerationValid
 }

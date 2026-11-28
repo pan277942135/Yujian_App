@@ -1,6 +1,6 @@
 {
-  "source_repo": "https://github.com/18694061757-ctrl/Fish-Mask-Gold-Contour-Lab",
-  "source_commit": "a790f145620ab32f96fe525bc38dd902653bd960",
+  "source_repo": "https://github.com/18694061757-ctrl/Fish-Mask-Gold-Contour-Lab-Demo",
+  "source_commit": "a1bd9a8ce710dc9d397c6f30a67fc43ab20dfc83",
   "fixtures": [
     {
       "id": "preset_fish",

@@ -196,7 +196,7 @@ class FishMaskApi36PerformanceBaselineTest {
                     check(prediction.classifierOutputReceipt?.photoId == selected.imageId) { "CLASSIFIER_PHOTO_ID_MISMATCH" }
 
                     val detector = requireNotNull(recognition.assessment.primary) { "DETECTOR_PRIMARY_MISSING" }
-                    val mask = runtime.generate(selected, detector.box.normalized(), identity)
+                    val mask = runtime.generate(selected, detector.box.normalized(), identity, detector.confidence)
                     maskStatus = mask.status.name
                     maskQuality = mask.quality?.name ?: "UNKNOWN"
                     maskSha256 = mask.maskSha256

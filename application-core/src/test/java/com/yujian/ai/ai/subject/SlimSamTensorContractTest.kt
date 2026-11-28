@@ -79,10 +79,23 @@ class SlimSamTensorContractTest {
     }
 
     @Test
-    fun runtimeIsReadyOnlyWhenBothValidatedSessionsAreReady() {
-        assertTrue(SlimSamSessionReadiness.isReady(visionReady = true, decoderReady = true))
-        assertEquals(false, SlimSamSessionReadiness.isReady(visionReady = false, decoderReady = true))
-        assertEquals(false, SlimSamSessionReadiness.isReady(visionReady = true, decoderReady = false))
+    fun runtimeIsReadyOnlyAfterSessionsSmokeProcessorAndHealthyGenerationPass() {
+        fun readiness(
+            vision: Boolean = true,
+            decoder: Boolean = true,
+            smoke: Boolean = true,
+            processor: Boolean = true,
+            gate: Boolean = true,
+            generation: Boolean = true,
+        ) = SlimSamSessionReadiness.isReady(vision, decoder, smoke, processor, gate, generation)
+
+        assertTrue(readiness())
+        assertEquals(false, readiness(vision = false))
+        assertEquals(false, readiness(decoder = false))
+        assertEquals(false, readiness(smoke = false))
+        assertEquals(false, readiness(processor = false))
+        assertEquals(false, readiness(gate = false))
+        assertEquals(false, readiness(generation = false))
     }
 
     private fun visionInputs(shape: LongArray) = mapOf("pixel_values" to tensor("FLOAT", shape))
