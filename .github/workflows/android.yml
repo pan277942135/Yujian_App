@@ -662,14 +662,14 @@ jobs:
           PY
 
       - name: Download APK pair built from the exact source commit
-        if: ${{ needs.build.result == 'success' }}
+        if: ${{ always() && needs.build.result == 'success' }}
         uses: actions/download-artifact@v4
         with:
           name: YuJian-runtime-apks-${{ needs.build.outputs.source_sha }}-${{ needs.build.outputs.model_id }}
           path: build/runtime-apks
 
       - name: Verify exact APK pair and hashes
-        if: ${{ needs.build.result == 'success' }}
+        if: ${{ always() && needs.build.result == 'success' }}
         run: |
           set -euo pipefail
           (cd build/runtime-apks && sha256sum -c SHA256SUMS)
