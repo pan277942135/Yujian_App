@@ -35,6 +35,7 @@ import java.io.ByteArrayInputStream
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -190,7 +191,8 @@ class RecognitionResultHandoffProductionNavigationTest {
         val launchIntent = android.content.Intent(targetContext, MainActivity::class.java).apply {
             addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
         }
-        ActivityScenario.launch<MainActivity>(launchIntent).use {
+        val scenario = ActivityScenario.launch<MainActivity>(launchIntent)
+        try {
             assertTrue("Production Home did not expose its album action", waitFor(device, 60_000L) {
                 device.findObject(By.desc("从相册选择照片")) != null
             })
@@ -244,37 +246,95 @@ class RecognitionResultHandoffProductionNavigationTest {
             ))
             selectNewestPhoto(device, displayName, resumedPicker.packageName)
             checkpoint("PHOTO_SELECTION_TAPPED", "STARTED", mapOf("displayName" to displayName))
-
-            assertTrue("Production Processing page did not display the selected photo", waitFor(device, 60_000L) {
-                device.findObject(By.desc("正在识别的鱼获照片")) != null
-            })
-            checkpoint("PHOTO_INPUT_READY_PROCESSING_VISIBLE", "PASS", mapOf("currentPackage" to device.currentPackageName))
-            val processingScreenshot = File(evidenceDir, "processing_page.png")
-            assertTrue("Unable to capture real Processing screen", device.takeScreenshot(processingScreenshot))
-            assertTrue(processingScreenshot.length() > 0L)
-
             val qualificationFile = File(
                 targetContext.cacheDir,
                 "recognition-runtime-result-handoff/qualification_report.json",
             )
             val failureFile = File(targetContext.cacheDir, "recognition-runtime-result-handoff/attempt_failure.json")
+            val resultFallbackVisible = {
+                device.findObject(By.textContains("轮廓暂不可用")) != null ||
+                    device.findObject(By.descContains("轮廓暂不可用")) != null
+            }
+            val processingVisible = {
+                device.findObject(By.desc("正在识别的鱼获照片")) != null
+            }
+            val resultPageVisible = {
+                device.findObject(By.textContains("黄骨鱼")) != null ||
+                    device.findObject(By.descContains("黄骨鱼")) != null
+            }
+            checkpoint("WAITING_FOR_SELECTION_TERMINAL_OR_PROCESSING", "WAITING", mapOf(
+                "deadlineMs" to PRODUCTION_WAIT_MS,
+                "acceptedStates" to listOf("PROCESSING_PAGE_VISIBLE", "PRODUCTION_QUALIFICATION_READY", "PRODUCTION_ATTEMPT_FAILURE_RECORDED", "RESULT_PAGE_VISIBLE"),
+            ))
+            val stateObserved = waitFor(device, PRODUCTION_WAIT_MS) {
+                failureFile.isFile || qualificationFile.isFile || processingVisible() || resultFallbackVisible() || resultPageVisible()
+            }
+            persistRuntimeEvidence(targetContext, evidenceDir, "AFTER_PHOTO_SELECTION")
+            if (failureFile.isFile) {
+                val failureText = failureFile.readText()
+                checkpoint("PRODUCTION_ATTEMPT_FAILURE_RECORDED", "FAIL", mapOf(
+                    "attemptFailure" to failureText,
+                    "runtimeEvidenceCopied" to true,
+                ))
+                captureDiagnosticSnapshot("PRODUCTION_ATTEMPT_FAILURE")
+                throw AssertionError("Production attempt failed after photo selection: $failureText")
+            }
+            if (resultFallbackVisible()) {
+                checkpoint("RESULT_FALLBACK_VISIBLE", "FAIL", mapOf(
+                    "message" to "鱼种已识别·轮廓暂不可用",
+                    "qualificationFileExists" to qualificationFile.isFile,
+                    "runtimeEvidenceCopied" to true,
+                ))
+                captureDiagnosticSnapshot("RESULT_MASK_OR_PATH_FALLBACK")
+                throw AssertionError("Production reached a Result fallback without trusted Mask/Fish Path: ${latestRuntimeState(targetContext)}")
+            }
+            assertTrue(
+                "Photo selection reached none of Processing, qualification, failure, or Result; " +
+                    "stateObserved=$stateObserved; lastRuntime=${latestRuntimeState(targetContext)}",
+                stateObserved,
+            )
+            checkpoint(
+                when {
+                    qualificationFile.isFile -> "PRODUCTION_RESULT_EVIDENCE_READY"
+                    processingVisible() -> "PHOTO_INPUT_READY_PROCESSING_VISIBLE"
+                    else -> "RESULT_PAGE_VISIBLE_AWAITING_QUALIFICATION"
+                },
+                if (qualificationFile.isFile) "PASS" else "WAITING",
+                mapOf(
+                    "qualificationFileExists" to qualificationFile.isFile,
+                    "processingVisible" to processingVisible(),
+                    "resultPageVisible" to resultPageVisible(),
+                ),
+            )
+            val processingScreenshot = File(evidenceDir, "processing_page.png")
+            assertTrue("Unable to capture production screen after photo selection", device.takeScreenshot(processingScreenshot))
+            assertTrue(processingScreenshot.length() > 0L)
+
             val resultDeadline = SystemClock.elapsedRealtime() + PRODUCTION_WAIT_MS
             checkpoint("WAITING_FOR_PRODUCTION_RESULT", "WAITING", mapOf("deadlineMs" to PRODUCTION_WAIT_MS))
             while (SystemClock.elapsedRealtime() < resultDeadline && !qualificationFile.isFile && !failureFile.isFile) {
+                if (resultFallbackVisible()) break
                 SystemClock.sleep(250L)
             }
+            persistRuntimeEvidence(targetContext, evidenceDir, "AFTER_PRODUCTION_WAIT")
+            if (failureFile.isFile) {
+                val failureText = failureFile.readText()
+                checkpoint("PRODUCTION_ATTEMPT_FAILURE_RECORDED", "FAIL", mapOf("attemptFailure" to failureText))
+                captureDiagnosticSnapshot("PRODUCTION_ATTEMPT_FAILURE")
+                throw AssertionError("Production attempt failed: $failureText")
+            }
+            if (resultFallbackVisible()) {
+                checkpoint("RESULT_FALLBACK_VISIBLE", "FAIL", mapOf("message" to "鱼种已识别·轮廓暂不可用"))
+                captureDiagnosticSnapshot("RESULT_MASK_OR_PATH_FALLBACK")
+                throw AssertionError("Production displayed the Mask/Fish Path fallback instead of the full Result")
+            }
             checkpoint(
-                if (qualificationFile.isFile) "PRODUCTION_RESULT_EVIDENCE_READY" else "PRODUCTION_ATTEMPT_FAILURE_RECORDED",
+                if (qualificationFile.isFile) "PRODUCTION_RESULT_EVIDENCE_READY" else "PRODUCTION_RESULT_WAIT_EXPIRED",
                 if (qualificationFile.isFile) "PASS" else "FAIL",
-                mapOf(
-                    "qualificationFileExists" to qualificationFile.isFile,
-                    "failureFileExists" to failureFile.isFile,
-                    "failureFile" to failureFile.takeIf(File::isFile)?.readText()?.take(4096),
-                ),
+                mapOf("qualificationFileExists" to qualificationFile.isFile),
             )
             assertTrue(
                 "Production Result did not reach its evidence-producing stable state; " +
-                    "terminalFailure=${failureFile.takeIf(File::isFile)?.readText() ?: "NONE"}; " +
                     "lastRuntime=${latestRuntimeState(targetContext)}",
                 qualificationFile.isFile,
             )
@@ -363,7 +423,7 @@ class RecognitionResultHandoffProductionNavigationTest {
                 assertEquals("RecognitionResultHandoffConsumer.consume", event.getString("eventConsumer"))
                 assertEquals("yellow_catfish", event.getString("resultIdentity"))
                 assertEquals("yellow_catfish", event.getString("glyphSpeciesKey"))
-                assertEquals("黄颡鱼", event.getString("glyphSpeciesName"))
+                assertEquals("黄骨鱼", event.getString("glyphSpeciesName"))
                 assertTrue("The Glyph Path must be built for the current Result", event.getBoolean("glyphPathReady"))
                 assertTrue("The Glyph Path must be actually drawn before handoff", event.getBoolean("glyphRevealRendered"))
                 assertTrue("The accepted name event must carry NAME_STABLE", event.getBoolean("glyphNameStable"))
@@ -409,8 +469,8 @@ class RecognitionResultHandoffProductionNavigationTest {
             }
 
             assertTrue("The app did not navigate to a visible Result page", waitFor(device, 30_000L) {
-                device.findObject(By.textContains("黄颡鱼")) != null ||
-                    device.findObject(By.descContains("黄颡鱼")) != null
+                device.findObject(By.textContains("黄骨鱼")) != null ||
+                    device.findObject(By.descContains("黄骨鱼")) != null
             })
             checkpoint("RESULT_PAGE_RESUMED_AND_VISIBLE", "PASS", mapOf("currentPackage" to device.currentPackageName))
             val resultScreenshot = File(evidenceDir, "result_page.png")
@@ -443,6 +503,70 @@ class RecognitionResultHandoffProductionNavigationTest {
                 put("acceptedHandoffEventCount", events.length())
                 put("navigationTransitions", JSONArray(transitions.strings("status")))
             }.write(File(evidenceDir, "production_e2e_test_report.json"))
+        } finally {
+            persistRuntimeEvidence(targetContext, evidenceDir, "BEFORE_ACTIVITY_CLOSE")
+            closeActivityScenarioBounded(scenario, device, targetContext, evidenceDir)
+        }
+    }
+
+    private fun persistRuntimeEvidence(target: android.content.Context, root: File, checkpointLabel: String) {
+        val appEvidence = File(target.cacheDir, "recognition-runtime-result-handoff")
+        if (appEvidence.isDirectory) {
+            appEvidence.copyRecursively(File(root, "handoff/app_runtime_evidence"), overwrite = true)
+        }
+        val attemptDiagnostics = File(target.filesDir, "recognition_attempt_diagnostics")
+        attemptDiagnostics.listFiles()?.filter(File::isFile)?.forEach { source ->
+            source.copyTo(File(root, "runtime_trace/attempt_diagnostics/${source.name}"), overwrite = true)
+        }
+        val runtimeLog = runCatching {
+            activeDevice?.executeShellCommand("logcat -d -s SlimSamTiming:I")
+        }.getOrNull()
+        if (!runtimeLog.isNullOrBlank()) {
+            File(root, "runtime_trace/slimsam_timing_${checkpointLabel.lowercase()}.log").apply {
+                parentFile?.mkdirs()
+                writeText(runtimeLog)
+            }
+        }
+        checkpoint("APP_RUNTIME_EVIDENCE_SAVED", "DIAGNOSTIC", mapOf(
+            "checkpoint" to checkpointLabel,
+            "appEvidenceExists" to appEvidence.isDirectory,
+            "attemptDiagnosticCount" to (attemptDiagnostics.listFiles()?.count { it.isFile } ?: 0),
+        ))
+    }
+
+    private fun closeActivityScenarioBounded(
+        scenario: ActivityScenario<MainActivity>,
+        device: UiDevice,
+        target: android.content.Context,
+        evidenceDir: File,
+    ) {
+        val executor = Executors.newSingleThreadExecutor { task ->
+            Thread(task, "api36-bounded-activity-close").apply { isDaemon = true }
+        }
+        val close = executor.submit { scenario.close() }
+        try {
+            close.get(8L, TimeUnit.SECONDS)
+            checkpoint("ACTIVITY_SCENARIO_CLOSED", "PASS", mapOf("elapsedRealtimeNs" to SystemClock.elapsedRealtimeNanos()))
+        } catch (timeout: TimeoutException) {
+            captureDiagnosticSnapshot("ACTIVITY_SCENARIO_CLOSE_TIMEOUT")
+            checkpoint("ACTIVITY_SCENARIO_CLOSE_TIMEOUT", "FAIL", mapOf("timeoutMs" to 8_000L), timeout)
+            val forceStop = runCatching { device.executeShellCommand("am force-stop ${target.packageName}") }.getOrDefault("FORCE_STOP_FAILED")
+            File(evidenceDir, "instrumentation/force_stop_after_close_timeout.txt").writeText(forceStop)
+            close.cancel(true)
+            val pidCheckDeadline = SystemClock.elapsedRealtime() + 5_000L
+            var remainingPids = "UNKNOWN"
+            while (SystemClock.elapsedRealtime() < pidCheckDeadline) {
+                remainingPids = runCatching { device.executeShellCommand("pidof ${target.packageName}").trim() }.getOrDefault("UNKNOWN")
+                if (remainingPids.isBlank()) break
+                SystemClock.sleep(250L)
+            }
+            File(evidenceDir, "instrumentation/app_pid_after_bounded_close.txt").writeText("$remainingPids\n")
+            if (remainingPids.isNotBlank()) {
+                throw AssertionError("ActivityScenario.close exceeded 8s and target process remains alive: $remainingPids", timeout)
+            }
+            throw AssertionError("ActivityScenario.close exceeded its 8s bound; target was force-stopped and PID release was verified", timeout)
+        } finally {
+            executor.shutdownNow()
         }
     }
 

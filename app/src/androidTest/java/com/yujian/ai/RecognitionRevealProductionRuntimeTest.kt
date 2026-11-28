@@ -25,6 +25,7 @@ import com.yujian.ai.ai.ProductionRecognitionResult
 import com.yujian.ai.ai.subject.FishSubjectPreviewEngine
 import com.yujian.ai.ai.subject.SlimSamRuntimeEvent
 import com.yujian.ai.ai.subject.SlimSamRuntimeManager
+import com.yujian.ai.ai.subject.SlimSamRuntimeState
 import com.yujian.ai.ai.subject.SlimSamSegmenter
 import com.yujian.ai.ai.subject.FishSubjectResult
 import com.yujian.ai.ai.subject.SubjectStatus
@@ -57,6 +58,7 @@ import com.yujian.ai.ui.waterlight.core.WaterLightHost
 import com.yujian.ai.ui.waterlight.core.WaterLightMaterialProfile
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
@@ -167,10 +169,27 @@ class RecognitionRevealProductionRuntimeTest {
         val startupRuntimeState = slimSamRuntime.state.value
         assertEquals("application startup preload must create both ONNX Sessions", com.yujian.ai.ai.subject.SlimSamRuntimeState.READY, startupRuntimeState.state)
         assertTrue(startupRuntimeState.visionSessionReady && startupRuntimeState.decoderSessionReady)
+        assertFalse("READY must never be published for a poisoned Native Session", startupRuntimeState.nativeSessionPoisoned)
+        assertEquals("Runtime READY must not retain a Native Run lease", 0, startupRuntimeState.activeNativeRunLeaseCount)
+        assertEquals("full Synthetic Encoder Run must be deferred to the first production photo",
+            "DEFERRED_TO_FIRST_PRODUCTION_INFERENCE", startupRuntimeState.encoderWarmupStatus)
         assertEquals(SlimSamSegmenter.VISION_ENCODER_SHA256, startupRuntimeState.visionModelSha256)
         assertEquals(SlimSamSegmenter.DECODER_MODEL_SHA256, startupRuntimeState.decoderModelSha256)
         assertEquals(1, slimSamRuntime.metricsSnapshot().visionSessionCount)
         assertEquals(1, slimSamRuntime.metricsSnapshot().decoderSessionCount)
+        val startupEvents = slimSamRuntime.snapshotEvents()
+        val appCreateStart = startupEvents.firstOrNull { it.eventName == "APP_CREATE_START" }
+        val runtimeReady = startupEvents.firstOrNull { it.eventName == "SLIMSAM_RUNTIME_READY" }
+        assertNotNull("Application Create Start must be recorded for the Runtime READY budget", appCreateStart)
+        assertNotNull("Runtime READY must have a monotonic completion receipt", runtimeReady)
+        val startupDurationMs = (requireNotNull(runtimeReady).endUptimeNs - requireNotNull(appCreateStart).startUptimeNs) / 1_000_000.0
+        assertTrue("SlimSAM Runtime READY exceeded the frozen 15s cold-start target: ${startupDurationMs}ms",
+            startupDurationMs in 0.0..15_000.0)
+        assertTrue("Encoder warm-up must be explicitly deferred before Runtime READY",
+            startupEvents.indexOfFirst { it.eventName == "ENCODER_SYNTHETIC_WARMUP_DEFERRED" } in
+                0 until startupEvents.indexOfFirst { it.eventName == "SLIMSAM_RUNTIME_READY" })
+        assertFalse("startup must not execute a full Synthetic Encoder Native Run",
+            startupEvents.any { it.eventName == "SYNTHETIC_ENCODER_RUN_START" })
         val evidence = File(targetContext.cacheDir, "rr09-gold-transfer-production").apply {
             deleteRecursively()
             mkdirs()
@@ -237,6 +256,7 @@ class RecognitionRevealProductionRuntimeTest {
         val distinctPhotoWorkload = Collections.synchronizedList(mutableListOf<JSONObject>())
         val cancellationEvidence = AtomicReference<JSONObject?>()
         val memorySamples = Collections.synchronizedList(mutableListOf<JSONObject>())
+        val nativeMemoryRedlineExceeded = AtomicBoolean(false)
         val pipelineDiagnosticEvents = Collections.synchronizedList(mutableListOf<JSONObject>())
         val memorySampler = Executors.newSingleThreadScheduledExecutor()
         fun captureMemory(label: String) {
@@ -246,30 +266,60 @@ class RecognitionRevealProductionRuntimeTest {
             val procStatus = runCatching { File("/proc/self/status").readLines() }.getOrDefault(emptyList())
             fun procKb(name: String): Long? = procStatus.firstOrNull { it.startsWith("$name:") }
                 ?.substringAfter(':')?.trim()?.substringBefore(' ')?.toLongOrNull()
+            val procMemory = runCatching { File("/proc/meminfo").readLines() }.getOrDefault(emptyList())
+            fun systemKb(name: String): Long? = procMemory.firstOrNull { it.startsWith("$name:") }
+                ?.substringAfter(':')?.trim()?.substringBefore(' ')?.toLongOrNull()
             val metrics = slimSamRuntime.metricsSnapshot()
-            memorySamples += JSONObject()
+            val nativeHeapAllocated = Debug.getNativeHeapAllocatedSize()
+            val sample = JSONObject()
                 .put("label", label)
                 .put("uptime_ns", SystemClock.elapsedRealtimeNanos())
                 .put("java_heap_used_bytes", managed.totalMemory() - managed.freeMemory())
                 .put("java_heap_max_bytes", managed.maxMemory())
-                .put("native_heap_allocated_bytes", Debug.getNativeHeapAllocatedSize())
+                .put("native_heap_allocated_bytes", nativeHeapAllocated)
                 .put("native_heap_size_bytes", Debug.getNativeHeapSize())
+                .put("native_heap_free_bytes", Debug.getNativeHeapFreeSize())
                 .put("total_pss_kb", info.totalPss)
                 .put("native_pss_kb", info.nativePss)
                 .put("dalvik_pss_kb", info.dalvikPss)
                 .put("rss_kb", procKb("VmRSS") ?: JSONObject.NULL)
                 .put("rss_peak_kb", procKb("VmHWM") ?: JSONObject.NULL)
                 .put("swap_kb", procKb("VmSwap") ?: JSONObject.NULL)
+                .put("system_mem_available_kb", systemKb("MemAvailable") ?: JSONObject.NULL)
+                .put("system_swap_free_kb", systemKb("SwapFree") ?: JSONObject.NULL)
                 .put("vision_session_count", metrics.visionSessionCount)
                 .put("decoder_session_count", metrics.decoderSessionCount)
                 .put("embedding_buffer_bytes", metrics.embeddingBufferBytes)
                 .put("cached_photo_count", metrics.cachedPhotoCount)
                 .put("active_operation_count", metrics.activeOperationCount)
+                .put("active_native_run_lease_count", metrics.activeNativeRunCount)
+            memorySamples += sample
+            if (nativeHeapAllocated >= 2L * 1024 * 1024 * 1024) {
+                nativeMemoryRedlineExceeded.set(true)
+                val runtime = slimSamRuntime.state.value
+                val threadDump = Thread.getAllStackTraces().entries.joinToString("\n\n") { (thread, stack) ->
+                    buildString {
+                        append("\"${thread.name}\" ${thread.state}\n")
+                        stack.forEach { append("    at ").append(it).append('\n') }
+                    }
+                }
+                File(slimSamEvidence, "native_memory_redline.json").writeText(JSONObject()
+                    .put("classification", "MEMORY_REDLINE")
+                    .put("redline_bytes", 2L * 1024 * 1024 * 1024)
+                    .put("sample", sample)
+                    .put("native_run_id", runtime.nativeRunId ?: JSONObject.NULL)
+                    .put("session_generation", runtime.sessionGeneration)
+                    .put("active_native_run_lease_count", runtime.activeNativeRunLeaseCount)
+                    .put("native_session_poisoned", runtime.nativeSessionPoisoned)
+                    .put("thread_dump", threadDump)
+                    .toString(2) + "\n")
+                throw AssertionError("MEMORY_REDLINE nativeHeapAllocatedBytes=$nativeHeapAllocated; stop subsequent high-memory workload")
+            }
         }
         captureMemory("APP_STARTUP_PRELOAD_READY")
         val memorySampleFuture = memorySampler.scheduleAtFixedRate({
             runCatching { captureMemory("PERIODIC") }
-        }, 5L, 5L, TimeUnit.SECONDS)
+        }, 500L, 500L, TimeUnit.MILLISECONDS)
         var failureScreenshotPath: String? = null
         var failureScreenshotError: String? = null
         val processingSamples = RecognitionSceneStage.entries
@@ -694,9 +744,11 @@ class RecognitionRevealProductionRuntimeTest {
             assertTrue(
                 "production Processing neither completed nor delivered a terminal failure: ${handoffFailure.get()}",
                 waitUntil(210_000L) {
-                    automaticHandoff.get() != null || handoffFailure.get() != null || terminalRecognitionFailure.get() != null
+                    automaticHandoff.get() != null || handoffFailure.get() != null || terminalRecognitionFailure.get() != null ||
+                        nativeMemoryRedlineExceeded.get()
                 },
             )
+            check(!nativeMemoryRedlineExceeded.get()) { "MEMORY_REDLINE stopped production follow-up work" }
             terminalRecognitionFailure.get()?.let { failure ->
                 evidence.resolve("processing_terminal_failure.json").writeText(
                     JSONObject()
@@ -722,6 +774,7 @@ class RecognitionRevealProductionRuntimeTest {
             assertTrue(cropPixels[0] >= 0 && cropPixels[1] >= 0)
             assertTrue(cropPixels[2] <= bitmap.width && cropPixels[3] <= bitmap.height)
             assertEquals("yellow_catfish", prediction.top1.speciesKey)
+            assertEquals("Classifier Release Contract class_map canonical name", "黄骨鱼", prediction.top1.speciesName)
             assertTrue("registered night catch must qualify as HIGH", prediction.top1.confidence >= .55f)
             assertTrue("registered night catch must have a clear production margin", !prediction.lowConfidence)
             assertTrue("Top1 class index must be a real classifier output class", prediction.top1.classIndex in 0 until 15)
@@ -1403,6 +1456,65 @@ class RecognitionRevealProductionRuntimeTest {
                 pathBoundUptimeMs = requireNotNull(pathBoundUptimeMs.get()),
                 realTimeStages = synchronized(realTimeStages) { realTimeStages.toSet() },
             )
+            val mainPhotoEvents = slimSamRuntime.snapshotEvents().filter {
+                it.recognitionSessionId == recognitionModelIdentity.sessionId &&
+                    it.recognitionAttemptId == recognitionModelIdentity.attemptId &&
+                    it.imageId == selectedImage.imageId && it.photoSha256 == canonicalPixelSha256
+            }
+            val mainEncoderStart = mainPhotoEvents.firstOrNull { it.eventName == "VISION_ENCODER_START" }
+            val mainEncoderEnd = mainPhotoEvents.firstOrNull { it.eventName == "VISION_ENCODER_END" }
+            val mainDecoderEnd = mainPhotoEvents.firstOrNull { it.eventName == "MASK_DECODER_END" }
+            fun mainPipelinePhase(name: String): Long? = synchronized(pipelineStageEvents) {
+                pipelineStageEvents.firstOrNull { it.optString("phase") == name }?.optLong("uptime_ns")
+            }
+            val mainDetectorOverlapMs = overlapDurationMs(
+                mainEncoderStart?.startUptimeNs, mainEncoderEnd?.endUptimeNs,
+                mainPipelinePhase("DETECTING"), mainPipelinePhase("OUTLINE"),
+            )
+            val mainClassifierOverlapMs = overlapDurationMs(
+                mainEncoderStart?.startUptimeNs, mainEncoderEnd?.endUptimeNs,
+                mainPipelinePhase("CLASSIFYING"), mainPipelinePhase("RESULT"),
+            )
+            val mainMaskFile = File(requireNotNull(maskResult.bitmapPath))
+            val mainMaskSha256 = requireNotNull(maskResult.maskSha256.takeIf { it.isNotBlank() })
+            assertEquals("main photo Mask SHA must match emitted PNG bytes", mainMaskSha256, mainMaskFile.readBytes().sha256())
+            assertEquals("main night-catch must have one successful real Encoder", 1,
+                mainPhotoEvents.count { it.eventName == "VISION_ENCODER_END" && it.result == "PASS" })
+            assertEquals("main night-catch must have one successful real Decoder", 1,
+                mainPhotoEvents.count { it.eventName == "MASK_DECODER_END" && it.result == "PASS" })
+            assertTrue("main night-catch Encoder must overlap Detector", mainDetectorOverlapMs > 0.0)
+            assertTrue("main night-catch Encoder must overlap Classifier", mainClassifierOverlapMs > 0.0)
+            val mainPhotoRow = JSONObject()
+                .put("sequence", 1)
+                .put("asset", SOURCE_ASSET)
+                .put("image_id", selectedImage.imageId)
+                .put("photo_sha256", canonicalPixelSha256)
+                .put("source_bytes_sha256", photoIdentity.sourceBytesSha256)
+                .put("recognition_session_id", recognitionModelIdentity.sessionId)
+                .put("recognition_attempt_id", recognitionModelIdentity.attemptId)
+                .put("width", bitmap.width)
+                .put("height", bitmap.height)
+                .put("recognition_ready", requireNotNull(actualResult.get()).ready)
+                .put("vision_encoder_count", mainPhotoEvents.count { it.eventName == "VISION_ENCODER_END" && it.result == "PASS" })
+                .put("mask_decoder_count", mainPhotoEvents.count { it.eventName == "MASK_DECODER_END" && it.result == "PASS" })
+                .put("vision_session_count", slimSamRuntime.metricsSnapshot().visionSessionCount)
+                .put("decoder_session_count", slimSamRuntime.metricsSnapshot().decoderSessionCount)
+                .put("cached_photo_count", slimSamRuntime.metricsSnapshot().cachedPhotoCount)
+                .put("encoder_detector_overlap_ms", mainDetectorOverlapMs)
+                .put("encoder_classifier_overlap_ms", mainClassifierOverlapMs)
+                .put("mask_status", maskResult.status.name)
+                .put("mask_quality", maskResult.quality?.name ?: JSONObject.NULL)
+                .put("mask_sha256", mainMaskSha256)
+                .put("mask_geometry_identity_valid", maskResult.geometry?.matches(
+                    recognitionModelIdentity.sessionId, recognitionModelIdentity.attemptId, selectedImage.imageId,
+                    canonicalPixelSha256, bitmap.width, bitmap.height,
+                ) == true)
+                .put("completed_uptime_ns", mainDecoderEnd?.endUptimeNs ?: SystemClock.elapsedRealtimeNanos())
+            assertTrue("main night-catch Mask geometry must be bound to its PhotoIdentity",
+                mainPhotoRow.getBoolean("mask_geometry_identity_valid"))
+            distinctPhotoWorkload += mainPhotoRow
+            File(slimSamEvidence, "five_photo_main_photo_row.json").writeText(mainPhotoRow.toString(2) + "\n")
+            captureMemory("AFTER_MAIN_NIGHT_CATCH_PHOTO")
             runConsecutiveRealPhotoWorkload(
                 targetContext = targetContext,
                 testContext = testContext,
@@ -1513,6 +1625,7 @@ class RecognitionRevealProductionRuntimeTest {
             testContext.assets.open("performance/fishmask-demo/fish-fixtures-manifest.json")
                 .bufferedReader().use { it.readText() },
         ).getJSONArray("fixtures")
+        val sourceHashes = mutableSetOf<String>()
         val photoHashes = mutableSetOf<String>()
         fixtures.forEachIndexed { index, assetName ->
             val bytes = testContext.assets.open(assetName).use { it.readBytes() }
@@ -1523,7 +1636,7 @@ class RecognitionRevealProductionRuntimeTest {
                 .first { it.getString("id") == fixtureId }
             assertEquals("Demo fixture source SHA mismatch: $assetName", fixtureSpec.getString("sha256"), sourceSha)
             assertEquals("Demo fixture byte size mismatch: $assetName", fixtureSpec.getLong("size_bytes"), bytes.size.toLong())
-            assertTrue("four-photo regression must use four distinct source images", photoHashes.add(sourceSha))
+            assertTrue("four-photo regression must use four distinct source images", sourceHashes.add(sourceSha))
             val selected = RecognitionImageStore.normalizeAsset(
                 testContext,
                 targetContext,
@@ -1531,6 +1644,7 @@ class RecognitionRevealProductionRuntimeTest {
                 "api36_fishmask_demo_regression",
             )
             val photoSha = selected.photoSha256
+            assertTrue("five-photo workload must have unique canonical PhotoIdentity hashes", photoHashes.add(photoSha))
             val photoIdentity = requireNotNull(selected.photoIdentity)
             assertEquals("normalized PhotoIdentity must retain Demo source SHA", sourceSha, photoIdentity.sourceBytesSha256)
             assertEquals("Demo photo must be EXIF normalized", ExifInterface.ORIENTATION_NORMAL, selected.sourceExifOrientation)
@@ -1665,7 +1779,21 @@ class RecognitionRevealProductionRuntimeTest {
                 if (!bitmap.isRecycled) bitmap.recycle()
             }
         }
-        assertEquals("all four pinned Demo photos must complete", 4, reportSink.size)
+        assertEquals("main night-catch and all four pinned Demo photos must complete", 5, reportSink.size)
+        val fixtureRows = reportSink.drop(1)
+        val trustedFixtureCount = fixtureRows.count {
+            it.optString("mask_status") == SubjectStatus.READY.name &&
+                it.optString("mask_quality") == com.yujian.ai.ai.subject.FishSubjectQuality.GOOD.name
+        }
+        assertEquals("all four reference photos must produce trusted production Masks", 4, trustedFixtureCount)
+        File(File(targetContext.cacheDir, "YuJian_SlimSAM_Preload_Evidence"), "four_photo_regression.json")
+            .writeText(JSONObject()
+                .put("status", "PASS")
+                .put("photo_count", fixtureRows.size)
+                .put("passed_count", trustedFixtureCount)
+                .put("source", "FOUR_PINNED_FISH_MASK_DEMO_PHOTOS")
+                .put("photos", org.json.JSONArray(fixtureRows))
+                .toString(2) + "\n")
     }
 
     private fun runCancelledPhotoReplacement(
@@ -1691,9 +1819,17 @@ class RecognitionRevealProductionRuntimeTest {
         var cancellationRequested = false
         var cancelledTaskObserved = false
         var oldNativeReturned = false
+        var terminationRequested = false
+        var terminationCallReturned = false
+        var terminationUnconfirmed = false
         var oldCleanupCompleted = false
         var oldSessionPoisoned = false
         var oldGenerationInvalidated = false
+        var oldSessionResourcesClosed = false
+        var poisonedReplacementRejected = false
+        var recoveryCompleted = false
+        var oldSessionGeneration = runtime.state.value.sessionGeneration
+        var newSessionGeneration = oldSessionGeneration
         try {
             coroutineScope {
                 val oldTask = async(Dispatchers.Default) { runtime.prepare(oldSelected, oldIdentity) }
@@ -1715,6 +1851,7 @@ class RecognitionRevealProductionRuntimeTest {
                 fun oldAttemptHas(event: String) = runtime.snapshotEvents().any {
                     it.recognitionAttemptId == oldIdentity.attemptId && it.eventName == event
                 }
+                terminationRequested = oldAttemptHas("NATIVE_TERMINATE_REQUESTED")
                 while (SystemClock.elapsedRealtime() < settleDeadline &&
                     !(oldAttemptHas("NATIVE_RUN_RETURNED") && oldAttemptHas("RESOURCE_CLEANUP_END")) &&
                     !nativeState.nativeSessionPoisoned
@@ -1723,9 +1860,15 @@ class RecognitionRevealProductionRuntimeTest {
                     nativeState = runtime.state.value
                 }
                 oldNativeReturned = oldAttemptHas("NATIVE_RUN_RETURNED")
+                terminationRequested = terminationRequested || oldAttemptHas("NATIVE_TERMINATE_REQUESTED")
+                terminationCallReturned = oldAttemptHas("NATIVE_TERMINATE_CALL_RETURNED")
+                terminationUnconfirmed = oldAttemptHas("NATIVE_TERMINATION_UNCONFIRMED")
                 oldCleanupCompleted = oldAttemptHas("RESOURCE_CLEANUP_END")
                 oldSessionPoisoned = nativeState.nativeSessionPoisoned
                 oldGenerationInvalidated = nativeState.generationInvalidated
+                oldSessionResourcesClosed = nativeState.sessionResourcesClosed
+                newSessionGeneration = nativeState.sessionGeneration
+                assertTrue("a real Native Run cancellation must request RunOptions termination", terminationRequested)
                 assertTrue(
                     "cancelled Native run must return with cleanup or poison and invalidate its Session",
                     (oldNativeReturned && oldCleanupCompleted) || (oldSessionPoisoned && oldGenerationInvalidated),
@@ -1735,6 +1878,20 @@ class RecognitionRevealProductionRuntimeTest {
                     replacementTask.await()
                 } else {
                     assertTrue("poisoned Session must reject new work", runtime.state.value.nativeSessionPoisoned)
+                    poisonedReplacementRejected = runCatching {
+                        runtime.prepare(newSelected, newIdentity)
+                    }.isFailure
+                    assertTrue("poisoned Session admitted a replacement attempt", poisonedReplacementRejected)
+                    assertTrue("Poison recovery cannot begin while Native still owns resources",
+                        oldNativeReturned && oldCleanupCompleted && oldSessionResourcesClosed &&
+                            runtime.state.value.activeNativeRunLeaseCount == 0)
+                    runtime.recoverPoisonedRuntime()
+                    recoveryCompleted = runtime.state.value.state == SlimSamRuntimeState.READY &&
+                        !runtime.state.value.nativeSessionPoisoned &&
+                        runtime.state.value.sessionGeneration > oldSessionGeneration
+                    assertTrue("safely returned and closed poisoned Session did not recover to a new generation",
+                        recoveryCompleted)
+                    runtime.prepare(newSelected, newIdentity)
                 }
                 assertEquals(0, runtime.metricsSnapshot().activeOperationCount)
                 assertEquals(if (oldSessionPoisoned) 0 else 1, runtime.metricsSnapshot().cachedPhotoCount)
@@ -1749,16 +1906,47 @@ class RecognitionRevealProductionRuntimeTest {
                     it.eventName == "VISION_ENCODER_START"
                 })
             }
+            val oldAttemptLifecycleEvents = runtime.snapshotEvents().filter {
+                it.recognitionAttemptId == oldIdentity.attemptId &&
+                    (it.eventName.startsWith("NATIVE_") || it.eventName.startsWith("RESOURCE_CLEANUP"))
+            }
             JSONObject()
                 .put("old_photo_sha256", oldSha)
                 .put("replacement_photo_sha256", newSha)
+                .put("old_attempt_id", oldIdentity.attemptId)
+                .put("replacement_attempt_id", newIdentity.attemptId)
                 .put("old_encoder_started", oldEncoderStarted)
                 .put("cancellation_requested_after_encoder_start", cancellationRequested)
+                .put("termination_requested", terminationRequested)
+                .put("termination_call_returned", terminationCallReturned)
+                .put("termination_unconfirmed", terminationUnconfirmed)
                 .put("cancelled_task_observed", cancelledTaskObserved)
                 .put("old_native_returned", oldNativeReturned)
                 .put("old_cleanup_completed", oldCleanupCompleted)
                 .put("old_session_poisoned", oldSessionPoisoned)
                 .put("old_generation_invalidated", oldGenerationInvalidated)
+                .put("old_session_resources_closed", oldSessionResourcesClosed)
+                .put("poisoned_replacement_rejected", poisonedReplacementRejected)
+                .put("recovery_completed", recoveryCompleted)
+                .put("poison_recovery_status", if (oldSessionPoisoned) {
+                    if (recoveryCompleted) "PASS" else "FAIL"
+                } else "NOT_REQUIRED_NATIVE_RETURNED")
+                .put("old_session_generation", oldSessionGeneration)
+                .put("new_session_generation", newSessionGeneration)
+                .put("active_native_run_lease_count_after_replace", runtime.state.value.activeNativeRunLeaseCount)
+                .put("native_lifecycle_events", org.json.JSONArray().apply {
+                    oldAttemptLifecycleEvents.forEach { event ->
+                        put(JSONObject()
+                            .put("event", event.eventName)
+                            .put("stage", event.stageName)
+                            .put("run_options_id", event.runOptionsId ?: JSONObject.NULL)
+                            .put("start_uptime_ns", event.startUptimeNs)
+                            .put("end_uptime_ns", event.endUptimeNs)
+                            .put("active_native_run_count", event.activeNativeRunCount ?: JSONObject.NULL)
+                            .put("status", event.result)
+                            .put("error_code", event.errorCode))
+                    }
+                })
                 .put("replacement_embedding_ready", !oldSessionPoisoned && replacementEvents.any { it.eventName == "VISION_EMBEDDING_READY" })
                 .put("active_operation_count_after_replace", runtime.metricsSnapshot().activeOperationCount)
                 .put("cached_photo_count_after_replace", runtime.metricsSnapshot().cachedPhotoCount)
@@ -1812,10 +2000,13 @@ class RecognitionRevealProductionRuntimeTest {
                     .put("modelVersion", event.modelVersion)
                     .put("stageName", event.stageName)
                     .put("eventName", event.eventName)
+                    .put("runOptionsId", event.runOptionsId ?: JSONObject.NULL)
+                    .put("activeNativeRunCount", event.activeNativeRunCount ?: JSONObject.NULL)
                     .put("startUptimeNs", event.startUptimeNs)
                     .put("endUptimeNs", event.endUptimeNs)
                     .put("durationMs", event.durationMs)
                     .put("threadName", event.threadName)
+                    .put("executionBoundary", event.executionBoundary ?: JSONObject.NULL)
                     .put("result", event.result)
                     .put("errorCode", event.errorCode))
             }
@@ -1829,6 +2020,8 @@ class RecognitionRevealProductionRuntimeTest {
             .put("visionModelSha256", runtimeSnapshot.visionModelSha256)
             .put("decoderModelSha256", runtimeSnapshot.decoderModelSha256)
             .put("intraOpThreads", runtimeSnapshot.intraOpThreads ?: JSONObject.NULL)
+            .put("decoderSmokeStatus", runtimeSnapshot.decoderSmokeStatus ?: JSONObject.NULL)
+            .put("encoderWarmupStatus", runtimeSnapshot.encoderWarmupStatus ?: JSONObject.NULL)
             .put("errorCode", runtimeSnapshot.errorCode ?: JSONObject.NULL)
             .put("errorMessage", runtimeSnapshot.errorMessage ?: JSONObject.NULL)
             .put("updatedUptimeNs", runtimeSnapshot.updatedUptimeNs)
@@ -1837,6 +2030,10 @@ class RecognitionRevealProductionRuntimeTest {
             .put("activeOperationCount", metrics.activeOperationCount)
             .put("embeddingBufferBytes", metrics.embeddingBufferBytes)
             .put("cachedPhotoCount", metrics.cachedPhotoCount)
+            .put("nativeSessionPoisoned", runtimeSnapshot.nativeSessionPoisoned)
+            .put("sessionGeneration", runtimeSnapshot.sessionGeneration)
+            .put("generationInvalidated", runtimeSnapshot.generationInvalidated)
+            .put("activeNativeRunLeaseCount", runtimeSnapshot.activeNativeRunLeaseCount)
             .put("sourceImageId", sourceImageId)
             .put("sourcePhotoSha256", sourcePhotoSha256)
             .put("failure", failure ?: JSONObject.NULL)
@@ -1849,6 +2046,8 @@ class RecognitionRevealProductionRuntimeTest {
         val appCreate = runtimeEvent("APP_CREATE_START")
         val appFirstFrame = runtimeEvent("APP_FIRST_FRAME")
         val preloadReady = runtimeEvent("SLIMSAM_RUNTIME_READY")
+        val appCreateStartNs = appCreate?.startUptimeNs
+        val runtimeReadyNs = preloadReady?.endUptimeNs
         File(output, "slimsam_timing.json").writeText(JSONObject()
             .put("schema_version", 1)
             .put("source_image_id", sourceImageId)
@@ -1858,6 +2057,9 @@ class RecognitionRevealProductionRuntimeTest {
                 .put("app_first_frame_uptime_ns", appFirstFrame?.endUptimeNs ?: JSONObject.NULL)
                 .put("app_first_frame_duration_ms", appFirstFrame?.durationMs ?: JSONObject.NULL)
                 .put("runtime_ready_uptime_ns", preloadReady?.endUptimeNs ?: JSONObject.NULL)
+                .put("runtime_ready_duration_from_app_create_ms",
+                    if (appCreateStartNs != null && runtimeReadyNs != null) (runtimeReadyNs - appCreateStartNs) / 1_000_000.0 else JSONObject.NULL)
+                .put("encoder_warmup_status", runtimeSnapshot.encoderWarmupStatus ?: JSONObject.NULL)
                 .put("preload_completed", runtimeSnapshot.state == com.yujian.ai.ai.subject.SlimSamRuntimeState.READY))
             .put("events", org.json.JSONArray().apply {
                 photoEvents.forEach { event -> put(JSONObject()
@@ -1914,9 +2116,12 @@ class RecognitionRevealProductionRuntimeTest {
         }
         File(output, "memory_profile.json").writeText(JSONObject()
             .put("schema_version", 1)
+            .put("sampling_interval_ms", 500)
+            .put("native_heap_redline_bytes", 2L * 1024 * 1024 * 1024)
             .put("samples", org.json.JSONArray().apply { memorySamples.forEach { put(it) } })
             .put("peak_total_pss_kb", memorySamples.mapNotNull { if (it.has("total_pss_kb")) it.optInt("total_pss_kb") else null }.maxOrNull() ?: JSONObject.NULL)
             .put("peak_native_heap_allocated_bytes", memorySamples.mapNotNull { if (it.has("native_heap_allocated_bytes")) it.optLong("native_heap_allocated_bytes") else null }.maxOrNull() ?: JSONObject.NULL)
+            .put("native_memory_redline_exceeded", memorySamples.any { it.optLong("native_heap_allocated_bytes") >= 2L * 1024 * 1024 * 1024 })
             .put("min_rss_kb", memorySamples.mapNotNull { if (it.has("rss_kb") && !it.isNull("rss_kb")) it.optLong("rss_kb") else null }.minOrNull() ?: JSONObject.NULL)
             .put("max_rss_kb", memorySamples.mapNotNull { if (it.has("rss_kb") && !it.isNull("rss_kb")) it.optLong("rss_kb") else null }.maxOrNull() ?: JSONObject.NULL)
             .put("five_distinct_photo_samples", org.json.JSONArray().apply { consecutiveSamples.forEach { put(it) } })

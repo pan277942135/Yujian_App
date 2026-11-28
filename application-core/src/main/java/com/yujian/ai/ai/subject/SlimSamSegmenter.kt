@@ -341,13 +341,17 @@ class SlimSamSegmenter(
         }
     }
 
-    suspend fun runEncoderSyntheticWarmup(): InitializationCheck {
+    /** Isolated diagnostic only. Application startup deliberately never invokes this full Native Run. */
+    internal suspend fun runEncoderSyntheticWarmup(): InitializationCheck {
         val started = SystemClock.elapsedRealtimeNanos()
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memory = ActivityManager.MemoryInfo().also { activityManager?.getMemoryInfo(it) }
         val availableBytes = memory.availMem
+        val nativeGate = nativeSessionGate.snapshot()
         val skipReason = when {
             activityManager == null -> "ACTIVITY_MANAGER_UNAVAILABLE"
+            nativeGate.poisoned || !nativeGate.acceptingRuns -> "NATIVE_SESSION_NOT_HEALTHY"
+            nativeGate.activeRunCount != 0 -> "ACTIVE_NATIVE_RUN_LEASE"
             activityManager.isLowRamDevice -> "LOW_RAM_DEVICE"
             memory.lowMemory -> "SYSTEM_LOW_MEMORY"
             availableBytes < MIN_SYNTHETIC_WARMUP_AVAILABLE_BYTES -> "AVAILABLE_MEMORY_BELOW_512_MIB"
@@ -356,11 +360,13 @@ class SlimSamSegmenter(
         if (skipReason != null) {
             val ended = SystemClock.elapsedRealtimeNanos()
             Log.i(TAG, "SLIMSAM_ENCODER_WARMUP status=SKIPPED_RESOURCE reason=$skipReason available_bytes=$availableBytes")
-            recordTiming(null, "ENCODER_SYNTHETIC_WARMUP", "ENCODER_SYNTHETIC_WARMUP_END", started, ended,
+            recordTiming(null, "SYNTHETIC_ENCODER_RUN", "SYNTHETIC_ENCODER_RUN_END", started, ended,
                 "SKIPPED_RESOURCE", errorCode = skipReason, tensorMetadata = "availableBytes=$availableBytes")
             return InitializationCheck("SKIPPED_RESOURCE", (ended - started) / 1_000_000L, skipReason)
         }
 
+        recordTiming(null, "SYNTHETIC_ENCODER_RUN", "SYNTHETIC_ENCODER_RUN_START", started, started, "STARTED",
+            tensorMetadata = "availableBytes=$availableBytes sessionGeneration=${nativeGate.sessionGeneration}")
         val operationJob = currentCoroutineContext()[Job]
             ?: throw IllegalStateException("SlimSAM encoder warmup requires a coroutine Job")
         verifyModelAssets()
@@ -393,7 +399,7 @@ class SlimSamSegmenter(
             check(embedding.imageEmbeddings.capacity() == 256 * 64 * 64)
             check(embedding.imagePositionalEmbeddings.capacity() == 256 * 64 * 64)
             val ended = SystemClock.elapsedRealtimeNanos()
-            recordTiming(null, "ENCODER_SYNTHETIC_WARMUP", "ENCODER_SYNTHETIC_WARMUP_END", started, ended,
+            recordTiming(null, "SYNTHETIC_ENCODER_RUN", "SYNTHETIC_ENCODER_RUN_END", started, ended,
                 "PASS", tensorMetadata = "output=[1,256,64,64] availableBytes=$availableBytes")
             Log.i(TAG, "SLIMSAM_ENCODER_WARMUP status=PASS duration_ms=${(ended - started) / 1_000_000} available_bytes=$availableBytes")
             return InitializationCheck("PASS", (ended - started) / 1_000_000L, "output=[1,256,64,64]")

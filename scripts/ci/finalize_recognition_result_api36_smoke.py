@@ -107,6 +107,14 @@ def _append_summary(summary_path: pathlib.Path, payload: dict[str, Any]) -> None
         ("API36_SINGLE_PHOTO_E2E_PASS", payload.get("API36_SINGLE_PHOTO_E2E_PASS", False)),
         ("API36_FIVE_PHOTO_E2E_PASS", payload.get("API36_FIVE_PHOTO_E2E_PASS", False)),
         ("API36_E2E_ACCEPTANCE_PASS", payload.get("API36_E2E_ACCEPTANCE_PASS", False)),
+        ("API36_FULL_ACCEPTANCE_PASS", payload.get("API36_FULL_ACCEPTANCE_PASS", False)),
+        ("FOUR_FISH_MASK_REGRESSION_PASS", payload.get("FOUR_FISH_MASK_REGRESSION_PASS", False)),
+        ("FIVE_DISTINCT_PHOTO_WORKLOAD_PASS", payload.get("FIVE_DISTINCT_PHOTO_WORKLOAD_PASS", False)),
+        ("NATIVE_LIFECYCLE_PASS", payload.get("NATIVE_LIFECYCLE_PASS", False)),
+        ("NATIVE_POISON_RECOVERY_PASS", payload.get("NATIVE_POISON_RECOVERY_PASS", False)),
+        ("RESULT_13_5_PASS", payload.get("RESULT_13_5_PASS", False)),
+        ("ALL_INSTRUMENTATION_ZERO_SKIPPED", payload.get("ALL_INSTRUMENTATION_ZERO_SKIPPED", False)),
+        ("failed_acceptance_gates", payload.get("failed_acceptance_gates", [])),
     ]
     markdown = [
         "## API 36 production AUTO smoke result",
@@ -129,11 +137,15 @@ def _append_summary(summary_path: pathlib.Path, payload: dict[str, Any]) -> None
         cases = {}
     cases_to_report = (
         ("Single photo production E2E", "production_home_picker_auto", TEST_C)
-        if payload.get("e2e_acceptance_mode") == "API36_SINGLE_AND_FIVE_PHOTO"
+        if payload.get("e2e_acceptance_mode") == "API36_FULL_ACCEPTANCE"
         else INSTRUMENTATION_CASES
     )
-    if payload.get("e2e_acceptance_mode") == "API36_SINGLE_AND_FIVE_PHOTO":
-        cases_to_report = (cases_to_report,)
+    if payload.get("e2e_acceptance_mode") == "API36_FULL_ACCEPTANCE":
+        cases_to_report = (
+            ("Classifier TFLite", "classifier_tensor_binding", TEST_A),
+            ("Production reveal", "production_night_catch_reveal", TEST_B),
+            ("Home Picker AUTO", "production_home_picker_auto", TEST_C),
+        )
     for label, key, expected_test in cases_to_report:
         case = cases.get(key)
         if not isinstance(case, dict):
@@ -167,8 +179,8 @@ def _error_annotation(classification: str, reason: str, payload: dict[str, Any] 
         return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
     title = (
-        "API36 single/five-photo E2E failed"
-        if isinstance(payload, dict) and payload.get("e2e_acceptance_mode") == "API36_SINGLE_AND_FIVE_PHOTO"
+        "API36 V3.3 full acceptance failed"
+        if isinstance(payload, dict) and payload.get("e2e_acceptance_mode") == "API36_FULL_ACCEPTANCE"
         else "API36 production AUTO smoke failed"
     )
     print(
@@ -177,20 +189,8 @@ def _error_annotation(classification: str, reason: str, payload: dict[str, Any] 
     )
     if not isinstance(payload, dict):
         return
-    if payload.get("e2e_acceptance_mode") == "API36_SINGLE_AND_FIVE_PHOTO":
-        cases = payload.get("instrumentation_cases")
-        case = cases.get("production_home_picker_auto", {}) if isinstance(cases, dict) else {}
-        if not isinstance(case, dict):
-            case = {}
-        detail = (
-            f"single_photo_status={payload.get('single_photo_e2e_status', 'NOT_RECORDED')}; "
-            f"single_photo_reason={payload.get('single_photo_e2e_reason', 'NOT_RECORDED')}; "
-            f"five_photo_status={payload.get('five_photo_e2e_status', 'NOT_RECORDED')}; "
-            f"last_test_failure={case.get('reason', 'NOT_RECORDED')}; "
-            f"failure_phase={payload.get('failure_phase', 'NOT_RECORDED')}"
-        )
-        print(f"::error title=API36 single/five-photo E2E::{command_escape(detail)}")
-        return
+    if isinstance(payload, dict) and payload.get("e2e_acceptance_mode") == "API36_FULL_ACCEPTANCE":
+        print(f"::error title=API36 V3.3 acceptance gates::{command_escape(','.join(payload.get('failed_acceptance_gates', [])))}")
     cases = payload.get("instrumentation_cases")
     if not isinstance(cases, dict):
         cases = {}
@@ -233,74 +233,86 @@ def _enrich(payload: dict[str, Any], args: argparse.Namespace) -> None:
     payload.setdefault("AUTO_SMOKE_PASS", False)
     payload["DEVICE_QA_PENDING"] = True
 
-    if payload.get("e2e_acceptance_mode") == "API36_SINGLE_AND_FIVE_PHOTO":
-        single_pass = payload.get("single_photo_e2e_status") == "PASS" and \
-            payload.get("API36_SINGLE_PHOTO_E2E_PASS") is True
-        five_pass = payload.get("five_photo_e2e_status") == "PASS" and \
-            payload.get("API36_FIVE_PHOTO_E2E_PASS") is True
-        gate_failures = []
-        if observed_source_sha != args.source_sha:
-            gate_failures.append("SOURCE_SHA")
-        if args.build_result != "success":
-            gate_failures.append("BUILD")
-        if args.kvm_ready.lower() != "true":
-            gate_failures.append("KVM")
-        if payload.get("EMULATOR_BOOT_PASS") is not True:
-            gate_failures.append("EMULATOR_BOOT")
-        if args.smoke_result != "success":
-            gate_failures.append("API36_RUNNER")
-        payload["API36_SINGLE_PHOTO_E2E_PASS"] = single_pass
-        payload["API36_FIVE_PHOTO_E2E_PASS"] = five_pass
-        payload["API36_E2E_ACCEPTANCE_PASS"] = single_pass and five_pass and not gate_failures
-        if payload["API36_E2E_ACCEPTANCE_PASS"]:
-            payload["classification"] = "YUJIAN_P0_API36_E2E_ACCEPTANCE_PASS"
-        elif single_pass and five_pass and gate_failures:
-            payload["classification"] = "INFRA_BLOCKED"
-            payload["failure_reason"] = "API36_E2E_ACCEPTANCE_GATE_FAILED:" + ",".join(gate_failures)
-        elif payload.get("classification") == "YUJIAN_P0_API36_E2E_ACCEPTANCE_PASS":
-            # Never preserve a success label when the exact-head acceptance gates disagree.
-            payload["classification"] = "INFRA_BLOCKED" if gate_failures else "EVIDENCE_INCOMPLETE"
-            payload["failure_reason"] = (
-                "API36_E2E_ACCEPTANCE_GATE_FAILED:" + ",".join(gate_failures)
-                if gate_failures
-                else "API36_E2E_ACCEPTANCE_PASS_CONTRADICTS_SINGLE_OR_FIVE_PHOTO_RESULT"
-            )
-    elif payload.get("classification") == "AUTO_SMOKE_PASS":
-        failed_gates = [
-            field
-            for field in ("BUILD_PASS", "KVM_READY", "EMULATOR_BOOT_PASS", "AUTO_SMOKE_PASS")
-            if payload.get(field) is not True
-        ]
-        if observed_source_sha != args.source_sha:
-            failed_gates.append("SOURCE_SHA")
-        if args.smoke_result != "success":
-            failed_gates.append("SMOKE_RUNNER_STEP")
-        cases = payload.get("instrumentation_cases")
-        if not isinstance(cases, dict) or not _case_passes(cases.get("classifier_tensor_binding"), TEST_A):
-            failed_gates.append("CLASSIFIER_TFLITE_RUNTIME_PASS")
-        if not isinstance(cases, dict) or not _case_passes(cases.get("production_night_catch_reveal"), TEST_B):
-            failed_gates.append("PRODUCTION_REVEAL_INSTRUMENTATION_PASS")
-        if not isinstance(cases, dict) or not _case_passes(cases.get("production_home_picker_auto"), TEST_C):
-            failed_gates.append("AUTO_PRODUCTION_SMOKE_PASS")
-        if payload.get("CLASSIFIER_TFLITE_RUNTIME_PASS") is not True:
-            failed_gates.append("CLASSIFIER_TFLITE_RUNTIME_PASS_FIELD")
-        if payload.get("PRODUCTION_REVEAL_INSTRUMENTATION_PASS") is not True:
-            failed_gates.append("PRODUCTION_REVEAL_INSTRUMENTATION_PASS_FIELD")
-        if payload.get("AUTO_PRODUCTION_SMOKE_PASS") is not True:
-            failed_gates.append("AUTO_PRODUCTION_SMOKE_PASS_FIELD")
-        if payload.get("API36_INSTRUMENTATION_PASS") is not True:
-            failed_gates.append("API36_INSTRUMENTATION_PASS")
-        if payload.get("APP_FORCE_STOP_VERIFIED_BETWEEN_TESTS") is not True:
-            failed_gates.append("APP_FORCE_STOP_VERIFIED_BETWEEN_TESTS")
-        if payload.get("APP_FORCE_STOP_VERIFIED_BETWEEN_REVEAL_AND_AUTO") is not True:
-            failed_gates.append("APP_FORCE_STOP_VERIFIED_BETWEEN_REVEAL_AND_AUTO")
-        failed_gates = list(dict.fromkeys(failed_gates))
-        if failed_gates:
-            payload["classification"] = "INFRA_BLOCKED"
-            payload["failure_reason"] = "AUTO_PASS_GATE_CONTRADICTION:" + ",".join(failed_gates)
-            payload["AUTO_SMOKE_PASS"] = False
-    if payload.get("classification") != "AUTO_SMOKE_PASS":
+    payload["runner_classification"] = payload.get("runner_classification", payload.get("classification", "UNKNOWN"))
+    full_mode = payload.get("e2e_acceptance_mode") == "API36_FULL_ACCEPTANCE"
+    payload["API36_SINGLE_PHOTO_E2E_PASS"] = payload.get("single_photo_e2e_status") == "PASS"
+    payload["API36_FIVE_PHOTO_E2E_PASS"] = payload.get("five_photo_e2e_status") == "PASS"
+    payload["API36_E2E_ACCEPTANCE_PASS"] = payload.get("API36_FULL_ACCEPTANCE_PASS") is True
+
+    required_fields = (
+        "BUILD_PASS", "KVM_READY", "EMULATOR_BOOT_PASS",
+        "CLASSIFIER_TFLITE_RUNTIME_PASS", "PRODUCTION_REVEAL_INSTRUMENTATION_PASS",
+        "FOUR_FISH_MASK_REGRESSION_PASS", "FIVE_DISTINCT_PHOTO_WORKLOAD_PASS",
+        "TEN_CACHE_MISS_PASS", "FIVE_CACHE_HIT_PASS", "THREE_COLD_START_PASS",
+        "FISHMASK_DEMO_PERFORMANCE_BASELINE_PASS", "AUTO_PRODUCTION_SMOKE_PASS",
+        "NATIVE_LIFECYCLE_PASS", "NATIVE_POISON_RECOVERY_PASS", "RESULT_13_5_PASS",
+        "API36_INSTRUMENTATION_PASS", "ALL_INSTRUMENTATION_ZERO_SKIPPED",
+        "API36_FULL_ACCEPTANCE_PASS",
+    )
+    failed_gates = [field for field in required_fields if payload.get(field) is not True]
+    cases = payload.get("instrumentation_cases")
+    if not isinstance(cases, dict):
+        cases = {}
+    for key, expected_test, gate in (
+        ("classifier_tensor_binding", TEST_A, "CLASSIFIER_TFLITE_RUNTIME_PASS"),
+        ("production_night_catch_reveal", TEST_B, "PRODUCTION_REVEAL_INSTRUMENTATION_PASS"),
+        ("production_home_picker_auto", TEST_C, "AUTO_PRODUCTION_SMOKE_PASS"),
+    ):
+        if not _case_passes(cases.get(key), expected_test):
+            failed_gates.append(f"INSTRUMENTATION_CASE:{gate}")
+    cold_starts = cases.get("cold_start_session_preload")
+    if not isinstance(cold_starts, list) or len(cold_starts) != 3 or any(
+        not _case_passes(case, "com.yujian.ai.FishMaskApi36PerformanceBaselineTest#coldStartWaitsForRealVisionAndDecoderSessions")
+        for case in cold_starts
+    ):
+        failed_gates.append("INSTRUMENTATION_CASE:THREE_COLD_START_PASS")
+    if not _case_passes(
+        cases.get("fishmask_demo_performance_baseline"),
+        "com.yujian.ai.FishMaskApi36PerformanceBaselineTest#tenPresetFishCacheMissesRunProductionRecognitionAndMask",
+    ):
+        failed_gates.append("INSTRUMENTATION_CASE:FISHMASK_DEMO_PERFORMANCE_BASELINE_PASS")
+    if not full_mode:
+        failed_gates.append("API36_FULL_ACCEPTANCE_MODE")
+    if observed_source_sha != args.source_sha:
+        failed_gates.append("SOURCE_SHA")
+    if args.build_result != "success":
+        failed_gates.append("BUILD")
+    if args.kvm_ready.lower() != "true":
+        failed_gates.append("KVM")
+    if payload.get("EMULATOR_BOOT_PASS") is not True:
+        failed_gates.append("EMULATOR_BOOT")
+    business_runner_failure = payload.get("runner_classification") in {
+        "BUSINESS_LOGIC_FAILURE", "PERFORMANCE_BASELINE_FAILED", "RESOURCE_EXHAUSTED"
+    }
+    if args.smoke_result != "success" and not business_runner_failure:
+        failed_gates.append("API36_RUNNER")
+    failed_gates = list(dict.fromkeys(failed_gates))
+
+    infra_gate_failures = {"API36_FULL_ACCEPTANCE_MODE", "SOURCE_SHA", "BUILD", "KVM", "EMULATOR_BOOT", "API36_RUNNER"}
+    if not failed_gates:
+        payload["classification"] = "YUJIAN_API36_V3_3_FULL_PASS"
+        payload["API36_FULL_ACCEPTANCE_PASS"] = True
+        payload["API36_E2E_ACCEPTANCE_PASS"] = True
+        payload["AUTO_SMOKE_PASS"] = True
+        payload["failure_reason"] = "NONE"
+    else:
+        payload["API36_FULL_ACCEPTANCE_PASS"] = False
+        payload["API36_E2E_ACCEPTANCE_PASS"] = False
         payload["AUTO_SMOKE_PASS"] = False
+        if infra_gate_failures.intersection(failed_gates):
+            final_status = "YUJIAN_API36_V3_3_INFRA_BLOCKED"
+        elif payload.get("runner_classification") in {"INFRA_BLOCKED", "MEMORY_DIAGNOSTIC_EVIDENCE_WRITE_FAILED"}:
+            final_status = "YUJIAN_API36_V3_3_INFRA_BLOCKED"
+        elif payload.get("runner_classification") in {"BUSINESS_LOGIC_FAILURE", "PERFORMANCE_BASELINE_FAILED", "RESOURCE_EXHAUSTED"}:
+            final_status = "YUJIAN_API36_V3_3_RUNTIME_FAILED"
+        elif payload.get("CLASSIFIER_TFLITE_RUNTIME_PASS") is True or payload.get("PRODUCTION_REVEAL_INSTRUMENTATION_PASS") is True:
+            final_status = "YUJIAN_API36_V3_3_PARTIAL_PASS"
+        else:
+            final_status = "YUJIAN_API36_V3_3_RUNTIME_FAILED"
+        payload["classification"] = final_status
+        prior_reason = payload.get("failure_reason") or "ACCEPTANCE_GATES_INCOMPLETE"
+        payload["failure_reason"] = f"{prior_reason};FAILED_GATES={','.join(failed_gates)}"
+        payload["failed_acceptance_gates"] = failed_gates
 
     for field, filename in (
         ("app_apk_sha256", "app-debug.apk"),
@@ -343,13 +355,17 @@ def _finalize(args: argparse.Namespace) -> int:
             reason = f"SMOKE_RESULT_FINALIZATION_FAILED:{type(exc).__name__}:{str(exc)[:400]}"
             payload.update({
                 "source_sha": args.source_sha,
-                "classification": "INFRA_BLOCKED",
+                "runner_classification": payload.get("classification", "UNKNOWN"),
+                "classification": "YUJIAN_API36_V3_3_INFRA_BLOCKED",
+                "e2e_acceptance_mode": "API36_FULL_ACCEPTANCE",
                 "failure_reason": reason,
                 "validation_reason": payload.get("validation_reason", "NOT_CONFIRMED"),
                 "BUILD_PASS": args.build_result == "success",
                 "KVM_READY": args.kvm_ready.lower() == "true",
                 "EMULATOR_BOOT_PASS": payload.get("EMULATOR_BOOT_PASS", payload.get("emulator_boot_pass", "NOT_CONFIRMED")),
                 "AUTO_SMOKE_PASS": False,
+                "API36_FULL_ACCEPTANCE_PASS": False,
+                "API36_E2E_ACCEPTANCE_PASS": False,
                 "DEVICE_QA_PENDING": True,
                 "smoke_step_outcome": args.smoke_result,
             })
@@ -375,18 +391,15 @@ def _finalize(args: argparse.Namespace) -> int:
             _error_annotation("INFRA_BLOCKED", reason, payload)
             return 0
 
-    e2e_acceptance_pass = (
-        payload.get("e2e_acceptance_mode") == "API36_SINGLE_AND_FIVE_PHOTO"
-        and payload.get("API36_E2E_ACCEPTANCE_PASS") is True
-    )
-    if payload.get("classification") != "AUTO_SMOKE_PASS" and not e2e_acceptance_pass:
+    full_acceptance_pass = payload.get("classification") == "YUJIAN_API36_V3_3_FULL_PASS"
+    if not full_acceptance_pass:
         _error_annotation(
             str(payload.get("classification", "UNKNOWN")),
             str(payload.get("failure_reason", "UNKNOWN")),
             payload,
         )
-    elif e2e_acceptance_pass:
-        print(f"API36_E2E_ACCEPTANCE_PASS source_sha={payload.get('source_sha')}")
+    elif full_acceptance_pass:
+        print(f"YUJIAN_API36_V3_3_FULL_PASS source_sha={payload.get('source_sha')}")
     else:
         print(f"API36_PRODUCTION_AUTO_SMOKE=AUTO_SMOKE_PASS source_sha={payload['source_sha']}")
     return 0

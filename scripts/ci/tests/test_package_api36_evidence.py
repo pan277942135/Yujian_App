@@ -49,6 +49,69 @@ class PackageApi36EvidenceTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "outside its source directory"):
                 package_evidence(root, root / "archive.zip")
 
+    def test_v33_package_materializes_complete_schema_with_explicit_missing_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            root = base / "evidence"
+            root.mkdir()
+            (root / "runtime-result.json").write_text(
+                '{"source_sha":"' + "a" * 40 + '","classification":"YUJIAN_API36_V3_3_PARTIAL_PASS"}\n',
+                encoding="utf-8",
+            )
+            diff = base / "source.patch"
+            diff.write_text("diff --git a/file b/file\n", encoding="utf-8")
+            apk_dir = base / "apks"
+            apk_dir.mkdir()
+            (apk_dir / "app-debug.apk").write_bytes(b"debug-apk")
+            (apk_dir / "signature_report.txt").write_text("Verified\n", encoding="utf-8")
+            model_contract = apk_dir / "model_release_contract.json"
+            model_contract.write_text('{"model_sha256":"' + "b" * 64 + '"}\n', encoding="utf-8")
+            archive_path = base / "YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip"
+
+            package_evidence(
+                root,
+                archive_path,
+                v33=True,
+                source_sha="a" * 40,
+                source_diff=diff,
+                apk_dir=apk_dir,
+                model_contract=model_contract,
+            )
+
+            required = {
+                "manifest.json", "source_head.txt", "source_diff.patch", "SHA256SUMS",
+                "runtime/runtime_initialization_timeline.json", "runtime/runtime_ready_report.json",
+                "native/native_session_state_trace.json", "native/native_run_lease_trace.json",
+                "native/termination_trace.json", "native/poison_state_trace.json", "native/recovery_report.json",
+                "performance/encoder_real_photo_metrics.json", "performance/encoder_median_p95.json",
+                "performance/decoder_metrics.json", "performance/memory_profile.json",
+                "performance/native_memory_redline.json", "photos/five_photo_manifest.json",
+                "photos/five_photo_results.json", "result/stage05_snapshot.json",
+                "result/stage10_13_5_timeline.json", "result/return_render_receipt.json",
+                "result/glyph_draw_receipt.json", "result/result_handoff_trace.json",
+                "result/result_geometry.json", "result/result_stable_receipt.json",
+                "instrumentation/instrumentation.log", "instrumentation/instrumentation_results.xml",
+                "instrumentation/thread_dump.txt", "memory/host_memory.json", "memory/emulator_memory.json",
+                "memory/rss_pss_native_heap.json", "memory/swap.json", "memory/lowmemorykiller.json",
+                "ci/kvm_preflight.txt", "ci/emulator_boot.txt", "ci/adb_devices.txt",
+                "ci/api36_full_acceptance.json", "ci/junit_results.xml", "apk/YuJian_Debug.apk",
+                "apk/apk_sha256.txt", "apk/signature_report.txt", "apk/model_sha256.txt",
+                "reports/root_cause_report.md", "reports/fix_summary.md",
+                "reports/performance_comparison.md", "reports/final_acceptance_report.md",
+                "evidence-sha256sums.txt",
+            }
+            with zipfile.ZipFile(archive_path) as zipped:
+                self.assertIsNone(zipped.testzip())
+                members = set(zipped.namelist())
+                self.assertTrue(required <= members, required - members)
+                manifest = __import__("json").loads(zipped.read("manifest.json"))
+                self.assertEqual("a" * 40, manifest["source_sha"])
+                self.assertEqual("NOT_CAPTURED", __import__("json").loads(
+                    zipped.read("runtime/runtime_ready_report.json")
+                )["status"])
+                self.assertEqual(b"diff --git a/file b/file\n", zipped.read("source_diff.patch"))
+                self.assertEqual(b"debug-apk", zipped.read("apk/YuJian_Debug.apk"))
+
 
 if __name__ == "__main__":
     unittest.main()

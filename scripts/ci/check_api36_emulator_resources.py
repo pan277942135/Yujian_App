@@ -55,13 +55,15 @@ def main():
                 record(f"configured {key}={configured_value} expected={value}")
                 if megabytes(configured_value) != value:
                     failures.append(f"config {key}")
-                observed = effective.get(key, "MISSING")
-                record(f"effective {key}={observed} expected={value}")
-                # The QEMU hardware file may contain stale or omitted CPU and
-                # heap keys. Actual guest CPU count and Dalvik heap below are
-                # authoritative; RAM is also verified against guest MemTotal.
-                if key == "hw.ramSize" and megabytes(observed) != value:
-                    failures.append(f"hardware {key}")
+                # hardware-qemu.ini lists only QEMU-consumed hardware keys and
+                # often omits vm.heapSize. Resolve the effective AVD setting
+                # from the generated QEMU value when present, otherwise from
+                # the exact config.ini value passed to the emulator.
+                observed = effective.get(key, configured_value)
+                source = "hardware-qemu.ini" if key in effective else "config.ini"
+                record(f"effective {key}={observed} source={source} expected={value}")
+                if megabytes(observed) != value:
+                    failures.append(f"effective {key}")
 
             guest = subprocess.run(
                 ["adb", "-s", serial, "shell", "grep -c '^processor[[:space:]]*:' /proc/cpuinfo && "
@@ -77,11 +79,9 @@ def main():
             # emulator config above still has to specify exactly 4096 MiB.
             if not mem_total or not 3840 * 1024 <= int(mem_total[1]) <= 4096 * 1024:
                 failures.append("guest MemTotal outside 3840–4096 MiB")
-            # AVD VM heap (hw.heapSize) is an emulator profile setting. The
-            # system image sets dalvik.vm.heapsize independently (576m on this
-            # API36 image), so preserve its actual value without conflating it
-            # with the frozen 512M AVD configuration gate.
-            record(f"guest dalvik.vm.heapsize={heap_size.strip()} (observational; AVD VM heap=512M)")
+            # dalvik.vm.heapsize is an image-defined per-process Java heap cap;
+            # it is distinct from the AVD vm.heapSize configuration above.
+            record(f"guest dalvik.vm.heapsize={heap_size.strip()} (separate Android image property; AVD vm.heapSize must be 512M)")
 
             if failures:
                 raise ValueError(", ".join(failures))

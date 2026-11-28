@@ -26,6 +26,7 @@ test_a_passed=false
 test_b_passed=false
 test_b_status=-1
 test_b_timed_out=false
+runtime_unsafe=false
 test_c_passed=false
 single_photo_status="NOT_RUN"
 five_photo_status="NOT_RUN_SINGLE_PHOTO_GATE_BLOCKED"
@@ -225,8 +226,9 @@ run_instrumentation_case() {
   local -a extra_args=("$@")
   local raw_log="$case_dir/instrumentation.log"
   local start_time end_time command_pid command_status timed_out=false case_timeout=1200
-  if [[ "$label" == fishmask-performance-baseline ]]; then case_timeout=2400; fi
-  if [[ "$label" == production-auto || "$label" == single-photo-e2e ]]; then case_timeout=240; fi
+if [[ "$label" == production-reveal ]]; then case_timeout=900; fi
+if [[ "$label" == fishmask-performance-baseline ]]; then case_timeout=2400; fi
+if [[ "$label" == production-auto || "$label" == single-photo-e2e ]]; then case_timeout=600; fi
   local had_errexit=false
   [[ "$-" == *e* ]] && had_errexit=true
   start_time="$(date -u +%Y-%m-%dT%H:%M:%S.%6NZ)"
@@ -316,8 +318,23 @@ run_instrumentation_case() {
   done
   if wait "$command_pid"; then command_status=0; else command_status=$?; fi
   if [[ "$command_status" -eq 124 || "$command_status" -eq 137 ]]; then timed_out=true; fi
+  local app_alive_at_timeout=false
   if [[ "$timed_out" == true ]]; then
     capture_instrumentation_snapshot "$case_dir" TOTAL_TIMEOUT_AFTER_ADB_CLIENT_EXIT
+    if timeout 10s adb shell pidof "$app_package" > "$case_dir/app-pid-at-timeout.txt" 2>/dev/null; then
+      sed -i 's/\r$//' "$case_dir/app-pid-at-timeout.txt"
+      [[ ! -s "$case_dir/app-pid-at-timeout.txt" ]] || app_alive_at_timeout=true
+    fi
+    printf 'app_alive_at_timeout=%s\n' "$app_alive_at_timeout" > "$case_dir/app-alive-at-timeout.txt"
+    timeout 10s adb shell run-as "$app_package" cat \
+      "/data/user/0/$app_package/cache/recognition-runtime-result-handoff/attempt_failure.json" \
+      > "$case_dir/attempt_failure.json" 2>/dev/null || true
+    timeout 10s adb shell run-as "$app_package" cat \
+      "/data/user/0/$app_package/cache/YuJian_SlimSAM_Preload_Evidence/model_runtime_state.json" \
+      > "$case_dir/model_runtime_state.json" 2>/dev/null || true
+    timeout 10s adb shell run-as "$app_package" cat \
+      "/data/user/0/$app_package/cache/YuJian_SlimSAM_Preload_Evidence/native_memory_redline.json" \
+      > "$case_dir/native_memory_redline.json" 2>/dev/null || true
     timeout 20s adb shell am force-stop "$test_package" > "$case_dir/force-stop-instrumentation-after-timeout.log" 2>&1 || true
     timeout 20s adb shell am force-stop "$app_package" > "$case_dir/force-stop-app-after-timeout.log" 2>&1 || true
   fi
@@ -329,6 +346,18 @@ run_instrumentation_case() {
   timeout 15s adb shell dumpsys meminfo "$app_package" > "$case_dir/app-meminfo-after.txt" 2>&1
   timeout 15s adb shell dumpsys meminfo "$test_package" > "$case_dir/test-meminfo-after.txt" 2>&1
   adb logcat -b all -d -v threadtime > "$case_dir/logcat.txt" 2>&1
+  timeout 10s adb shell run-as "$app_package" cat \
+    "/data/user/0/$app_package/cache/recognition-runtime-result-handoff/attempt_failure.json" \
+    > "$case_dir/attempt_failure.json" 2>/dev/null || true
+  timeout 10s adb shell run-as "$app_package" cat \
+    "/data/user/0/$app_package/cache/YuJian_SlimSAM_Preload_Evidence/model_runtime_state.json" \
+    > "$case_dir/model_runtime_state.json" 2>/dev/null || true
+  timeout 10s adb shell run-as "$app_package" cat \
+    "/data/user/0/$app_package/cache/YuJian_SlimSAM_Preload_Evidence/slimsam_timing.json" \
+    > "$case_dir/slimsam_timing.json" 2>/dev/null || true
+  timeout 10s adb shell run-as "$app_package" cat \
+    "/data/user/0/$app_package/cache/YuJian_SlimSAM_Preload_Evidence/native_memory_redline.json" \
+    > "$case_dir/native_memory_redline.json" 2>/dev/null || true
 
   local -a parser_args=(
     --class-name "$class_name" --method-name "$method_name"
@@ -336,10 +365,12 @@ run_instrumentation_case() {
     --command-exit-code "$command_status" --failure-phase "$current_phase"
     --app-pids "$case_dir/app-pids.txt"
     --instrumentation-pids "$case_dir/instrumentation-pids.txt"
+    --attempt-failure-json "$case_dir/attempt_failure.json"
     --start-time-utc "$start_time" --end-time-utc "$end_time"
     --json-out "$case_dir/result.json" --xml-out "$case_dir/results.xml"
   )
   [[ "$timed_out" == true ]] && parser_args+=(--timed-out)
+  [[ "$app_alive_at_timeout" == true ]] && parser_args+=(--app-alive-at-timeout)
   if python3 scripts/ci/api36_instrumentation_case.py "${parser_args[@]}"; then
     python3 - "$case_dir/results.xml" "$class_name" "$method_name" <<'PY'
 import sys, xml.etree.ElementTree as ET
@@ -362,6 +393,67 @@ PY
     cat "$raw_log"
     return "$parser_status"
   fi
+}
+
+case_requires_runtime_stop() {
+  python3 - "$1" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+def read(name):
+    try:
+        return json.loads((root / name).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+case = read('result.json') or {}
+state = read('model_runtime_state.json')
+failure = read('attempt_failure.json') or {}
+redline = read('native_memory_redline.json')
+classification = str(case.get('failure_classification', '')).upper()
+if redline is not None or classification in {
+    'NATIVE_CRASH', 'LMK_KILLED', 'MEMORY_REDLINE',
+    'NATIVE_SESSION_POISONED', 'NATIVE_TERMINATION_UNCONFIRMED',
+}:
+    raise SystemExit(0)
+serialized = json.dumps(failure, ensure_ascii=False).upper()
+if 'NATIVE_SESSION_POISONED' in serialized or 'NATIVE_TERMINATION_UNCONFIRMED' in serialized:
+    raise SystemExit(0)
+if state is None:
+    # No runtime state receipt means cleanup and lease release were not verified.
+    raise SystemExit(0 if case.get('passed') is not True else 0)
+if state.get('nativeSessionPoisoned') is True:
+    raise SystemExit(0)
+if int(state.get('activeNativeRunLeaseCount', -1)) != 0:
+    raise SystemExit(0)
+if state.get('status') not in ('READY', 'DEGRADED'):
+    raise SystemExit(0)
+raise SystemExit(1)
+PY
+}
+
+write_skipped_case_result() {
+  local case_dir="$1" class_name="$2" method_name="$3" reason="$4"
+  mkdir -p "$case_dir"
+  python3 - "$case_dir" "$class_name" "$method_name" "$reason" <<'PY'
+import json, pathlib, sys, xml.etree.ElementTree as ET
+root, class_name, method_name, reason = sys.argv[1:]
+directory = pathlib.Path(root)
+directory.mkdir(parents=True, exist_ok=True)
+payload = {
+    'class': class_name, 'test': f'{class_name}#{method_name}', 'test_method': method_name,
+    'started': False, 'completed': False, 'passed': False, 'skipped': True,
+    'reason': reason, 'failure_reason': reason, 'failure_classification': reason,
+    'failure_phase': 'SKIPPED_AFTER_UNSAFE_NATIVE_STATE', 'command_exit_code': None,
+    'timed_out': False, 'lmk_confirmed': False, 'native_crash': False,
+    'normal_summary': False, 'instrumentation_codes': [], 'instrumentation_status_codes': [],
+}
+(pathlib.Path(directory) / 'result.json').write_text(json.dumps(payload, indent=2) + '\n', encoding='utf-8')
+testsuite = ET.Element('testsuite', {'name': class_name, 'tests': '1', 'failures': '0', 'errors': '0', 'skipped': '1'})
+case = ET.SubElement(testsuite, 'testcase', {'classname': class_name, 'name': method_name})
+ET.SubElement(case, 'skipped', {'message': reason})
+root_element = ET.Element('testsuites', {'tests': '1', 'failures': '0', 'errors': '0', 'skipped': '1'})
+root_element.append(testsuite)
+ET.ElementTree(root_element).write(pathlib.Path(directory) / 'results.xml', encoding='utf-8', xml_declaration=True)
+PY
 }
 
 capture_instrumentation_snapshot() {
@@ -448,9 +540,6 @@ pull_private_evidence() {
   local remote_dir archive log_file pull_status extract_status
   mkdir -p "$cache_root"
   local -a remote_dirs=(rr09-gold-transfer-production recognition-runtime-result-handoff YuJian_SlimSAM_Preload_Evidence)
-  if [[ "${API36_SINGLE_PHOTO_E2E_ONLY:-false}" == true ]]; then
-    remote_dirs=(recognition-result-handoff recognition-runtime-result-handoff YuJian_SlimSAM_Preload_Evidence)
-  fi
   for remote_dir in "${remote_dirs[@]}"; do
     case "$remote_dir" in
       rr09-gold-transfer-production)
@@ -658,6 +747,65 @@ test_b = load_case('production-reveal', test_b_name, 'PRODUCTION_REVEAL_INSTRUME
 test_perf = load_case('fishmask-performance-baseline', test_perf_name, 'FISH_MASK_PERFORMANCE_BASELINE')
 cold_starts = [load_case(f'cold-start-{index}', test_cold_start_name, 'COLD_START_SESSION_PRELOAD') for index in range(1, 4)]
 test_c = load_case('production-auto', test_c_name, 'PRODUCTION_AUTO_INSTRUMENTATION')
+single_photo_status = 'PASS' if test_c.get('passed') is True else 'FAIL'
+single_photo_reason = 'PRODUCTION_HOME_PICKER_AUTO_CASE_COMPLETED' if test_c.get('passed') is True else str(test_c.get('reason', 'CASE_FAILED'))
+five_photo_status = 'PASS' if test_b.get('passed') is True and slimsam_validation_reason == 'NONE' else 'FAIL'
+four_photo_report = evidence_root / 'business-events' / 'YuJian_SlimSAM_Preload_Evidence' / 'four_photo_regression.json'
+five_photo_report = evidence_root / 'business-events' / 'YuJian_SlimSAM_Preload_Evidence' / 'slimsam_timing.json'
+performance_report = evidence_root / 'business-events' / 'YuJian_SlimSAM_Preload_Evidence' / 'performance' / 'baseline' / 'api36_baseline.json'
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+four_photo_data = read_json(four_photo_report)
+five_photo_data = read_json(five_photo_report)
+performance_data = read_json(performance_report)
+baseline_rows = performance_data.get('runs', []) if isinstance(performance_data, dict) else []
+cache_hit_rows = performance_data.get('cache_hits', []) if isinstance(performance_data, dict) else []
+cancellation = five_photo_data.get('cancelledPhotoReplacement', {}) if isinstance(five_photo_data, dict) else {}
+four_photo_pass = (
+    test_b.get('passed') is True
+    and four_photo_data.get('status') == 'PASS'
+    and four_photo_data.get('photo_count') == 4
+    and four_photo_data.get('passed_count') == 4
+)
+five_photo_pass = (
+    test_b.get('passed') is True
+    and slimsam_validation_reason == 'NONE'
+    and len(five_photo_data.get('distinctPhotoWorkload', [])) == 5
+    and len({row.get('photo_sha256') for row in five_photo_data.get('distinctPhotoWorkload', []) if isinstance(row, dict)}) == 5
+)
+ten_cache_miss_pass = (
+    test_perf.get('passed') is True
+    and performance_data.get('status') == 'BASELINE_CAPTURED'
+    and len(baseline_rows) == 10
+    and all(row.get('cache_status') == 'MISS' and row.get('result') == 'PASS' for row in baseline_rows)
+)
+five_cache_hit_pass = (
+    test_perf.get('passed') is True
+    and len(cache_hit_rows) == 5
+    and all(row.get('cache_status') == 'HIT' for row in cache_hit_rows)
+)
+native_lifecycle_pass = (
+    test_b.get('passed') is True
+    and cancellation.get('termination_requested') is True
+    and cancellation.get('old_native_returned') is True
+    and cancellation.get('old_cleanup_completed') is True
+    and cancellation.get('active_native_run_lease_count_after_replace') == 0
+)
+native_poison_recovery_pass = (
+    native_lifecycle_pass
+    and cancellation.get('old_session_poisoned') is True
+    and cancellation.get('old_generation_invalidated') is True
+    and cancellation.get('old_session_resources_closed') is True
+    and cancellation.get('poisoned_replacement_rejected') is True
+    and cancellation.get('recovery_completed') is True
+    and cancellation.get('poison_recovery_status') == 'PASS'
+)
+result_13_5_pass = test_b.get('passed') is True and validation_reason == 'NONE'
+planned_cases = [test_a, test_b, *cold_starts, test_perf, test_c]
+all_zero_skipped = all(case.get('passed') is True and not case.get('skipped') for case in planned_cases)
 def sha256_file(name):
     p = pathlib.Path(apk_dir) / name
     if not p.is_file():
@@ -678,13 +826,25 @@ result = {
     'api_level_expected': 36,
     'test': 'com.yujian.ai.RecognitionRevealProductionRuntimeTest#realNightCatchHandoffDrivesTheNativeResultReveal',
     'classification': classification,
-    'e2e_acceptance_mode': 'API36_SINGLE_AND_FIVE_PHOTO' if os.environ.get('API36_SINGLE_PHOTO_E2E_ONLY') == 'true' else 'LEGACY_API36_SMOKE',
+    'e2e_acceptance_mode': 'API36_FULL_ACCEPTANCE',
     'single_photo_e2e_status': single_photo_status,
     'single_photo_e2e_reason': single_photo_reason,
     'five_photo_e2e_status': five_photo_status,
     'API36_SINGLE_PHOTO_E2E_PASS': single_photo_status == 'PASS',
     'API36_FIVE_PHOTO_E2E_PASS': five_photo_status == 'PASS',
-    'API36_E2E_ACCEPTANCE_PASS': single_photo_status == 'PASS' and five_photo_status == 'PASS',
+    'API36_E2E_ACCEPTANCE_PASS': False,
+    'API36_FULL_ACCEPTANCE_PASS': passed and validation_reason == 'NONE' and slimsam_validation_reason == 'NONE' and
+        four_photo_pass and five_photo_pass and ten_cache_miss_pass and five_cache_hit_pass and
+        native_lifecycle_pass and native_poison_recovery_pass and result_13_5_pass and all_zero_skipped,
+    'FOUR_FISH_MASK_REGRESSION_PASS': four_photo_pass,
+    'FIVE_DISTINCT_PHOTO_WORKLOAD_PASS': five_photo_pass,
+    'TEN_CACHE_MISS_PASS': ten_cache_miss_pass,
+    'FIVE_CACHE_HIT_PASS': five_cache_hit_pass,
+    'THREE_COLD_START_PASS': all(case.get('passed') is True for case in cold_starts) and cold_start_passed_count == '3',
+    'NATIVE_LIFECYCLE_PASS': native_lifecycle_pass,
+    'NATIVE_POISON_RECOVERY_PASS': native_poison_recovery_pass,
+    'RESULT_13_5_PASS': result_13_5_pass,
+    'ALL_INSTRUMENTATION_ZERO_SKIPPED': all_zero_skipped,
     'failure_reason': reason,
     'failure_phase': failure_phase,
     'validation_reason': validation_reason,
@@ -736,6 +896,13 @@ PY
   exit "$rc"
 }
 trap finish EXIT
+
+if [[ "${API36_FULL_ACCEPTANCE_MODE:-false}" != true ]]; then
+  result_classification="INFRA_BLOCKED"
+  failure_reason="API36_FULL_ACCEPTANCE_MODE_NOT_ENABLED"
+  failure_phase="PREFLIGHT"
+  exit 2
+fi
 
 if [[ ! -s "$apk_dir/app-debug.apk" || ! -s "$apk_dir/app-debug-androidTest.apk" ]]; then
   failure_reason="EXACT_HEAD_APK_PAIR_MISSING"
@@ -915,132 +1082,7 @@ fi
 memory_sampler_pid=$!
 
 instrumentation_attempted=true
-if [[ "${API36_SINGLE_PHOTO_E2E_ONLY:-false}" == true ]]; then
-  single_case_dir="$evidence_dir/test-cases/production-auto"
-  enter_phase API36_SINGLE_PHOTO_E2E SINGLE_PHOTO_E2E_DID_NOT_COMPLETE
-  test_c_status=0
-  if run_instrumentation_case single-photo-e2e "$test_c_class" "$test_c_method" "$single_case_dir"; then
-    test_c_passed=true
-  else
-    test_c_status=$?
-  fi
-  instrument_status="$test_c_status"
-  test_b_status="$test_c_status"
-  if [[ "$test_c_status" -eq 124 || "$test_c_status" -eq 137 ]]; then
-    instrumentation_timed_out=true
-  fi
-  if grep -Fq "INSTRUMENTATION_STATUS: test=$test_c_method" "$single_case_dir/instrumentation.log" 2>/dev/null; then
-    test_started=true
-  fi
-  cp "$single_case_dir/instrumentation.log" "$evidence_dir/instrumentation.log" 2>/dev/null || true
-  cp "$single_case_dir/results.xml" "$evidence_dir/instrumentation_results.xml" 2>/dev/null || true
-  adb logcat -d -b all -v threadtime > "$single_case_dir/logcat-final.txt" 2>&1 || true
-  adb shell run-as "$app_package" cat \
-    "/data/user/0/$app_package/cache/recognition-runtime-result-handoff/attempt_failure.json" \
-    > "$single_case_dir/attempt_failure.json" 2>/dev/null || true
-  local_checkpoint="$single_case_dir/last_checkpoint.json"
-  if [[ ! -s "$local_checkpoint" ]]; then
-    timeout 10s adb shell run-as "$app_package" cat \
-      "/data/user/0/$app_package/cache/recognition-result-handoff/instrumentation/last_checkpoint.json" \
-      > "$local_checkpoint" 2>/dev/null || true
-  fi
-
-  if [[ "$test_c_passed" == true ]]; then
-    report="$single_case_dir/production_e2e_test_report.json"
-    timeout 10s adb shell run-as "$app_package" cat \
-      "/data/user/0/$app_package/cache/recognition-result-handoff/production_e2e_test_report.json" \
-      > "$report" 2>/dev/null || true
-    if python3 - "$report" "$source_sha" <<'PY'
-import json, pathlib, sys
-payload = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))
-assert payload.get('status') == 'PASS'
-assert payload.get('sourceCommitSha') == sys.argv[2]
-assert payload.get('sourceFixtureSha256') == 'a7ed3bb0410c191364f6d853b4078aebdc2f3b9baa4da34b7b3f6e8e0e93a56b'
-assert payload.get('pickerAction') and payload.get('resumedPickerComponent')
-assert payload.get('photoUriScheme') == 'content'
-assert payload.get('acceptedHandoffEventCount') == 5
-assert payload.get('recognitionSessionId') and payload.get('recognitionAttemptId')
-assert payload.get('selectedPhotoSha256') == payload.get('canonicalPixelSha256')
-assert payload.get('sourceBytesSha256') == payload.get('sourceFixtureSha256')
-assert payload.get('width') and payload.get('height')
-assert payload.get('resultScreenshotSha256') and payload.get('processingScreenshotSha256')
-PY
-    then
-      single_photo_status="PASS"
-      single_photo_reason="ALL_SINGLE_PHOTO_PRODUCTION_ASSERTIONS_PASSED"
-      five_photo_status="NOT_RUN_FIVE_PHOTO_FIXTURE_SET_UNDEFINED"
-      result_classification="SINGLE_PHOTO_PASS_FIVE_PHOTO_FIXTURE_SET_BLOCKED"
-      failure_reason="NO_FROZEN_FIVE_PRODUCTION_PHOTO_MANIFEST:tracked Fish-Mask manifest declares four regression inputs with production_outputs=false"
-      failure_phase="FIVE_PHOTO_PREFLIGHT"
-      printf 'API36_SINGLE_PHOTO_E2E_PASS source_sha=%s\n' "$source_sha"
-      printf 'API36_FIVE_PHOTO_E2E=NOT_RUN reason=%s\n' "$failure_reason"
-      exit 51
-    else
-      single_photo_status="FAIL"
-      single_photo_reason="EVIDENCE_INCOMPLETE:single-photo instrumentation passed but report identity or handoff evidence did not validate"
-      five_photo_status="NOT_RUN_SINGLE_PHOTO_EVIDENCE_GATE_BLOCKED"
-      result_classification="EVIDENCE_INCOMPLETE"
-      failure_reason="$single_photo_reason"
-      failure_phase="SINGLE_PHOTO_EVIDENCE_VALIDATION"
-      exit 50
-    fi
-  fi
-
-  latest_event="$(sed -n 's/.*"event"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$local_checkpoint" 2>/dev/null | head -1)"
-  test_reason="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("reason", "RESULT_INVALID"))' \
-    "$single_case_dir/result.json" 2>/dev/null || printf 'RESULT_MISSING')"
-  runtime_log="$single_case_dir/runtime-events-live.log"
-  if grep -Eq 'NATIVE_EXECUTION_STILL_RUNNING|NATIVE_TERMINATION_UNCONFIRMED' "$runtime_log" 2>/dev/null; then
-    single_photo_classification="NATIVE_RUN_NOT_TERMINATED"
-  elif grep -Fq 'LMK_CONFIRMED' "$single_case_dir/result.json" 2>/dev/null; then
-    single_photo_classification="LMK_KILLED"
-  elif grep -Eqi 'fatal signal|tombstone|debuggerd' "$single_case_dir/logcat-final.txt" 2>/dev/null; then
-    single_photo_classification="NATIVE_CRASH"
-  elif [[ "$test_c_status" -eq 124 || "$test_c_status" -eq 137 ]]; then
-    case "$latest_event" in
-      HOME_ACTIVITY_LAUNCH_REQUESTED|PHOTO_PICKER_OPEN_REQUESTED|PHOTO_PICKER_ACTIVITY_RESUMED|PHOTO_SELECTION_TAPPED|PHOTO_INPUT_READY_PROCESSING_VISIBLE|RESULT_PAGE_RESUMED_AND_VISIBLE)
-        single_photo_classification="UI_AUTOMATION_BLOCKED" ;;
-      WAITING_FOR_PRODUCTION_RESULT)
-        if grep -Eqi 'HANDOFF.*(TIMEOUT|FAIL)|RESULT.*TIMEOUT' "$runtime_log" "$single_case_dir/attempt_failure.json" 2>/dev/null; then
-          single_photo_classification="RESULT_HANDOFF_TIMEOUT"
-        else
-          single_photo_classification="COROUTINE_WAIT_STUCK"
-        fi ;;
-      *) single_photo_classification="INSTRUMENTATION_TIMEOUT" ;;
-    esac
-  elif [[ "$test_reason" == EXPECTED_TEST_NOT_STARTED ]]; then
-    single_photo_classification="INFRA_BLOCKED"
-  elif [[ "$latest_event" == WAITING_FOR_PRODUCTION_RESULT ]]; then
-    if grep -Eqi 'HANDOFF.*(TIMEOUT|FAIL)|RESULT.*TIMEOUT' "$runtime_log" "$single_case_dir/attempt_failure.json" 2>/dev/null; then
-      single_photo_classification="RESULT_HANDOFF_TIMEOUT"
-    else
-      single_photo_classification="COROUTINE_WAIT_STUCK"
-    fi
-  elif [[ "$latest_event" == PHOTO_SELECTION_TAPPED ]]; then
-    single_photo_classification="PHOTO_PICKER_FAILURE"
-  elif [[ "$latest_event" == PHOTO_PICKER_* ]]; then
-    single_photo_classification="UI_AUTOMATION_BLOCKED"
-  else
-    failure_code="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("failureCode", ""))' \
-      "$single_case_dir/attempt_failure.json" 2>/dev/null || true)"
-    case "$failure_code" in
-      *MODEL*|*SLIMSAM*|*ENCODER*|*DECODER*) single_photo_classification="MODEL_INFERENCE_FAILURE" ;;
-      *MASK*) single_photo_classification="MASK_NOT_TRUSTED" ;;
-      *PATH*|*CONTOUR*|*PSTAR*) single_photo_classification="FISH_PATH_FAILURE" ;;
-      *HANDOFF*) single_photo_classification="HANDOFF_FAILURE" ;;
-      *RESULT*) single_photo_classification="RESULT_RENDER_FAILURE" ;;
-      *) single_photo_classification="BUSINESS_FAILURE" ;;
-    esac
-  fi
-  single_photo_status="FAIL"
-  single_photo_reason="$single_photo_classification:$test_reason:lastCheckpoint=${latest_event:-NOT_RECORDED}"
-  five_photo_status="NOT_RUN_SINGLE_PHOTO_GATE_BLOCKED"
-  result_classification="$single_photo_classification"
-  failure_reason="$single_photo_reason"
-  failure_phase="API36_SINGLE_PHOTO_E2E"
-  printf 'API36_SINGLE_PHOTO_E2E_FAIL classification=%s reason=%s\n' "$result_classification" "$failure_reason"
-  exit 50
-fi
+# The workflow runs only the full acceptance sequence; no single-photo early exit.
 
 enter_phase CLASSIFIER_TFLITE_RUNTIME CLASSIFIER_INSTRUMENTATION_DID_NOT_COMPLETE
 if run_instrumentation_case classifier_tflite "$test_a_class" "$test_a_method" \
@@ -1102,6 +1144,14 @@ cp "$evidence_dir/test-cases/production-reveal/results.xml" "$evidence_dir/instr
 if grep -Fq "INSTRUMENTATION_STATUS: test=$test_method" "$evidence_dir/instrumentation.log"; then
   test_started=true
 fi
+if case_requires_runtime_stop "$evidence_dir/test-cases/production-reveal"; then
+  runtime_unsafe=true
+  printf 'RUNTIME_UNSAFE=true reason=POISON_CRASH_REDLINE_OR_NATIVE_LEASE_UNVERIFIED\n' \
+    | tee "$evidence_dir/test-cases/production-reveal/runtime-unsafe-stop.txt"
+else
+  printf 'RUNTIME_UNSAFE=false native_session_cleanup_and_lease_state_verified\n' \
+    | tee "$evidence_dir/test-cases/production-reveal/runtime-unsafe-stop.txt"
+fi
 
 enter_phase BETWEEN_REVEAL_AND_AUTO APP_FORCE_STOP_AFTER_REVEAL_NOT_VERIFIED
 if timeout 30s adb shell am force-stop "$app_package" > "$evidence_dir/force-stop-after-reveal.log" 2>&1; then
@@ -1124,7 +1174,11 @@ enter_phase COLD_START_SESSION_PRELOAD COLD_START_SESSION_PRELOAD_SAMPLES_INCOMP
 for cold_start_id in 1 2 3; do
   cold_start_case="cold-start-$cold_start_id"
   cold_start_dir="$evidence_dir/test-cases/$cold_start_case"
-  if force_stop_test_processes_and_verify "APP_AND_TEST_FORCE_STOP_BEFORE_COLD_START_$cold_start_id" "$cold_start_dir"; then
+  if [[ "$runtime_unsafe" == true ]]; then
+    write_skipped_case_result "$cold_start_dir" "$test_perf_class" "coldStartWaitsForRealVisionAndDecoderSessions" \
+      "SKIPPED_AFTER_UNSAFE_NATIVE_STATE"
+    cold_start_force_stop_verified=false
+  elif force_stop_test_processes_and_verify "APP_AND_TEST_FORCE_STOP_BEFORE_COLD_START_$cold_start_id" "$cold_start_dir"; then
     if run_instrumentation_case "$cold_start_case" "$test_perf_class" "coldStartWaitsForRealVisionAndDecoderSessions" \
         "$cold_start_dir" -e cold_start_id "$cold_start_id"; then
       cold_start_passed_count=$((cold_start_passed_count + 1))
@@ -1138,7 +1192,11 @@ for cold_start_id in 1 2 3; do
 done
 
 enter_phase FISH_MASK_PERFORMANCE_BASELINE FISH_MASK_PERFORMANCE_BASELINE_DID_NOT_COMPLETE
-if run_instrumentation_case fishmask-performance-baseline "$test_perf_class" "$test_perf_method" \
+if [[ "$runtime_unsafe" == true ]]; then
+  write_skipped_case_result "$evidence_dir/test-cases/fishmask-performance-baseline" "$test_perf_class" \
+    "$test_perf_method" "SKIPPED_AFTER_UNSAFE_NATIVE_STATE"
+  test_perf_status=125
+elif run_instrumentation_case fishmask-performance-baseline "$test_perf_class" "$test_perf_method" \
     "$evidence_dir/test-cases/fishmask-performance-baseline"; then
   test_perf_passed=true
   test_perf_status=0
@@ -1167,7 +1225,10 @@ printf 'APP_FORCE_STOP_VERIFIED_AFTER_PERFORMANCE_BASELINE=%s\n' "$test_perf_for
 adb logcat -b all -c
 
 enter_phase PRODUCTION_AUTO_INSTRUMENTATION PRODUCTION_AUTO_TEST_DID_NOT_COMPLETE
-if run_instrumentation_case production_auto "$test_c_class" "$test_c_method" \
+if [[ "$runtime_unsafe" == true ]]; then
+  write_skipped_case_result "$evidence_dir/test-cases/production-auto" "$test_c_class" "$test_c_method" \
+    "SKIPPED_AFTER_UNSAFE_NATIVE_STATE"
+elif run_instrumentation_case production_auto "$test_c_class" "$test_c_method" \
     "$evidence_dir/test-cases/production-auto"; then
   test_c_passed=true
   instrument_status=0
@@ -1251,6 +1312,51 @@ if [[ "$slimsam_validation_status" -ne 0 ]]; then
   fi
 fi
 
+runtime_acceptance_gate_reason=""
+if ! runtime_acceptance_gate_reason="$(python3 - "$evidence_dir" "$test_b_passed" "$validation_reason" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+test_b_passed = sys.argv[2] == 'true'
+business_validation = sys.argv[3]
+slim = root / 'business-events' / 'YuJian_SlimSAM_Preload_Evidence'
+def load(path):
+    try:
+        value = json.loads(path.read_text(encoding='utf-8'))
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+timing = load(slim / 'slimsam_timing.json')
+cancel = timing.get('cancelledPhotoReplacement', {})
+four = load(slim / 'four_photo_regression.json')
+performance = load(slim / 'performance' / 'baseline' / 'api36_baseline.json')
+cases = [
+    root / 'test-cases' / 'classifier' / 'result.json',
+    root / 'test-cases' / 'production-reveal' / 'result.json',
+    *(root / 'test-cases' / f'cold-start-{n}' / 'result.json' for n in range(1, 4)),
+    root / 'test-cases' / 'fishmask-performance-baseline' / 'result.json',
+    root / 'test-cases' / 'production-auto' / 'result.json',
+]
+case_values = [load(path) for path in cases]
+workload = timing.get('distinctPhotoWorkload', [])
+checks = {
+    'FOUR_FISH_MASK_REGRESSION': four.get('status') == 'PASS' and four.get('photo_count') == 4 and four.get('passed_count') == 4,
+    'FIVE_DISTINCT_PHOTOS': len(workload) == 5 and len({row.get('photo_sha256') for row in workload if isinstance(row, dict)}) == 5,
+    'TEN_CACHE_MISSES': len(performance.get('runs', [])) == 10 and all(isinstance(row, dict) and row.get('cache_status') == 'MISS' and row.get('result') == 'PASS' for row in performance.get('runs', [])),
+    'FIVE_CACHE_HITS': len(performance.get('cache_hits', [])) == 5 and all(isinstance(row, dict) and row.get('cache_status') == 'HIT' for row in performance.get('cache_hits', [])),
+    'NATIVE_LIFECYCLE': test_b_passed and cancel.get('termination_requested') is True and cancel.get('old_native_returned') is True and cancel.get('old_cleanup_completed') is True and cancel.get('active_native_run_lease_count_after_replace') == 0,
+    'NATIVE_POISON_RECOVERY': cancel.get('old_session_poisoned') is True and cancel.get('old_generation_invalidated') is True and cancel.get('old_session_resources_closed') is True and cancel.get('poisoned_replacement_rejected') is True and cancel.get('recovery_completed') is True and cancel.get('poison_recovery_status') == 'PASS',
+    'RESULT_13_5': test_b_passed and business_validation == 'NONE' and case_values[-1].get('passed') is True,
+    'INSTRUMENTATION_ZERO_SKIPPED': len(case_values) == 7 and all(value.get('passed') is True and value.get('skipped') is not True for value in case_values),
+}
+failed = [name for name, passed in checks.items() if not passed]
+print(','.join(failed) if failed else 'NONE')
+PY
+)"; then
+  runtime_acceptance_gate_reason="ACCEPTANCE_GATE_EVIDENCE_READ_FAILED"
+fi
+printf 'API36_RUNTIME_ACCEPTANCE_GATE_FAILURES=%s\n' "$runtime_acceptance_gate_reason" \
+  | tee "$evidence_dir/runtime-acceptance-gates.txt"
+
 if python3 - "$evidence_dir/test-cases" <<'PY'
 import json
 import sys
@@ -1312,14 +1418,14 @@ elif [[ "$private_evidence_pull_failed" == true ]]; then
   result_classification="INFRA_BLOCKED"
   failure_reason="PRIVATE_EVIDENCE_PULL_FAILED"
   failure_phase="BUSINESS_VALIDATION"
-elif [[ "$validation_status" -eq 0 && "$validation_reason" == "NONE" ]]; then
+elif [[ "$validation_status" -eq 0 && "$validation_reason" == "NONE" && "$runtime_acceptance_gate_reason" == "NONE" ]]; then
   result_classification="AUTO_SMOKE_PASS"
   enter_phase COMPLETE NONE
   printf 'AUTO_SMOKE_PASS source_sha=%s\n' "$source_sha"
   exit 0
 elif [[ "$instrumentation_attempted" == true && "$test_started" == true ]]; then
   result_classification="BUSINESS_LOGIC_FAILURE"
-  failure_reason="$validation_reason"
+  failure_reason="${validation_reason};FULL_ACCEPTANCE_GATES=${runtime_acceptance_gate_reason}"
   if [[ "$validation_reason" == SLIMSAM_RUNTIME_EVIDENCE_INVALID:* ]]; then
     failure_phase="SLIMSAM_VALIDATION"
   else

@@ -56,6 +56,23 @@ class Api36MemoryAnalysisTests(unittest.TestCase):
                 self.write("test-cases/production-auto/result.json", json.dumps({field: True}))
                 self.assertEqual(classification, analyze(self.root)["resource_classification"])
 
+    def test_slimsam_timeout_is_not_promoted_to_native_crash(self):
+        self.write("test-cases/production-auto/result.json", json.dumps({
+            "failure_classification": "SLIMSAM_TIMEOUT",
+            "native_crash": False,
+            "process_crash": False,
+            "lmk_confirmed": False,
+        }))
+        result = analyze(self.root)
+        self.assertEqual("SLIMSAM_TIMEOUT", result["runtime_failure_classification"])
+
+    def test_only_confirmed_native_crash_is_classified_as_native_crash(self):
+        self.write("test-cases/production-auto/result.json", json.dumps({
+            "failure_classification": "SLIMSAM_TIMEOUT",
+            "native_crash": True,
+        }))
+        self.assertEqual("NATIVE_CRASH", analyze(self.root)["runtime_failure_classification"])
+
     def test_each_terminal_retains_only_in_window_rss_and_pss(self):
         self.write("emulator-memory-snapshots.txt", "".join(
             self.sample(second, 3000000) for second in (4, 6, 9, 10)

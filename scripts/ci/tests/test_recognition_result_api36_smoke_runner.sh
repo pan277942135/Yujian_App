@@ -183,6 +183,7 @@ set +e
   EVIDENCE_DIR="$test_root/evidence" \
   APK_DIR="$test_root/apks" \
   SOURCE_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+  API36_FULL_ACCEPTANCE_MODE=true \
   FAKE_ADB_CALLS="$test_root/adb-calls.log" \
   FAKE_APP_STARTED="$test_root/app-started" \
   FAKE_APP_STOPPED="$test_root/app-stopped" \
@@ -237,9 +238,9 @@ assert result["private_evidence_pull_failed"] is True, result
 assert result["classification"] != "AUTO_SMOKE_PASS", result
 assert result["CLASSIFIER_TFLITE_RUNTIME_PASS"] is True, result
 assert result["PRODUCTION_REVEAL_INSTRUMENTATION_PASS"] is False, result
-assert result["COLD_START_SESSION_PRELOAD_PASS"] is True, result
-assert result["COLD_START_SESSION_PRELOAD_COMMAND_PASS_COUNT"] == 3, result
-assert result["FISHMASK_DEMO_PERFORMANCE_BASELINE_PASS"] is True, result
+assert result["COLD_START_SESSION_PRELOAD_PASS"] is False, result
+assert result["COLD_START_SESSION_PRELOAD_COMMAND_PASS_COUNT"] == 0, result
+assert result["FISHMASK_DEMO_PERFORMANCE_BASELINE_PASS"] is False, result
 assert result["AUTO_PRODUCTION_SMOKE_PASS"] is False, result
 assert result["APP_FORCE_STOP_VERIFIED_BETWEEN_TESTS"] is True, result
 assert result["APP_FORCE_STOP_VERIFIED_BETWEEN_REVEAL_AND_AUTO"] is True, result
@@ -248,13 +249,10 @@ assert result["failure_reason"] != "APP_STARTUP_DID_NOT_COMPLETE", result
 assert result["validation_reason"] == "UPSTREAM_RUNTIME_NOT_REACHED", result
 assert result["slimsam_validation_reason"] == "UPSTREAM_RUNTIME_NOT_REACHED", result
 cases = result["instrumentation_cases"]
-assert cases["production_night_catch_reveal"]["root_cause"] == "PROCESS_CRASH", cases
+assert cases["production_night_catch_reveal"]["root_cause"] == "APP_PROCESS_CRASH", cases
 auto = cases["production_home_picker_auto"]
-assert auto["started"] and auto["completed"] and not auto["passed"], auto
-assert auto["failure_phase"] == "PRODUCTION_AUTO_INSTRUMENTATION", auto
-assert auto["failure_reason"] == "TEST_ASSERTION_FAILURE", auto
-assert auto["root_cause"] == "SLIMSAM_TIMEOUT", auto
-assert "SLIMSAM_TIMEOUT" in auto["exception"] and "SLIMSAM_TIMEOUT" in auto["relevant_log_excerpt"], auto
+assert auto["skipped"] is True and not auto["started"] and not auto["passed"], auto
+assert auto["failure_phase"] == "SKIPPED_AFTER_UNSAFE_NATIVE_STATE", auto
 memory = json.loads(pathlib.Path(sys.argv[1]).with_name('memory-analysis.json').read_text(encoding='utf-8'))
 assert memory['lowmemorykiller_app_kill_observed'] is False, memory
 PY
@@ -271,11 +269,11 @@ calls = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8').splitlines()
 classifier_call = next(i for i, row in enumerate(calls) if 'am instrument -w -r -e class com.yujian.ai.ClassifierRealTfliteTensorBindingTest#packagedClassifierRunsWithFrozenTensorBinding' in row)
 force_stop_call = next(i for i, row in enumerate(calls) if 'am force-stop com.yujian.ai.uiv2' in row)
 reveal_call = next(i for i, row in enumerate(calls) if 'am instrument -w -r -e class com.yujian.ai.RecognitionRevealProductionRuntimeTest#realNightCatchHandoffDrivesTheNativeResultReveal' in row)
-auto_call = next(i for i, row in enumerate(calls) if 'am instrument -w -r -e class com.yujian.ai.RecognitionResultHandoffProductionNavigationTest#hostedApi36HomePickerAutoRecognitionCompletesResultHandoff' in row)
-cold_calls = [next(i for i, row in enumerate(calls) if f'coldStartWaitsForRealVisionAndDecoderSessions -e source_sha ' in row and f'-e cold_start_id {index} ' in row) for index in range(1, 4)]
-perf_call = next(i for i, row in enumerate(calls) if 'am instrument -w -r -e class com.yujian.ai.FishMaskApi36PerformanceBaselineTest#tenPresetFishCacheMissesRunProductionRecognitionAndMask' in row)
-assert classifier_call < force_stop_call < reveal_call < cold_calls[0] < cold_calls[1] < cold_calls[2] < perf_call < auto_call, calls
-assert sum('am force-stop com.yujian.ai.uiv2.test' in row for row in calls) >= 6, calls
+assert classifier_call < force_stop_call < reveal_call, calls
+assert not any('coldStartWaitsForRealVisionAndDecoderSessions' in row for row in calls), calls
+assert not any('tenPresetFishCacheMissesRunProductionRecognitionAndMask' in row for row in calls), calls
+assert not any('RecognitionResultHandoffProductionNavigationTest#' in row for row in calls), calls
+assert sum('am force-stop com.yujian.ai.uiv2.test' in row for row in calls) >= 2, calls
 first = json.loads(pathlib.Path(sys.argv[2]).read_text())
 second = json.loads(pathlib.Path(sys.argv[3]).read_text())
 third = [json.loads(pathlib.Path(path).read_text()) for path in sys.argv[4:7]]
@@ -283,18 +281,17 @@ performance = json.loads(pathlib.Path(sys.argv[7]).read_text())
 auto = json.loads(pathlib.Path(sys.argv[8]).read_text())
 assert first['passed'] is True and first['test'].endswith('#packagedClassifierRunsWithFrozenTensorBinding'), first
 assert second['passed'] is False and second['test'].endswith('#realNightCatchHandoffDrivesTheNativeResultReveal'), second
-assert all(case['passed'] is True and case['test'].endswith('#coldStartWaitsForRealVisionAndDecoderSessions') for case in third), third
-assert performance['passed'] is True and performance['test'].endswith('#tenPresetFishCacheMissesRunProductionRecognitionAndMask'), performance
-assert auto['passed'] is False and auto['test'].endswith('#hostedApi36HomePickerAutoRecognitionCompletesResultHandoff'), auto
+assert all(case['skipped'] is True and case['passed'] is False and case['test'].endswith('#coldStartWaitsForRealVisionAndDecoderSessions') for case in third), third
+assert performance['skipped'] is True and performance['passed'] is False, performance
+assert auto['skipped'] is True and auto['passed'] is False and auto['test'].endswith('#hostedApi36HomePickerAutoRecognitionCompletesResultHandoff'), auto
 assert pathlib.Path(sys.argv[2]).with_name('results.xml').is_file()
 assert pathlib.Path(sys.argv[3]).with_name('results.xml').is_file()
 for path in sys.argv[4:]:
     assert pathlib.Path(path).with_name('results.xml').is_file()
 PY
 
-# The P0 single-photo mode must stop after the real picker E2E case and never
-# run the old cold-start or 10-photo performance baseline.
-single_evidence="$test_root/single-photo-evidence"
+# Missing the explicit V3.3 full-acceptance switch must fail before running tests.
+single_evidence="$test_root/mode-missing-evidence"
 mkdir -p "$single_evidence"
 set +e
 (cd "$repo_root" && env \
@@ -304,8 +301,7 @@ set +e
   EVIDENCE_DIR="$single_evidence" \
   APK_DIR="$test_root/apks" \
   SOURCE_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
-  API36_SINGLE_PHOTO_E2E_ONLY=true \
-  FAKE_ADB_CALLS="$test_root/single-adb-calls.log" \
+  FAKE_ADB_CALLS="$test_root/mode-missing-adb-calls.log" \
   FAKE_APP_STARTED="$test_root/app-started" \
   FAKE_APP_STOPPED="$test_root/app-stopped" \
   FAKE_INSTRUMENTATION_INVOKED="$test_root/single-instrumentation-invoked" \
@@ -313,25 +309,19 @@ set +e
   bash "$runner") > "$test_root/single-runner.stdout" 2>&1
 single_runner_status=$?
 set -e
-python3 - "$single_evidence/runtime-result.json" "$single_runner_status" "$test_root/single-adb-calls.log" <<'PY'
+python3 - "$single_evidence/runtime-result.json" "$single_runner_status" "$test_root/mode-missing-adb-calls.log" <<'PY'
 import json, pathlib, sys
 result_path = pathlib.Path(sys.argv[1])
 status = int(sys.argv[2])
 calls_path = pathlib.Path(sys.argv[3])
 result = json.loads(result_path.read_text(encoding='utf-8'))
-calls = calls_path.read_text(encoding='utf-8').splitlines()
+calls = calls_path.read_text(encoding='utf-8').splitlines() if calls_path.is_file() else []
 instrumentation = [row for row in calls if 'am instrument -w -r' in row]
 assert status != 0, 'controlled single-photo failure must fail closed'
-assert result['e2e_acceptance_mode'] == 'API36_SINGLE_AND_FIVE_PHOTO', result
-assert result['single_photo_e2e_status'] == 'FAIL', result
-assert result['five_photo_e2e_status'] == 'NOT_RUN_SINGLE_PHOTO_GATE_BLOCKED', result
-assert result['API36_SINGLE_PHOTO_E2E_PASS'] is False, result
-assert result['API36_FIVE_PHOTO_E2E_PASS'] is False, result
-assert len(instrumentation) == 1, instrumentation
-assert 'RecognitionResultHandoffProductionNavigationTest#hostedApi36HomePickerAutoRecognitionCompletesResultHandoff' in instrumentation[0]
-assert not any('coldStartWaitsForRealVisionAndDecoderSessions' in row for row in calls), calls
-assert not any('tenPresetFishCacheMissesRunProductionRecognitionAndMask' in row for row in calls), calls
-assert not any('ClassifierRealTfliteTensorBindingTest#' in row for row in calls), calls
+assert result['e2e_acceptance_mode'] == 'API36_FULL_ACCEPTANCE', result
+assert result['classification'] == 'INFRA_BLOCKED', result
+assert result['failure_reason'] == 'API36_FULL_ACCEPTANCE_MODE_NOT_ENABLED', result
+assert not instrumentation, instrumentation
 PY
 
 printf '%s\n' \

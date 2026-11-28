@@ -19,6 +19,9 @@ import com.yujian.ai.ui.screens.extractContour
 import java.io.File
 import java.security.MessageDigest
 import java.util.Collections
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -120,6 +123,36 @@ class FishMaskApi36PerformanceBaselineTest {
         val repeatHits = Collections.synchronizedList(mutableListOf<JSONObject>())
         val runtimeReadyEvent = runtime.snapshotEvents().firstOrNull { it.eventName == "SLIMSAM_RUNTIME_READY" }
         val failure = java.util.concurrent.atomic.AtomicReference<String?>(null)
+        val periodicMemorySamples = Collections.synchronizedList(mutableListOf<JSONObject>())
+        val memoryRedlineExceeded = AtomicBoolean(false)
+        val memorySampler = Executors.newSingleThreadScheduledExecutor { task ->
+            Thread(task, "fishmask-api36-memory-sampler").apply { isDaemon = true }
+        }
+        val memorySamplerFuture = memorySampler.scheduleAtFixedRate({
+            runCatching { memorySample("PERIODIC", runtime) }.onSuccess { sample ->
+                periodicMemorySamples += sample
+                if (sample.optLong("native_heap_allocated_bytes") >= 2L * 1024 * 1024 * 1024) {
+                    if (memoryRedlineExceeded.compareAndSet(false, true)) {
+                        val native = runtime.state.value
+                        val threadDump = Thread.getAllStackTraces().entries.joinToString("\n\n") { (thread, stack) ->
+                            buildString {
+                                append("\"${thread.name}\" ${thread.state}\n")
+                                stack.forEach { append("    at ").append(it).append('\n') }
+                            }
+                        }
+                        File(evidenceRoot, "native_memory_redline.json").writeText(JSONObject()
+                            .put("classification", "MEMORY_REDLINE")
+                            .put("redline_bytes", 2L * 1024 * 1024 * 1024)
+                            .put("sample", sample)
+                            .put("native_run_id", native.nativeRunId ?: JSONObject.NULL)
+                            .put("active_native_run_lease_count", native.activeNativeRunLeaseCount)
+                            .put("session_generation", native.sessionGeneration)
+                            .put("thread_dump", threadDump)
+                            .toString(2) + "\n")
+                    }
+                }
+            }
+        }, 0L, 500L, TimeUnit.MILLISECONDS)
         var lastIdentity: RecognitionModelIdentity? = null
         // The production UI owns one pipeline across attempts. Reuse it here so the
         // baseline measures independent photo attempts without recreating model sessions.
@@ -127,6 +160,9 @@ class FishMaskApi36PerformanceBaselineTest {
 
         try {
             repeat(10) { index ->
+                check(!memoryRedlineExceeded.get()) {
+                    "MEMORY_REDLINE: stop subsequent cache-miss workload; evidence=${periodicMemorySamples.lastOrNull()}"
+                }
                 val attemptId = "fishmask-preset-fish-baseline-${index + 1}"
                 val identity = RecognitionModelIdentity(
                     sessionId = "fishmask-api36-baseline",
@@ -313,11 +349,19 @@ class FishMaskApi36PerformanceBaselineTest {
                     runtime = runtime,
                     buildSha = InstrumentationRegistry.getArguments().getString("source_sha") ?: "NOT_PROVIDED",
                     failure = failure.get(),
+                    periodicMemorySamples = periodicMemorySamples.toList(),
+                    memoryRedlineExceeded = memoryRedlineExceeded.get(),
                 )
             }
 
+            check(!memoryRedlineExceeded.get()) {
+                "MEMORY_REDLINE: stop cache-hit workload; evidence=${periodicMemorySamples.lastOrNull()}"
+            }
             val cacheIdentity = requireNotNull(lastIdentity)
             repeat(5) { hitIndex ->
+                check(!memoryRedlineExceeded.get()) {
+                    "MEMORY_REDLINE: stop cache-hit workload; evidence=${periodicMemorySamples.lastOrNull()}"
+                }
                 val started = SystemClock.elapsedRealtimeNanos()
                 runtime.prepare(selected, cacheIdentity)
                 val ended = SystemClock.elapsedRealtimeNanos()
@@ -346,6 +390,8 @@ class FishMaskApi36PerformanceBaselineTest {
                     runtime = runtime,
                     buildSha = InstrumentationRegistry.getArguments().getString("source_sha") ?: "NOT_PROVIDED",
                     failure = failure.get(),
+                    periodicMemorySamples = periodicMemorySamples.toList(),
+                    memoryRedlineExceeded = memoryRedlineExceeded.get(),
                 )
             }
             assertEquals("baseline must contain 10 independent real Encoder misses", 10,
@@ -353,11 +399,14 @@ class FishMaskApi36PerformanceBaselineTest {
             assertEquals("all 10 full recognitions must produce trusted masks and closed contours", 10,
                 rows.count { it.optString("result") == "PASS" && it.optBoolean("mask_trusted") && it.optBoolean("contour_closed") })
             assertEquals("five same-photo Embedding cache hits must be measured", 5, repeatHits.size)
+            check(!memoryRedlineExceeded.get()) { "MEMORY_REDLINE detected; pressure workload stopped" }
         } catch (t: Throwable) {
             failure.set("${t.javaClass.simpleName}:${t.message.orEmpty()}")
             throw t
         } finally {
             try {
+                memorySamplerFuture.cancel(true)
+                memorySampler.shutdownNow()
                 writeBaselineArtifacts(
                     root = evidenceRoot,
                     rows = rows.toList(),
@@ -370,6 +419,8 @@ class FishMaskApi36PerformanceBaselineTest {
                     runtime = runtime,
                     buildSha = InstrumentationRegistry.getArguments().getString("source_sha") ?: "NOT_PROVIDED",
                     failure = failure.get(),
+                    periodicMemorySamples = periodicMemorySamples.toList(),
+                    memoryRedlineExceeded = memoryRedlineExceeded.get(),
                 )
             } finally {
                 try {
@@ -488,6 +539,8 @@ class FishMaskApi36PerformanceBaselineTest {
         runtime: SlimSamRuntimeManager,
         buildSha: String,
         failure: String?,
+        periodicMemorySamples: List<JSONObject>,
+        memoryRedlineExceeded: Boolean,
     ) {
         val environment = JSONObject()
             .put("api_level", android.os.Build.VERSION.SDK_INT)
@@ -507,6 +560,18 @@ class FishMaskApi36PerformanceBaselineTest {
         val coldStartsCaptured = coldStartSummary?.optString("status") == "THREE_COLD_STARTS_CAPTURED" &&
             coldStartSummary?.optInt("sample_count") == 3
         assertTrue("three force-stopped process cold-start measurements are required", coldStartsCaptured)
+        fun distribution(key: String): JSONObject {
+            val values = rows.mapNotNull { row ->
+                row.optDouble(key, Double.NaN).takeIf { it.isFinite() && it >= 0.0 }
+            }.sorted()
+            if (values.isEmpty()) return JSONObject().put("sample_count", 0)
+            val median = if (values.size % 2 == 0) {
+                (values[values.size / 2 - 1] + values[values.size / 2]) / 2.0
+            } else values[values.size / 2]
+            val p95 = values[(kotlin.math.ceil(values.size * .95).toInt() - 1).coerceIn(values.indices)]
+            return JSONObject().put("sample_count", values.size).put("median_ms", median)
+                .put("p95_ms", p95).put("max_ms", values.last())
+        }
         val summary = JSONObject()
             .put("schema_version", 1)
             .put("status", if (failure == null && rows.size == 10 && rows.all { it.optString("result") == "PASS" } && cacheHits.size == 5 && coldStartsCaptured) "BASELINE_CAPTURED" else "BASELINE_INCOMPLETE")
@@ -538,6 +603,14 @@ class FishMaskApi36PerformanceBaselineTest {
             .put("cold_start_session_preload_samples", coldStartSummary ?: "NOT_CAPTURED")
             .put("cache_hits", JSONArray().apply { cacheHits.forEach { put(it) } })
             .put("runs", JSONArray().apply { rows.forEach { put(it) } })
+            .put("performance_statistics", JSONObject()
+                .put("real_photo_encoder_native_ms", distribution("encoder_native_ms"))
+                .put("decoder_native_ms", distribution("decoder_native_ms"))
+                .put("mask_ready_ms_from_attempt_start", distribution("mask_ready_ms_from_attempt_start")))
+            .put("memory_sampling_interval_ms", 500)
+            .put("periodic_memory_samples", JSONArray().apply { periodicMemorySamples.forEach { put(it) } })
+            .put("native_heap_redline_bytes", 2L * 1024 * 1024 * 1024)
+            .put("native_heap_redline_exceeded", memoryRedlineExceeded)
             .put("failure", failure ?: JSONObject.NULL)
         val jsonFile = File(root, "api36_baseline.json")
         jsonFile.writeText(summary.toString(2) + "\n")
@@ -562,6 +635,9 @@ class FishMaskApi36PerformanceBaselineTest {
             appendLine("- Three cold-start/session-preload samples: ${coldStartSummary?.optString("status") ?: "NOT_CAPTURED"}.")
             appendLine("- Mask latency median/max: ${formatStats(maskTimes)}")
             appendLine("- Closed contour latency median/max: ${formatStats(contourTimes)}")
+            appendLine("- Real Encoder native run median/P95: ${formatStats(rows.mapNotNull { it.optDouble("encoder_native_ms", Double.NaN).takeIf(Double::isFinite) })}")
+            appendLine("- Decoder native run median/P95: ${formatStats(rows.mapNotNull { it.optDouble("decoder_native_ms", Double.NaN).takeIf(Double::isFinite) })}")
+            appendLine("- Memory samples: ${periodicMemorySamples.size} at 500 ms cadence; Native Heap redline 2 GiB exceeded: $memoryRedlineExceeded")
             appendLine("- PHOTO_DECODE + EXIF_NORMALIZE: ${(normalizedPhotoReadyNs - decodeNormalizeStartedNs) / 1_000_000.0} ms combined (not split by the existing production API).")
             appendLine()
             appendLine("| Run | Cache | Detector | Classifier | SAM preprocess | Tensor | Input SHA | Encoder | Output validate/SHA | Embedding copy | Decoder | Mask postprocess | Mask ready | Closed contour | Process CPU | GC Δ | RSS peak | Result |")
@@ -584,16 +660,26 @@ class FishMaskApi36PerformanceBaselineTest {
             .put("uptime_ns", SystemClock.elapsedRealtimeNanos())
             .put("native_heap_allocated_bytes", Debug.getNativeHeapAllocatedSize())
             .put("native_heap_size_bytes", Debug.getNativeHeapSize())
+            .put("native_heap_free_bytes", Debug.getNativeHeapFreeSize())
             .put("total_pss_kb", info.totalPss)
             .put("native_pss_kb", info.nativePss)
             .put("dalvik_pss_kb", info.dalvikPss)
             .put("rss_kb", value("VmRSS") ?: JSONObject.NULL)
             .put("rss_peak_kb", value("VmHWM") ?: JSONObject.NULL)
             .put("swap_kb", value("VmSwap") ?: JSONObject.NULL)
+            .put("system_mem_available_kb", runCatching {
+                File("/proc/meminfo").readLines().firstOrNull { it.startsWith("MemAvailable:") }
+                    ?.substringAfter(':')?.trim()?.substringBefore(' ')?.toLongOrNull()
+            }.getOrNull() ?: JSONObject.NULL)
+            .put("system_swap_free_kb", runCatching {
+                File("/proc/meminfo").readLines().firstOrNull { it.startsWith("SwapFree:") }
+                    ?.substringAfter(':')?.trim()?.substringBefore(' ')?.toLongOrNull()
+            }.getOrNull() ?: JSONObject.NULL)
             .put("java_heap_used_bytes", Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory())
             .put("gc_count", Debug.getGlobalGcInvocationCount())
             .put("allocation_count", Debug.getGlobalAllocCount())
             .put("active_operations", runtime.metricsSnapshot().activeOperationCount)
+            .put("active_native_run_lease_count", runtime.metricsSnapshot().activeNativeRunCount)
             .put("cached_photo_count", runtime.metricsSnapshot().cachedPhotoCount)
     }
 
@@ -645,7 +731,11 @@ class FishMaskApi36PerformanceBaselineTest {
     private fun formatStats(values: List<Double>): String {
         if (values.isEmpty()) return "NOT_CAPTURED"
         val sorted = values.sorted()
-        return "median=${sorted[sorted.size / 2]}ms max=${sorted.last()}ms"
+        val median = if (sorted.size % 2 == 0) {
+            (sorted[sorted.size / 2 - 1] + sorted[sorted.size / 2]) / 2.0
+        } else sorted[sorted.size / 2]
+        val p95 = sorted[(kotlin.math.ceil(sorted.size * .95).toInt() - 1).coerceIn(sorted.indices)]
+        return "median=${median}ms p95=${p95}ms max=${sorted.last()}ms"
     }
 
     private fun ByteArray.sha256(): String = MessageDigest.getInstance("SHA-256")

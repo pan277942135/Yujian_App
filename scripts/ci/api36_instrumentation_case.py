@@ -64,6 +64,8 @@ def evaluate_case(
     instrumentation_pids: tuple[str, ...] = (),
     start_time_utc: str = "",
     end_time_utc: str = "",
+    attempt_failure: dict[str, object] | None = None,
+    app_alive_at_timeout: bool = False,
 ) -> dict[str, object]:
     status_events: list[dict[str, object]] = []
     pending_status: dict[str, str] = {}
@@ -95,8 +97,15 @@ def evaluate_case(
     cleanup_lines = raw_log.splitlines() + _case_log_lines(auxiliary_log, case_pids,
                                                            start_time_utc, cleanup_end)
     lmk_confirmed = any(lmk_victim(line) == "com.yujian.ai.uiv2" for line in event_lines)
+    target_pids = {pid for row in case_pids for pid in row.split() if pid.isdigit()}
+    def belongs_to_test_process(line: str) -> bool:
+        if app.search(line):
+            return True
+        return any(re.search(rf"(?<!\d){re.escape(pid)}(?!\d)", line) for pid in target_pids)
+
     native_crash = any(
         re.search(r"fatal signal\s+\d+|tombstone|crash_dump|debuggerd.*(?:crash|dump)", line, re.I)
+        and belongs_to_test_process(line)
         for line in event_lines
     )
     java_crash = any(
@@ -140,24 +149,53 @@ def evaluate_case(
         and not lmk_or_process_death
         and normal_summary
     )
+    unique_lines = list(dict.fromkeys(line.strip() for line in event_lines))
+    deadline = re.compile(
+        r"\b(?:RECOGNITION_ATTEMPT_DEADLINE_EXCEEDED_SLIMSAM_TIMEOUT\w*|SLIMSAM_TIMEOUT)\b"
+        r"|\bATTEMPT_DEADLINE_EXCEEDED\s+stage=SLIMSAM\b", re.I,
+    )
+    deadline_lines = [line for line in unique_lines if deadline.search(line)]
+    failure_codes: list[str] = []
+    if isinstance(attempt_failure, dict):
+        for key in ("failureCode", "failure_code", "code", "reason"):
+            value = attempt_failure.get(key)
+            if isinstance(value, str):
+                failure_codes.append(value.upper())
+        serialized_failure = json.dumps(attempt_failure, ensure_ascii=False).upper()
+        for code in (
+            "SLIMSAM_TIMEOUT", "NATIVE_SESSION_POISONED", "NATIVE_TERMINATION_UNCONFIRMED",
+            "MEMORY_REDLINE", "MASK_UNTRUSTED", "FISH_PATH_FAILURE", "RESULT_HANDOFF_FAILURE",
+            "RESULT_RENDER_FAILURE",
+        ):
+            if code in serialized_failure:
+                failure_codes.append(code)
+    known_failure_codes = (
+        "SLIMSAM_TIMEOUT", "NATIVE_SESSION_POISONED", "NATIVE_TERMINATION_UNCONFIRMED",
+        "MEMORY_REDLINE", "MASK_UNTRUSTED", "FISH_PATH_FAILURE", "RESULT_HANDOFF_FAILURE",
+        "RESULT_RENDER_FAILURE",
+    )
+    failure_code = next((
+        known for candidate in failure_codes for known in known_failure_codes
+        if known in candidate
+    ), None)
     if passed:
         reason = "NONE"
-    elif timed_out:
-        reason = "INSTRUMENTATION_TIMEOUT"
-    elif lmk_confirmed:
-        reason = "LMK_CONFIRMED"
     elif native_crash:
         reason = "NATIVE_CRASH"
-    elif java_crash:
-        reason = "JAVA_CRASH"
-    elif generic_crash:
-        reason = "PROCESS_CRASH"
+    elif lmk_confirmed:
+        reason = "LMK_KILLED"
+    elif failure_code:
+        reason = failure_code
+    elif deadline_lines:
+        reason = "SLIMSAM_TIMEOUT"
+    elif timed_out:
+        reason = "INSTRUMENTATION_TIMEOUT"
+    elif java_crash or generic_crash or unknown_death:
+        reason = "APP_PROCESS_CRASH"
     elif assertion_failure:
         reason = "TEST_ASSERTION_FAILURE"
     elif failed_status or failed_marker:
         reason = "INSTRUMENTATION_FAILURE"
-    elif unknown_death:
-        reason = "PROCESS_DEATH_UNKNOWN"
     elif command_exit_code != 0:
         reason = f"INSTRUMENTATION_COMMAND_EXIT_{command_exit_code}"
     elif not started:
@@ -174,10 +212,18 @@ def evaluate_case(
     ))
     if passed:
         event_classification = "EXPECTED_CLEANUP" if normal_cleanup else "NORMAL_COMPLETION"
-    elif timed_out:
-        event_classification = "INSTRUMENTATION_TIMEOUT"
     elif infra_failure:
         event_classification = "INFRA_BLOCKED"
+    elif native_crash:
+        event_classification = "NATIVE_CRASH"
+    elif lmk_confirmed:
+        event_classification = "LMK_KILLED"
+    elif failure_code:
+        event_classification = failure_code
+    elif deadline_lines:
+        event_classification = "SLIMSAM_TIMEOUT"
+    elif timed_out:
+        event_classification = "INSTRUMENTATION_TIMEOUT"
     elif not started:
         event_classification = "TEST_NOT_STARTED"
     elif status_codes.count(0) != 1:
@@ -193,17 +239,11 @@ def evaluate_case(
     exception = None
     root_cause = None
     if not passed:
-        deadline = re.compile(
-            r"\b(?:RECOGNITION_ATTEMPT_DEADLINE_EXCEEDED_SLIMSAM_TIMEOUT\w*|SLIMSAM_TIMEOUT)\b"
-            r"|\bATTEMPT_DEADLINE_EXCEEDED\s+stage=SLIMSAM\b"
-        )
         relevant = re.compile(
             r"INSTRUMENTATION_STATUS: stack=|INSTRUMENTATION_RESULT: shortMsg=|"
             r"Exception|Error|Caused by:|FAILURES!!!|fatal signal|lmkd|lowmemorykiller|SLIMSAM_RESULT_FAILED",
             re.I,
         )
-        unique_lines = list(dict.fromkeys(line.strip() for line in event_lines))
-        deadline_lines = [line for line in unique_lines if deadline.search(line)]
         failure_lines = (deadline_lines[:6] + [
             line for line in unique_lines if not deadline.search(line) and relevant.search(line)
         ][:14]) or [line.strip() for line in raw_log.splitlines() if line.strip()][-8:]
@@ -218,6 +258,32 @@ def evaluate_case(
             root_cause = "SLIMSAM_TIMEOUT"
         if len(failure_lines) > 20:
             failure_lines = failure_lines[:20]
+    background_lmk = any(
+        (victim := lmk_victim(line)) is not None and victim != "com.yujian.ai.uiv2"
+        for line in event_lines
+    )
+    if infra_failure:
+        failure_classification = "INFRA_BLOCKED"
+    elif native_crash:
+        failure_classification = "NATIVE_CRASH"
+    elif lmk_confirmed:
+        failure_classification = "LMK_KILLED"
+    elif failure_code:
+        failure_classification = failure_code
+    elif deadline_lines:
+        failure_classification = "SLIMSAM_TIMEOUT"
+    elif timed_out:
+        failure_classification = "INSTRUMENTATION_TIMEOUT"
+    elif java_crash or generic_crash or unknown_death:
+        failure_classification = "APP_PROCESS_CRASH"
+    elif background_lmk:
+        failure_classification = "MEMORY_PRESSURE"
+    elif passed and normal_cleanup:
+        failure_classification = "NORMAL_TEST_CLEANUP"
+    elif passed:
+        failure_classification = "NONE"
+    else:
+        failure_classification = reason
     return {
         "class": class_name,
         "test": f"{class_name}#{method_name}",
@@ -236,10 +302,14 @@ def evaluate_case(
         "native_crash": native_crash,
         "assertion_failure": assertion_failure,
         "normal_process_cleanup": normal_cleanup,
+        "app_alive_at_timeout": app_alive_at_timeout,
+        "attempt_failure": attempt_failure,
+        "background_lmk_observed": background_lmk,
         "process_death_unknown": unknown_death,
         "normal_summary": normal_summary,
         "passed": passed,
         "reason": reason,
+        "failure_classification": failure_classification,
         "failure_phase": "NONE" if passed else failure_phase,
         "failure_reason": reason,
         "exception": exception,
@@ -292,6 +362,8 @@ def main() -> int:
     parser.add_argument("--instrumentation-pids", type=Path)
     parser.add_argument("--start-time-utc", default="")
     parser.add_argument("--end-time-utc", default="")
+    parser.add_argument("--attempt-failure-json", type=Path)
+    parser.add_argument("--app-alive-at-timeout", action="store_true")
     parser.add_argument("--json-out", required=True, type=Path)
     parser.add_argument("--xml-out", required=True, type=Path)
     args = parser.parse_args()
@@ -308,6 +380,17 @@ def main() -> int:
             return ()
         return tuple(line.strip() for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip())
 
+    attempt_failure = None
+    attempt_failure_parse_error = None
+    if args.attempt_failure_json and args.attempt_failure_json.is_file():
+        try:
+            parsed_failure = json.loads(args.attempt_failure_json.read_text(encoding="utf-8", errors="replace"))
+            if not isinstance(parsed_failure, dict):
+                raise ValueError("attempt failure evidence must be a JSON object")
+            attempt_failure = parsed_failure
+        except (OSError, json.JSONDecodeError, ValueError) as error:
+            attempt_failure_parse_error = f"{type(error).__name__}:{str(error)[:300]}"
+
     result = evaluate_case(
         class_name=args.class_name,
         method_name=args.method_name,
@@ -320,7 +403,11 @@ def main() -> int:
         instrumentation_pids=pid_rows(args.instrumentation_pids),
         start_time_utc=args.start_time_utc,
         end_time_utc=args.end_time_utc,
+        attempt_failure=attempt_failure,
+        app_alive_at_timeout=args.app_alive_at_timeout,
     )
+    if attempt_failure_parse_error:
+        result["attempt_failure_parse_error"] = attempt_failure_parse_error
     args.json_out.parent.mkdir(parents=True, exist_ok=True)
     args.json_out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     write_junit(result, args.xml_out)

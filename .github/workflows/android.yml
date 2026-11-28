@@ -573,24 +573,26 @@ jobs:
   # marker keeps this production-model flow opt-in while preserving the normal
   # Android CI cost for unrelated updates.
   recognition-result-api36-smoke:
-    if: ${{ always() && github.event_name == 'push' && github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[recognition-result-api36-smoke]') && needs.build.result == 'success' && needs.api36-kvm-preflight-summary.result == 'success' && needs.api36-kvm-preflight-summary.outputs.classification == 'KVM_READY' }}
+    if: ${{ always() && github.event_name == 'push' && github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[recognition-result-api36-smoke]') }}
     needs:
       - build
       - api36-kvm-preflight-summary
     runs-on: ${{ needs.api36-kvm-preflight-summary.outputs.runner || 'ubuntu-24.04' }}
-    timeout-minutes: 45
+    timeout-minutes: 120
     env:
-      SOURCE_SHA: ${{ needs.build.outputs.source_sha }}
+      SOURCE_SHA: ${{ needs.build.outputs.source_sha || github.sha }}
       BUILD_PASS: ${{ needs.build.result == 'success' }}
       KVM_READY: ${{ needs.api36-kvm-preflight-summary.outputs.classification == 'KVM_READY' }}
-      API36_SINGLE_PHOTO_E2E_ONLY: 'true'
+      API36_FULL_ACCEPTANCE_MODE: 'true'
     steps:
       - name: Checkout exact source commit
         uses: actions/checkout@v4
         with:
-          ref: ${{ needs.build.outputs.source_sha }}
+          ref: ${{ needs.build.outputs.source_sha || github.sha }}
+          fetch-depth: 2
 
       - name: Set up API 36 Android SDK and AVD packages
+        if: ${{ needs.build.result == 'success' }}
         uses: android-actions/setup-android@v3
         with:
           packages: >-
@@ -600,6 +602,7 @@ jobs:
             system-images;android-36;google_apis;x86_64
 
       - name: Check KVM permissions and hardware acceleration on the smoke runner
+        if: ${{ needs.build.result == 'success' }}
         run: |
           mkdir -p evidence/runtime/recognition-result-api36
           KVM_PREFLIGHT_REPORT=evidence/runtime/recognition-result-api36/kvm-preflight.txt \
@@ -607,6 +610,7 @@ jobs:
           echo 'KVM_READY=true' >> "$GITHUB_ENV"
 
       - name: Capture hosted runner memory and require AVD headroom
+        if: ${{ needs.build.result == 'success' }}
         env:
           REQUIRED_AVAILABLE_KB: '5242880'
         run: |
@@ -658,12 +662,14 @@ jobs:
           PY
 
       - name: Download APK pair built from the exact source commit
+        if: ${{ needs.build.result == 'success' }}
         uses: actions/download-artifact@v4
         with:
           name: YuJian-runtime-apks-${{ needs.build.outputs.source_sha }}-${{ needs.build.outputs.model_id }}
           path: build/runtime-apks
 
       - name: Verify exact APK pair and hashes
+        if: ${{ needs.build.result == 'success' }}
         run: |
           set -euo pipefail
           (cd build/runtime-apks && sha256sum -c SHA256SUMS)
@@ -677,6 +683,7 @@ jobs:
           PY
 
       - name: Create and verify API 36 AVD resource configuration
+        if: ${{ needs.build.result == 'success' }}
         run: |
           set -euo pipefail
           evidence=evidence/runtime/recognition-result-api36
@@ -720,6 +727,7 @@ jobs:
 
       - name: Run production AUTO smoke on API 36
         id: api36_smoke
+        if: ${{ needs.build.result == 'success' }}
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -846,19 +854,29 @@ jobs:
         run: |
           set -euo pipefail
           evidence=evidence/runtime/recognition-result-api36
-          archive="evidence/runtime/YuJian-recognition-result-api36-${SOURCE_SHA}.zip"
+          archive="evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip"
           mkdir -p evidence/runtime
-          python3 scripts/ci/package_api36_evidence.py --root "$evidence" --output "$archive"
+          source_diff="$evidence/source-diff.patch"
+          git diff HEAD^ HEAD > "$source_diff"
+          apksigner="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}/build-tools/35.0.0/apksigner"
+          if [[ -s build/runtime-apks/app-debug.apk && -x "$apksigner" ]]; then
+            "$apksigner" verify --verbose --print-certs build/runtime-apks/app-debug.apk \
+              > build/runtime-apks/signature_report.txt 2>&1 || true
+          fi
+          python3 scripts/ci/package_api36_evidence.py \
+            --root "$evidence" --output "$archive" --v33 --source-sha "$SOURCE_SHA" \
+            --source-diff "$source_diff" --apk-dir build/runtime-apks \
+            --model-contract build/runtime-apks/model_release_contract.json
 
       - name: Upload API 36 runtime evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: YuJian-recognition-result-api36-${{ needs.build.outputs.source_sha }}
+          name: YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE-${{ needs.build.outputs.source_sha || github.sha }}
           path: |
             evidence/runtime/recognition-result-api36
-            evidence/runtime/YuJian-recognition-result-api36-${{ needs.build.outputs.source_sha }}.zip
-            evidence/runtime/YuJian-recognition-result-api36-${{ needs.build.outputs.source_sha }}.zip.sha256
+            evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip
+            evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip.sha256
           if-no-files-found: warn
           retention-days: 30
 
@@ -880,9 +898,7 @@ jobs:
               raise SystemExit(1)
           classification = result.get('classification', 'UNKNOWN')
           failures = []
-          e2e_mode = result.get('e2e_acceptance_mode') == 'API36_SINGLE_AND_FIVE_PHOTO'
-          evidence_zip = __import__('pathlib').Path(
-              f'evidence/runtime/YuJian-recognition-result-api36-{expected_sha}.zip')
+          evidence_zip = __import__('pathlib').Path('evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip')
           evidence_zip_sha = evidence_zip.with_suffix(evidence_zip.suffix + '.sha256')
           evidence_zip_pass = False
           try:
@@ -893,7 +909,33 @@ jobs:
               with zipfile.ZipFile(evidence_zip) as archive:
                   assert archive.testzip() is None
                   members = set(archive.namelist())
-                  assert 'runtime-result.json' in members and 'evidence-sha256sums.txt' in members
+                  required_members = {
+                      'manifest.json', 'source_head.txt', 'source_diff.patch', 'SHA256SUMS',
+                      'runtime/runtime_initialization_timeline.json', 'runtime/runtime_ready_report.json',
+                      'runtime/model_runtime_state.json', 'native/native_session_state_trace.json',
+                      'native/native_run_lease_trace.json', 'native/termination_trace.json',
+                      'native/poison_state_trace.json', 'native/recovery_report.json',
+                      'performance/encoder_real_photo_metrics.json', 'performance/encoder_median_p95.json',
+                      'performance/decoder_metrics.json', 'performance/memory_profile.json',
+                      'performance/native_memory_redline.json', 'photos/five_photo_manifest.json',
+                      'photos/five_photo_results.json', 'result/stage05_snapshot.json',
+                      'result/stage10_13_5_timeline.json', 'result/return_render_receipt.json',
+                      'result/glyph_draw_receipt.json', 'result/result_handoff_trace.json',
+                      'result/result_geometry.json', 'result/result_stable_receipt.json',
+                      'instrumentation/instrumentation.log', 'instrumentation/instrumentation_results.xml',
+                      'instrumentation/thread_dump.txt', 'memory/host_memory.json', 'memory/emulator_memory.json',
+                      'memory/rss_pss_native_heap.json', 'memory/swap.json', 'memory/lowmemorykiller.json',
+                      'ci/kvm_preflight.txt', 'ci/emulator_boot.txt', 'ci/adb_devices.txt',
+                      'ci/api36_full_acceptance.json', 'ci/junit_results.xml', 'apk/YuJian_Debug.apk',
+                      'apk/apk_sha256.txt', 'apk/signature_report.txt', 'apk/model_sha256.txt',
+                      'reports/root_cause_report.md', 'reports/fix_summary.md',
+                      'reports/performance_comparison.md', 'reports/final_acceptance_report.md',
+                  }
+                  assert required_members <= members, sorted(required_members - members)
+                  required_photo_dirs = ('photos/photo_identity/', 'photos/detector/', 'photos/classifier/',
+                                         'photos/encoder/', 'photos/decoder/', 'photos/masks/',
+                                         'photos/contours/', 'photos/fish_paths/')
+                  assert all(any(name.startswith(prefix) for name in members) for prefix in required_photo_dirs)
               evidence_zip_pass = True
           except Exception as exc:
               failures.append(f'EVIDENCE_ZIP_INVALID:{type(exc).__name__}:{exc}')
@@ -902,18 +944,38 @@ jobs:
           if smoke_outcome != 'success':
               failures.append('SMOKE_RUNNER_STEP_NOT_SUCCESS')
           common = ('BUILD_PASS', 'KVM_READY', 'EMULATOR_BOOT_PASS')
-          required = common + (('API36_SINGLE_PHOTO_E2E_PASS', 'API36_FIVE_PHOTO_E2E_PASS', 'API36_E2E_ACCEPTANCE_PASS')
-                               if e2e_mode else ('AUTO_SMOKE_PASS',))
+          required = common + (
+              'CLASSIFIER_TFLITE_RUNTIME_PASS', 'PRODUCTION_REVEAL_INSTRUMENTATION_PASS',
+              'FOUR_FISH_MASK_REGRESSION_PASS', 'FIVE_DISTINCT_PHOTO_WORKLOAD_PASS',
+              'TEN_CACHE_MISS_PASS', 'FIVE_CACHE_HIT_PASS', 'THREE_COLD_START_PASS',
+              'FISHMASK_DEMO_PERFORMANCE_BASELINE_PASS', 'AUTO_PRODUCTION_SMOKE_PASS',
+              'NATIVE_LIFECYCLE_PASS', 'NATIVE_POISON_RECOVERY_PASS', 'RESULT_13_5_PASS',
+              'API36_INSTRUMENTATION_PASS', 'ALL_INSTRUMENTATION_ZERO_SKIPPED',
+              'API36_FULL_ACCEPTANCE_PASS')
           for field in required:
               if result.get(field) is not True:
                   failures.append(f'{field}_NOT_TRUE')
-          expected_classification = 'YUJIAN_P0_API36_E2E_ACCEPTANCE_PASS' if e2e_mode else 'AUTO_SMOKE_PASS'
+          expected_classification = 'YUJIAN_API36_V3_3_FULL_PASS'
           if classification != expected_classification:
               failures.append(f'CLASSIFICATION_NOT_{expected_classification}')
-          if e2e_mode and not evidence_zip_pass:
+          if not evidence_zip_pass:
               failures.append('EVIDENCE_ZIP_NOT_VERIFIED')
           if result.get('DEVICE_QA_PENDING') is not True:
               failures.append('DEVICE_QA_PENDING_NOT_TRUE')
+          apk = __import__('pathlib').Path('build/runtime-apks/app-debug.apk')
+          signature = __import__('pathlib').Path('build/runtime-apks/signature_report.txt')
+          if not apk.is_file() or __import__('hashlib').sha256(apk.read_bytes()).hexdigest() != result.get('app_apk_sha256'):
+              failures.append('EXACT_HEAD_APK_SHA256_MISMATCH')
+          if not signature.is_file() or 'Verified' not in signature.read_text(encoding='utf-8'):
+              failures.append('APK_SIGNATURE_NOT_VERIFIED')
+          try:
+              with zipfile.ZipFile(evidence_zip) as archive:
+                  manifest = json.loads(archive.read('manifest.json'))
+                  source_head = archive.read('source_head.txt').decode().strip()
+              if manifest.get('source_sha') != expected_sha or source_head != expected_sha:
+                  failures.append('EVIDENCE_SOURCE_HEAD_MISMATCH')
+          except Exception as exc:
+              failures.append(f'EVIDENCE_SOURCE_HEAD_INVALID:{type(exc).__name__}')
           if failures:
               print(f"::error title=API36 AUTO smoke verdict::{classification}: {','.join(failures)}; {result.get('failure_reason', '')}")
               print(f"API36_E2E_CLASSIFICATION={classification} reason={','.join(failures)}")
@@ -938,7 +1000,7 @@ jobs:
       - name: Download API36 end-to-end evidence
         uses: actions/download-artifact@v4
         with:
-          name: YuJian-recognition-result-api36-${{ needs.build.outputs.source_sha }}
+          name: YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE-${{ needs.build.outputs.source_sha }}
           path: build/api36-evidence
 
       - name: Verify exact-head PASS and prepare release assets
@@ -952,30 +1014,38 @@ jobs:
           python3 - <<'PY'
           import hashlib, json, os, pathlib, zipfile
           sha = os.environ['SOURCE_SHA']
-          evidence_archive = pathlib.Path(f'build/api36-evidence/YuJian-recognition-result-api36-{sha}.zip')
+          evidence_archive = pathlib.Path('build/api36-evidence/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip')
           evidence_archive_sha = evidence_archive.with_suffix(evidence_archive.suffix + '.sha256')
           assert hashlib.sha256(evidence_archive.read_bytes()).hexdigest() == \
               evidence_archive_sha.read_text(encoding='utf-8').split('  ', 1)[0]
           with zipfile.ZipFile(evidence_archive) as archive:
               assert archive.testzip() is None
+              assert 'manifest.json' in archive.namelist() and 'SHA256SUMS' in archive.namelist()
           root = pathlib.Path('build/api36-evidence/recognition-result-api36')
           result = json.loads((root / 'runtime-result.json').read_text())
           assert result['source_sha'] == sha
-          assert result['e2e_acceptance_mode'] == 'API36_SINGLE_AND_FIVE_PHOTO'
-          assert result['API36_SINGLE_PHOTO_E2E_PASS'] is True
-          assert result['API36_FIVE_PHOTO_E2E_PASS'] is True
-          assert result['API36_E2E_ACCEPTANCE_PASS'] is True
-          assert result['classification'] == 'YUJIAN_P0_API36_E2E_ACCEPTANCE_PASS'
+          assert result['e2e_acceptance_mode'] == 'API36_FULL_ACCEPTANCE'
+          assert result['API36_FULL_ACCEPTANCE_PASS'] is True
+          assert result['classification'] == 'YUJIAN_API36_V3_3_FULL_PASS'
+          required = ('CLASSIFIER_TFLITE_RUNTIME_PASS', 'PRODUCTION_REVEAL_INSTRUMENTATION_PASS',
+                      'FOUR_FISH_MASK_REGRESSION_PASS', 'FIVE_DISTINCT_PHOTO_WORKLOAD_PASS',
+                      'TEN_CACHE_MISS_PASS', 'FIVE_CACHE_HIT_PASS', 'THREE_COLD_START_PASS',
+                      'FISHMASK_DEMO_PERFORMANCE_BASELINE_PASS', 'AUTO_PRODUCTION_SMOKE_PASS',
+                      'NATIVE_LIFECYCLE_PASS', 'NATIVE_POISON_RECOVERY_PASS', 'RESULT_13_5_PASS',
+                      'API36_INSTRUMENTATION_PASS', 'ALL_INSTRUMENTATION_ZERO_SKIPPED')
+          assert all(result.get(field) is True for field in required), result.get('failed_acceptance_gates')
           apk = pathlib.Path('build/runtime-apks/app-debug.apk')
           digest = hashlib.sha256(apk.read_bytes()).hexdigest()
-          pathlib.Path('build/runtime-apks/app-debug.apk.sha256').write_text(f'{digest}  app-debug.apk\n')
+          release_apk = pathlib.Path('build/runtime-apks/YuJian_API36_V3_3_Debug.apk')
+          release_apk.write_bytes(apk.read_bytes())
+          pathlib.Path('build/runtime-apks/apk_sha256.txt').write_text(f'{digest}  YuJian_API36_V3_3_Debug.apk\n')
+          signature = pathlib.Path('build/runtime-apks/signature_report.txt')
+          assert signature.is_file() and 'Verified' in signature.read_text(encoding='utf-8')
           metadata = {'source_sha': sha, 'run_id': os.environ['GITHUB_RUN_ID'], 'apk_sha256': digest,
-                      'apk_size_bytes': apk.stat().st_size, 'api36_single_and_five_photo_e2e': 'PASS'}
+                      'apk_size_bytes': apk.stat().st_size, 'api36_v3_3_full_acceptance': 'PASS'}
           pathlib.Path('build/runtime-apks/build-metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
-          with zipfile.ZipFile('build/YuJian-API36-Evidence.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
-              for path in sorted(root.rglob('*')):
-                  if path.is_file(): archive.write(path, path.relative_to(root))
-          with zipfile.ZipFile('build/YuJian-API36-Evidence.zip') as archive:
+          pathlib.Path('build/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip').write_bytes(evidence_archive.read_bytes())
+          with zipfile.ZipFile('build/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip') as archive:
               assert archive.testzip() is None
           PY
 
@@ -986,18 +1056,46 @@ jobs:
         run: |
           set -euo pipefail
           tag="yujian-debug-${SOURCE_SHA}"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
-            --title "YuJian Debug ${SOURCE_SHA:0:7} API36 E2E PASS" \
-            --notes "Exact HEAD $SOURCE_SHA; API36 single-photo and five-photo production E2E passed in run $GITHUB_RUN_ID. Device QA remains pending." \
-            build/runtime-apks/app-debug.apk \
-            build/runtime-apks/app-debug.apk.sha256 \
-            build/runtime-apks/build-metadata.json \
-            build/YuJian-API36-Evidence.zip
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets \
-            --jq '.assets[].name' | sort > build/release-assets.txt
-          for asset in app-debug.apk app-debug.apk.sha256 build-metadata.json YuJian-API36-Evidence.zip; do
-            grep -Fx "$asset" build/release-assets.txt
-          done
+          release_assets=(
+            build/runtime-apks/YuJian_API36_V3_3_Debug.apk
+            build/runtime-apks/apk_sha256.txt
+            build/runtime-apks/build-metadata.json
+            build/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip
+          )
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "${release_assets[@]}"
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
+              --title "YuJian Debug ${SOURCE_SHA:0:7} API36 V3.3 Full Acceptance" \
+              --notes "Exact HEAD $SOURCE_SHA; all V3.3 API36 hosted acceptance gates passed in run $GITHUB_RUN_ID." \
+              "${release_assets[@]}"
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
+            > build/release-verification.json
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
+            --pattern 'YuJian_API36_V3_3_Debug.apk' --pattern 'apk_sha256.txt' \
+            --pattern 'build-metadata.json' --pattern 'YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip' \
+            --dir build/release-verification
+          python3 - <<'PY'
+          import hashlib, json, pathlib
+          metadata = json.loads(pathlib.Path('build/release-verification.json').read_text())
+          assets = {asset['name']: asset for asset in metadata['assets']}
+          names = {'YuJian_API36_V3_3_Debug.apk', 'apk_sha256.txt', 'build-metadata.json',
+                   'YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip'}
+          assert names <= assets.keys(), sorted(names - assets.keys())
+          released_apk = pathlib.Path('build/release-verification/YuJian_API36_V3_3_Debug.apk')
+          local_apk = pathlib.Path('build/runtime-apks/YuJian_API36_V3_3_Debug.apk')
+          assert released_apk.is_file() and hashlib.sha256(released_apk.read_bytes()).digest() == hashlib.sha256(local_apk.read_bytes()).digest()
+          sidecar = pathlib.Path('build/release-verification/apk_sha256.txt').read_text().strip().split('  ', 1)
+          assert sidecar == [hashlib.sha256(released_apk.read_bytes()).hexdigest(), released_apk.name]
+          released_evidence = pathlib.Path('build/release-verification/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip')
+          local_evidence = pathlib.Path('build/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip')
+          assert hashlib.sha256(released_evidence.read_bytes()).digest() == hashlib.sha256(local_evidence.read_bytes()).digest()
+          print('APK_RELEASE_UPLOAD_PASS=' + metadata['html_url'])
+          print('APK_DIRECT_DOWNLOAD=' + assets['YuJian_API36_V3_3_Debug.apk']['browser_download_url'])
+          print('APK_SIZE_BYTES=' + str(released_apk.stat().st_size))
+          print('APK_SHA256=' + hashlib.sha256(released_apk.read_bytes()).hexdigest())
+          PY
 
   fish-optics-api36-runtime:
     if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 316 }}

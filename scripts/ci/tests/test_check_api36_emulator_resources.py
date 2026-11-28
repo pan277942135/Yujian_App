@@ -28,7 +28,7 @@ class Api36EmulatorSerialTest(TestCase):
             avd.mkdir()
             (avd / "config.ini").write_text(
                 "hw.cpu.ncore=2\nhw.cpu.ncore=4\nhw.ramSize=4096M\nhw.heapSize=512M\nvm.heapSize=512\n")
-            (avd / "hardware-qemu.ini").write_text("hw.ramSize=4096\nvm.heapSize=256\n")
+            (avd / "hardware-qemu.ini").write_text("hw.ramSize=4096\nvm.heapSize=512\n")
             before = os.getcwd()
             try:
                 os.chdir(root)
@@ -76,7 +76,7 @@ class Api36EmulatorSerialTest(TestCase):
                 ):
                     self.assertEqual(0, main())
                     report = Path("evidence/runtime/recognition-result-api36/emulator-resources.txt").read_text()
-                    self.assertIn("guest dalvik.vm.heapsize=576m (observational; AVD VM heap=512M)", report)
+                    self.assertIn("guest dalvik.vm.heapsize=576m (separate Android image property; AVD vm.heapSize must be 512M)", report)
             finally:
                 os.chdir(before)
 
@@ -97,5 +97,25 @@ class Api36EmulatorSerialTest(TestCase):
                     self.assertEqual(1, main())
                     report = Path("evidence/runtime/recognition-result-api36/emulator-resources.txt").read_text()
                     self.assertIn("config hw.heapSize", report)
+            finally:
+                os.chdir(before)
+
+    def test_effective_qemu_vm_heap_override_to_576_fails(self):
+        with tempfile.TemporaryDirectory() as root:
+            avd = Path(root) / "test.avd"
+            avd.mkdir()
+            (avd / "config.ini").write_text(
+                "hw.cpu.ncore=4\nhw.ramSize=4096\nhw.heapSize=512\nvm.heapSize=512\n")
+            (avd / "hardware-qemu.ini").write_text("hw.ramSize=4096\nvm.heapSize=576M\n")
+            before = os.getcwd()
+            try:
+                os.chdir(root)
+                with mock.patch.dict(os.environ, {"ANDROID_SERIAL": "emulator-5554", "ANDROID_AVD_HOME": root}), mock.patch(
+                    "scripts.ci.check_api36_emulator_resources.subprocess.run",
+                    return_value=mock.Mock(stdout="4\nMemTotal: 4000000 kB\n576m\n"),
+                ):
+                    self.assertEqual(1, main())
+                    report = Path("evidence/runtime/recognition-result-api36/emulator-resources.txt").read_text()
+                    self.assertIn("effective vm.heapSize=576M source=hardware-qemu.ini expected=512", report)
             finally:
                 os.chdir(before)

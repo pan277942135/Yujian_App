@@ -467,25 +467,40 @@ class SlimSamRuntimeManager(
             }
             updateState(mutableState.value.state, currentStage, attempt, decoderSmokeStatus = decoderSmoke.status)
 
-            currentStage = "ENCODER_SYNTHETIC_WARMUP"
-            updateState(SlimSamRuntimeState.DECODER_LOADING, currentStage, attempt)
-            val encoderWarmup = timedStage(
-                stage = currentStage,
+            // Session creation and metadata validation preload the model. A full 1024x1024
+            // Synthetic Encoder Run is diagnostic work and must never occupy a production
+            // photo's shared Attempt deadline or the only Native Run lease during startup.
+            val encoderWarmupStatus = ENCODER_WARMUP_DEFERRED_STATUS
+            val readinessStartedNs = SystemClock.elapsedRealtimeNanos()
+            updateState(
+                state = SlimSamRuntimeState.DECODER_LOADING,
+                stage = "ENCODER_SYNTHETIC_WARMUP_DEFERRED",
                 attempt = attempt,
-                resultStatus = { it.status },
-            ) { worker.runEncoderSyntheticWarmup() }
-            check(encoderWarmup.status == "PASS" || encoderWarmup.status == "SKIPPED_RESOURCE") {
-                "Encoder synthetic warmup returned an invalid status: ${encoderWarmup.status}"
-            }
-            updateState(mutableState.value.state, currentStage, attempt, encoderWarmupStatus = encoderWarmup.status)
+                encoderWarmupStatus = encoderWarmupStatus,
+            )
+            record(
+                stage = "RUNTIME_INITIALIZATION",
+                event = "ENCODER_SYNTHETIC_WARMUP_DEFERRED",
+                startNs = readinessStartedNs,
+                endNs = readinessStartedNs,
+                result = encoderWarmupStatus,
+            )
 
+            currentStage = "RUNTIME_READINESS"
             val stats = worker.runtimeStats()
+            val readinessCheckNs = SystemClock.elapsedRealtimeNanos()
+            record("RUNTIME_INITIALIZATION", "PROCESSOR_ASSETS_READY", readinessCheckNs, readinessCheckNs,
+                if (stats.processorReady) "PASS" else "FAIL")
+            record("RUNTIME_INITIALIZATION", "NATIVE_SESSION_GATE_HEALTHY", readinessCheckNs, readinessCheckNs,
+                if (stats.sessionGateHealthy && !stats.nativeSessionPoisoned) "PASS" else "FAIL")
+            record("RUNTIME_INITIALIZATION", "SESSION_GENERATION_VALID", readinessCheckNs, readinessCheckNs,
+                if (stats.sessionGeneration > 0L) "PASS" else "FAIL")
             check(SlimSamSessionReadiness.isReady(
                 visionReady = stats.visionSessionReady,
                 decoderReady = stats.decoderSessionReady,
                 decoderSmokePassed = decoderSmoke.status == "PASS",
                 processorReady = stats.processorReady,
-                sessionGateHealthy = stats.sessionGateHealthy,
+                sessionGateHealthy = stats.sessionGateHealthy && !stats.nativeSessionPoisoned,
                 sessionGenerationValid = stats.sessionGeneration > 0L,
             )) {
                 "Runtime readiness requires both validated Sessions, Decoder Smoke PASS, processor assets, and a healthy generation"
@@ -502,7 +517,10 @@ class SlimSamRuntimeManager(
                 decoderTensorMetadata = stats.decoderTensorMetadata,
                 intraOpThreads = stats.intraOpThreads,
                 decoderSmokeStatus = decoderSmoke.status,
-                encoderWarmupStatus = encoderWarmup.status,
+                encoderWarmupStatus = encoderWarmupStatus,
+                nativeSessionPoisoned = stats.nativeSessionPoisoned,
+                sessionGeneration = stats.sessionGeneration,
+                activeNativeRunLeaseCount = stats.activeNativeRunCount,
             )
             record(
                 "RUNTIME_INITIALIZATION",
@@ -788,6 +806,7 @@ class SlimSamRuntimeManager(
 
     private companion object {
         const val MAX_RETAINED_EVENTS = 4096
+        const val ENCODER_WARMUP_DEFERRED_STATUS = "DEFERRED_TO_FIRST_PRODUCTION_INFERENCE"
     }
 }
 

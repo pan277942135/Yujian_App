@@ -136,6 +136,29 @@ def analyze(root):
         except (OSError, ValueError):
             pass
     app_kill = any(case.get('lmk_confirmed') is True for case in case_results)
+    def runtime_failure(case):
+        if case.get('native_crash') is True:
+            return 'NATIVE_CRASH'
+        if case.get('lmk_confirmed') is True:
+            return 'LMK_KILLED'
+        observed = str(case.get('failure_classification') or case.get('failure_reason') or case.get('reason') or '').upper()
+        for code in (
+            'INFRA_BLOCKED', 'NATIVE_TERMINATION_UNCONFIRMED', 'NATIVE_SESSION_POISONED',
+            'SLIMSAM_TIMEOUT', 'INSTRUMENTATION_TIMEOUT', 'MEMORY_REDLINE', 'APP_PROCESS_CRASH',
+            'MASK_UNTRUSTED', 'FISH_PATH_FAILURE', 'RESULT_HANDOFF_FAILURE', 'RESULT_RENDER_FAILURE',
+        ):
+            if code in observed:
+                return code
+        if case.get('process_crash') is True:
+            return 'APP_PROCESS_CRASH'
+        if case.get('timed_out') is True and case.get('app_alive_at_timeout') is True:
+            return 'INSTRUMENTATION_TIMEOUT'
+        return None
+    runtime_failures = list(dict.fromkeys(
+        failure for case in case_results if (failure := runtime_failure(case)) is not None
+    ))
+    if not runtime_failures:
+        runtime_failures = ['NONE']
     background_kills = [line for line in lines
                         if (victim := lmk_victim(line)) and victim != 'com.yujian.ai.uiv2']
     normal_cleanup = any(case.get('normal_process_cleanup') is True for case in case_results)
@@ -167,6 +190,8 @@ def analyze(root):
     return {
         'resource_classification': classifications[0],
         'resource_classifications': classifications,
+        'runtime_failure_classification': runtime_failures[0],
+        'runtime_failure_classifications': runtime_failures,
         'background_lmk_events': background_kills,
         'emulator_peak_swap_used_kb': swap_used,
         'emulator_swap_activity_observed': swap_activity,
