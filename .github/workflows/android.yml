@@ -743,6 +743,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4 -memory 4096
           emulator-boot-timeout: 600
+          pre-emulator-launch-script: |
+            python3 scripts/ci/prepare_api36_emulator_avd.py
           script: |
             python3 scripts/ci/check_api36_emulator_resources.py
             bash scripts/ci/run_recognition_result_api36_smoke.sh
