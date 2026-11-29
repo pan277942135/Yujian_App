@@ -21,12 +21,17 @@ config = (root.parent / "home/.android/avd/Fake_API_36.avd/config.ini").read_tex
 effective = "hw.ramSize=4096\nvm.heapSize=576M\n"
 config_sha = hashlib.sha256(config.encode()).hexdigest()
 hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
+(root / "avd-config-generated.txt").write_text(config)
 (root / "avd-config-before-launch.txt").write_text(config)
 (root / "avd-config-after-launch.ini").write_text(config)
 (root / "hardware-qemu-effective.ini").write_text(effective)
 (root / "avd-prelaunch-report.json").write_text(json.dumps({
     "source_sha": source, "status": "PRELAUNCH_CONFIG_PASS",
+    "generated_config_sha256": config_sha,
+    "vm_heap_request_action": "RETAINED_512_REQUEST", "vm_heap_request_prior_value": "512",
     "config_sha256": config_sha, "hardware_qemu_ini_exists_before_launch": False,
+    "emulator_version": "37.3.10.0", "emulator_build_id": "16970787",
+    "emulator_binary": "/opt/android-sdk/emulator/emulator",
 }))
 (root / "emulator-version.txt").write_text("Android emulator version 37.3.10.0 (build_id 16970787)\n")
 (root / "device-properties.txt").write_text(
@@ -38,19 +43,24 @@ hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
 (root / "guest-proc-cpuinfo.txt").write_text(
     "processor : 0\nprocessor : 1\nprocessor : 2\nprocessor : 3\n"
 )
+(root / "guest-proc-swaps.txt").write_text("Filename Type Size Used Priority\n")
 (root / "kvm-preflight.txt").write_text("classification=KVM_READY\n")
 (root / "emulator-resource-contract.json").write_text(json.dumps({
     "contract_version": "API36_RESOURCE_CONTRACT_V3_4", "source_sha": source,
     "timestamp_utc": "2026-11-29T00:00:00+00:00", "test_stage": "POST_BOOT_RESOURCE_GATE",
     "status": "PASS", "resource_gate": "PASS", "failures": [],
     "runner": "ubuntu-24.04", "kvm_ready": True, "emulator_version": "37.3.10.0",
-    "emulator_build_id": "16970787", "api_level": 36, "abi": "x86_64", "cpu_cores": 4,
+    "emulator_build_id": "16970787", "emulator_binary": "/opt/android-sdk/emulator/emulator",
+    "api_level": 36, "abi": "x86_64", "cpu_cores": 4,
     "requested_ram_mb": 4096, "effective_ram_mb": 4096,
     "requested_vm_heap_mb": 512, "effective_vm_heap_mb": 576,
     "effective_vm_heap_observed": True, "normalization_reason": "AOSP_RAM_BASED_MINIMUM",
     "unsupported_hw_heap_size_present": False, "guest_dalvik_vm_heapsize": "576m",
     "guest_dalvik_vm_heapsize_mb": 576, "guest_mem_total_kb": 4000000,
     "boot_completed": "1", "config_sha256": config_sha,
+    "generated_config_sha256": config_sha,
+    "vm_heap_request_action": "RETAINED_512_REQUEST", "vm_heap_request_prior_value": "512",
+    "postlaunch_config_sha256": config_sha, "guest_proc_swaps_status": "READABLE",
     "hardware_qemu_ini_sha256": hardware_sha,
 }))
 PY
@@ -340,9 +350,10 @@ PY
 single_evidence="$test_root/mode-missing-evidence"
 mkdir -p "$single_evidence"
 for resource_file in \
-  avd-config-before-launch.txt avd-config-after-launch.ini hardware-qemu-effective.ini \
+  avd-config-generated.txt avd-config-before-launch.txt avd-config-after-launch.ini hardware-qemu-effective.ini \
   avd-prelaunch-report.json emulator-version.txt device-properties.txt device-readiness.txt \
-  guest-proc-meminfo.txt guest-proc-cpuinfo.txt kvm-preflight.txt emulator-resource-contract.json; do
+  guest-proc-meminfo.txt guest-proc-cpuinfo.txt guest-proc-swaps.txt \
+  kvm-preflight.txt emulator-resource-contract.json; do
   cp "$test_root/evidence/$resource_file" "$single_evidence/$resource_file"
 done
 set +e

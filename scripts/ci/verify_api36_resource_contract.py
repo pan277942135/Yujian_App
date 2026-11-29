@@ -15,12 +15,14 @@ try:
     from .check_api36_emulator_resources import (
         evaluate_avd_layers,
         parse_ini_text,
+        parse_memory_mb,
         validate_resource_contract,
     )
 except ImportError:  # Executed as a standalone script by the smoke runner.
     from check_api36_emulator_resources import (
         evaluate_avd_layers,
         parse_ini_text,
+        parse_memory_mb,
         validate_resource_contract,
     )
 
@@ -46,6 +48,7 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
     evidence_dir = path.parent
     evidence = {
         "prelaunch_report": evidence_dir / "avd-prelaunch-report.json",
+        "generated_config": evidence_dir / "avd-config-generated.txt",
         "config_before_launch": evidence_dir / "avd-config-before-launch.txt",
         "config_after_launch": evidence_dir / "avd-config-after-launch.ini",
         "effective_hardware": evidence_dir / "hardware-qemu-effective.ini",
@@ -54,6 +57,7 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
         "device_readiness": evidence_dir / "device-readiness.txt",
         "guest_meminfo": evidence_dir / "guest-proc-meminfo.txt",
         "guest_cpuinfo": evidence_dir / "guest-proc-cpuinfo.txt",
+        "guest_swaps": evidence_dir / "guest-proc-swaps.txt",
         "kvm_preflight": evidence_dir / "kvm-preflight.txt",
     }
     for key, artifact in evidence.items():
@@ -61,8 +65,12 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
             failures.append(f"RESOURCE_EVIDENCE_FILE_MISSING:{artifact.name}")
 
     if all(artifact.is_file() for artifact in evidence.values()):
-        if _sha256(evidence["config_after_launch"]) != payload.get("config_sha256"):
-            failures.append("RESOURCE_CONFIG_ARTIFACT_SHA256_MISMATCH")
+        if _sha256(evidence["generated_config"]) != payload.get("generated_config_sha256"):
+            failures.append("RESOURCE_GENERATED_CONFIG_ARTIFACT_SHA256_MISMATCH")
+        if _sha256(evidence["config_before_launch"]) != payload.get("config_sha256"):
+            failures.append("RESOURCE_PRELAUNCH_CONFIG_ARTIFACT_SHA256_MISMATCH")
+        if _sha256(evidence["config_after_launch"]) != payload.get("postlaunch_config_sha256"):
+            failures.append("RESOURCE_POSTLAUNCH_CONFIG_ARTIFACT_SHA256_MISMATCH")
         if _sha256(evidence["effective_hardware"]) != payload.get("hardware_qemu_ini_sha256"):
             failures.append("RESOURCE_EFFECTIVE_HARDWARE_SHA256_MISMATCH")
 
@@ -74,13 +82,52 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
                 failures.append("RESOURCE_PRELAUNCH_STATUS_NOT_PASS")
             if prelaunch.get("config_sha256") != payload.get("config_sha256"):
                 failures.append("RESOURCE_PRELAUNCH_CONFIG_SHA256_MISMATCH")
+            if prelaunch.get("generated_config_sha256") != payload.get("generated_config_sha256"):
+                failures.append("RESOURCE_GENERATED_CONFIG_SHA256_MISMATCH")
+            if prelaunch.get("vm_heap_request_action") != payload.get("vm_heap_request_action"):
+                failures.append("RESOURCE_VM_HEAP_REQUEST_ACTION_MISMATCH")
+            if prelaunch.get("vm_heap_request_prior_value") != payload.get("vm_heap_request_prior_value"):
+                failures.append("RESOURCE_VM_HEAP_REQUEST_PRIOR_VALUE_MISMATCH")
+            if prelaunch.get("emulator_version") != payload.get("emulator_version"):
+                failures.append("RESOURCE_PRELAUNCH_EMULATOR_VERSION_MISMATCH")
+            if str(prelaunch.get("emulator_build_id")) != str(payload.get("emulator_build_id")):
+                failures.append("RESOURCE_PRELAUNCH_EMULATOR_BUILD_ID_MISMATCH")
+            if prelaunch.get("emulator_binary") != payload.get("emulator_binary"):
+                failures.append("RESOURCE_PRELAUNCH_EMULATOR_BINARY_MISMATCH")
             if prelaunch.get("hardware_qemu_ini_exists_before_launch") is not False:
                 failures.append("RESOURCE_PRELAUNCH_PROFILE_ALREADY_EXISTED")
         except (OSError, json.JSONDecodeError, AttributeError):
             failures.append("RESOURCE_PRELAUNCH_REPORT_INVALID")
 
         before_text = evidence["config_before_launch"].read_text(encoding="utf-8", errors="replace")
+        generated_text = evidence["generated_config"].read_text(encoding="utf-8", errors="replace")
         config_values = parse_ini_text(before_text)
+        generated_values = parse_ini_text(generated_text)
+        generated_heaps = generated_values.get("vm.heapSize", [])
+        if not generated_heaps:
+            expected_action = "ADDED_REQUEST"
+            previous_value = None
+        elif len(generated_heaps) == 1:
+            try:
+                previous_mb = parse_memory_mb(generated_heaps[0])
+            except ValueError:
+                previous_mb = None
+            if previous_mb == 512:
+                expected_action = "RETAINED_512_REQUEST"
+                previous_value = generated_heaps[0]
+            elif previous_mb == 228:
+                expected_action = "REPLACED_AOSP_DEFAULT_228_WITH_512"
+                previous_value = generated_heaps[0]
+            else:
+                expected_action = "CONFLICTING_REQUEST"
+                previous_value = generated_heaps[0]
+        else:
+            expected_action = "CONFLICTING_REQUEST"
+            previous_value = ",".join(generated_heaps)
+        if payload.get("vm_heap_request_action") != expected_action:
+            failures.append("RESOURCE_ARTIFACT_VM_HEAP_REQUEST_ACTION_MISMATCH")
+        if payload.get("vm_heap_request_prior_value") != previous_value:
+            failures.append("RESOURCE_ARTIFACT_VM_HEAP_REQUEST_PRIOR_VALUE_MISMATCH")
         effective_values = parse_ini_text(
             evidence["effective_hardware"].read_text(encoding="utf-8", errors="replace")
         )
@@ -90,6 +137,11 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
         version_text = evidence["emulator_version"].read_text(encoding="utf-8", errors="replace")
         if "Android emulator version 37.3.10.0" not in version_text or "build_id 16970787" not in version_text:
             failures.append("RESOURCE_EMULATOR_VERSION_ARTIFACT_MISMATCH")
+        if payload.get("guest_proc_swaps_status") not in {"READABLE", "UNAVAILABLE"}:
+            failures.append("RESOURCE_GUEST_SWAPS_STATUS_INVALID")
+        swaps_text = evidence["guest_swaps"].read_text(encoding="utf-8", errors="replace")
+        if payload.get("guest_proc_swaps_status") == "UNAVAILABLE" and not swaps_text.startswith("UNAVAILABLE:"):
+            failures.append("RESOURCE_GUEST_SWAPS_UNAVAILABLE_MARKER_MISSING")
         properties = evidence["device_properties"].read_text(encoding="utf-8", errors="replace")
         if not re.search(r"^\[dalvik\.vm\.heapsize\]:\s*\[576m\]\s*$", properties, re.M):
             failures.append("RESOURCE_GUEST_DALVIK_HEAP_ARTIFACT_MISMATCH")

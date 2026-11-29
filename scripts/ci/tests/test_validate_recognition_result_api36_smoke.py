@@ -70,13 +70,20 @@ def write_resource_contract(evidence_dir):
     effective = "hw.ramSize=4096\nvm.heapSize=576M\n"
     config_sha = hashlib.sha256(config.encode()).hexdigest()
     hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
+    (evidence_dir / "avd-config-generated.txt").write_text(config, encoding="utf-8")
     (evidence_dir / "avd-config-before-launch.txt").write_text(config, encoding="utf-8")
     (evidence_dir / "avd-config-after-launch.ini").write_text(config, encoding="utf-8")
     (evidence_dir / "hardware-qemu-effective.ini").write_text(effective, encoding="utf-8")
     (evidence_dir / "avd-prelaunch-report.json").write_text(json.dumps({
         "source_sha": SOURCE_SHA,
         "status": "PRELAUNCH_CONFIG_PASS",
+        "generated_config_sha256": config_sha,
+        "vm_heap_request_action": "RETAINED_512_REQUEST",
+        "vm_heap_request_prior_value": "512",
         "config_sha256": config_sha,
+        "emulator_version": "37.3.10.0",
+        "emulator_build_id": "16970787",
+        "emulator_binary": "/opt/android-sdk/emulator/emulator",
         "hardware_qemu_ini_exists_before_launch": False,
     }), encoding="utf-8")
     (evidence_dir / "emulator-version.txt").write_text(
@@ -93,6 +100,7 @@ def write_resource_contract(evidence_dir):
     (evidence_dir / "guest-proc-cpuinfo.txt").write_text(
         "processor : 0\nprocessor : 1\nprocessor : 2\nprocessor : 3\n", encoding="utf-8"
     )
+    (evidence_dir / "guest-proc-swaps.txt").write_text("Filename Type Size Used Priority\n", encoding="utf-8")
     (evidence_dir / "kvm-preflight.txt").write_text("classification=KVM_READY\n", encoding="utf-8")
     (evidence_dir / "emulator-resource-contract.json").write_text(json.dumps({
         "contract_version": "API36_RESOURCE_CONTRACT_V3_4",
@@ -106,6 +114,7 @@ def write_resource_contract(evidence_dir):
         "kvm_ready": True,
         "emulator_version": "37.3.10.0",
         "emulator_build_id": "16970787",
+        "emulator_binary": "/opt/android-sdk/emulator/emulator",
         "api_level": 36,
         "abi": "x86_64",
         "cpu_cores": 4,
@@ -120,8 +129,14 @@ def write_resource_contract(evidence_dir):
         "guest_dalvik_vm_heapsize_mb": 576,
         "guest_mem_total_kb": 4000000,
         "boot_completed": "1",
+        "generated_config_sha256": config_sha,
+        "vm_heap_request_action": "RETAINED_512_REQUEST",
+        "vm_heap_request_prior_value": "512",
         "config_sha256": config_sha,
+        "postlaunch_config_sha256": config_sha,
         "hardware_qemu_ini_sha256": hardware_sha,
+        "guest_proc_swaps_status": "READABLE",
+        "emulator_binary": "/opt/android-sdk/emulator/emulator",
     }), encoding="utf-8")
 
 

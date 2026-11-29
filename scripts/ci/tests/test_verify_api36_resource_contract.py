@@ -14,8 +14,20 @@ vm.heapSize=512
 hw.cpu.arch=x86_64
 image.sysdir.1=system-images/android-36/google_apis/x86_64/
 """
+GENERATED_CONFIG = """hw.cpu.ncore=4
+hw.ramSize=4096M
+vm.heapSize=228
+hw.cpu.arch=x86_64
+image.sysdir.1=system-images/android-36/google_apis/x86_64/
+"""
 EFFECTIVE = """hw.ramSize=4096
 vm.heapSize=576M
+"""
+POSTLAUNCH_CONFIG = """hw.cpu.ncore=4
+hw.ramSize=4096M
+vm.heapSize=228
+hw.cpu.arch=x86_64
+image.sysdir.1=system-images/android-36/google_apis/x86_64/
 """
 
 
@@ -31,6 +43,7 @@ def passing_report():
         "kvm_ready": True,
         "emulator_version": "37.3.10.0",
         "emulator_build_id": "16970787",
+        "emulator_binary": "/opt/android-sdk/emulator/emulator",
         "api_level": 36,
         "abi": "x86_64",
         "cpu_cores": 4,
@@ -45,16 +58,22 @@ def passing_report():
         "guest_dalvik_vm_heapsize_mb": 576,
         "guest_mem_total_kb": 4_000_000,
         "boot_completed": "1",
+        "generated_config_sha256": hashlib.sha256(GENERATED_CONFIG.encode()).hexdigest(),
+        "vm_heap_request_action": "REPLACED_AOSP_DEFAULT_228_WITH_512",
+        "vm_heap_request_prior_value": "228",
         "config_sha256": hashlib.sha256(CONFIG.encode()).hexdigest(),
+        "postlaunch_config_sha256": hashlib.sha256(POSTLAUNCH_CONFIG.encode()).hexdigest(),
         "hardware_qemu_ini_sha256": hashlib.sha256(EFFECTIVE.encode()).hexdigest(),
+        "guest_proc_swaps_status": "UNAVAILABLE",
     }
 
 
 def write_passing_evidence(directory: Path, report=None):
     directory.mkdir(parents=True, exist_ok=True)
     report = report or passing_report()
+    (directory / "avd-config-generated.txt").write_text(GENERATED_CONFIG, encoding="utf-8")
     (directory / "avd-config-before-launch.txt").write_text(CONFIG, encoding="utf-8")
-    (directory / "avd-config-after-launch.ini").write_text(CONFIG, encoding="utf-8")
+    (directory / "avd-config-after-launch.ini").write_text(POSTLAUNCH_CONFIG, encoding="utf-8")
     (directory / "hardware-qemu-effective.ini").write_text(EFFECTIVE, encoding="utf-8")
     (directory / "emulator-version.txt").write_text(
         "Android emulator version 37.3.10.0 (build_id 16970787)\n", encoding="utf-8"
@@ -70,11 +89,20 @@ def write_passing_evidence(directory: Path, report=None):
     (directory / "guest-proc-cpuinfo.txt").write_text(
         "processor : 0\nprocessor : 1\nprocessor : 2\nprocessor : 3\n", encoding="utf-8"
     )
+    (directory / "guest-proc-swaps.txt").write_text(
+        "UNAVAILABLE: guest /proc/swaps could not be read\nPermission denied\n", encoding="utf-8"
+    )
     (directory / "kvm-preflight.txt").write_text("classification=KVM_READY\n", encoding="utf-8")
     (directory / "avd-prelaunch-report.json").write_text(json.dumps({
         "source_sha": SOURCE_SHA,
         "status": "PRELAUNCH_CONFIG_PASS",
+        "generated_config_sha256": report["generated_config_sha256"],
+        "vm_heap_request_action": report["vm_heap_request_action"],
+        "vm_heap_request_prior_value": report["vm_heap_request_prior_value"],
         "config_sha256": report["config_sha256"],
+        "emulator_version": "37.3.10.0",
+        "emulator_build_id": "16970787",
+        "emulator_binary": report["emulator_binary"],
         "hardware_qemu_ini_exists_before_launch": False,
     }), encoding="utf-8")
     (directory / "emulator-resource-contract.json").write_text(json.dumps(report), encoding="utf-8")
@@ -86,6 +114,23 @@ class VerifyApi36ResourceContractTest(unittest.TestCase):
             path = Path(directory) / "emulator-resource-contract.json"
             write_passing_evidence(path.parent)
             self.assertEqual([], verify_report(path, SOURCE_SHA))
+
+    def test_postlaunch_heap_normalization_does_not_replace_requested_heap_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_passing_evidence(root)
+            report = json.loads((root / "emulator-resource-contract.json").read_text())
+            self.assertEqual(512, report["requested_vm_heap_mb"])
+            self.assertEqual(576, report["effective_vm_heap_mb"])
+            self.assertIn("vm.heapSize=228", (root / "avd-config-after-launch.ini").read_text())
+            self.assertEqual([], verify_report(root / "emulator-resource-contract.json", SOURCE_SHA))
+
+    def test_unavailable_guest_swap_capture_is_explicit_and_non_blocking(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_passing_evidence(root)
+            self.assertEqual([], verify_report(root / "emulator-resource-contract.json", SOURCE_SHA))
+            self.assertTrue((root / "guest-proc-swaps.txt").read_text().startswith("UNAVAILABLE:"))
 
     def test_missing_report_fails(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -1,10 +1,13 @@
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts.ci.prepare_api36_emulator_avd import (
     AvdPreparationError,
+    _emulator_binary_path,
     prepare_avd,
 )
 
@@ -34,6 +37,40 @@ def prepare(root: Path, config: str = CONFIG, **kwargs):
 
 
 class Api36AvdPreparationTest(unittest.TestCase):
+    def test_version_probe_prefers_the_binary_emulator_runner_launches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runner_sdk = root / "runner-sdk"
+            stale_sdk = root / "stale-sdk"
+            runner_binary = runner_sdk / "emulator" / "emulator"
+            stale_binary = stale_sdk / "emulator" / "emulator"
+            runner_binary.parent.mkdir(parents=True)
+            stale_binary.parent.mkdir(parents=True)
+            runner_binary.write_text("runner binary", encoding="utf-8")
+            stale_binary.write_text("stale binary", encoding="utf-8")
+            runner_binary.chmod(0o755)
+            stale_binary.chmod(0o755)
+            with patch.dict(os.environ, {
+                "ANDROID_HOME": str(runner_sdk),
+                "ANDROID_SDK_ROOT": str(stale_sdk),
+            }, clear=False):
+                self.assertEqual(runner_binary, _emulator_binary_path())
+
+    def test_version_probe_fails_closed_if_runner_sdk_binary_is_missing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            runner_sdk = root / "runner-sdk"
+            stale_binary = root / "stale-sdk" / "emulator" / "emulator"
+            stale_binary.parent.mkdir(parents=True)
+            stale_binary.write_text("stale binary", encoding="utf-8")
+            stale_binary.chmod(0o755)
+            with patch.dict(os.environ, {
+                "ANDROID_HOME": str(runner_sdk),
+                "ANDROID_SDK_ROOT": str(stale_binary.parents[1]),
+            }, clear=False):
+                with self.assertRaisesRegex(AvdPreparationError, "Emulator Runner binary missing"):
+                    _emulator_binary_path()
+
     def test_adds_requested_vm_heap_and_records_exact_fresh_avd_inputs(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -50,7 +87,9 @@ class Api36AvdPreparationTest(unittest.TestCase):
             self.assertEqual("37.3.10.0", report["emulator_version"])
             self.assertEqual("16970787", report["emulator_build_id"])
             self.assertEqual(512, report["requested_vm_heap_mb"])
+            self.assertEqual("ADDED_REQUEST", report["vm_heap_request_action"])
             self.assertEqual("NOT_YET_RUN", report["resource_gate"])
+            self.assertEqual(CONFIG, (evidence / "avd-config-generated.txt").read_text(encoding="utf-8"))
             self.assertEqual(
                 config,
                 (evidence / "avd-config-before-launch.txt").read_text(encoding="utf-8"),
@@ -66,6 +105,18 @@ class Api36AvdPreparationTest(unittest.TestCase):
             avd, _, report = prepare(root, CONFIG + "vm.heapSize=512\n")
             self.assertIn("hw.ramSize=4096M", (avd / "config.ini").read_text())
             self.assertEqual(4096, report["config_values"]["hw.ramSize"])
+
+    def test_replaces_only_the_observed_aosp_default_vm_heap_228(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            avd, evidence, report = prepare(root, CONFIG + "vm.heapSize=228\n")
+            generated = (evidence / "avd-config-generated.txt").read_text(encoding="utf-8")
+            requested = (avd / "config.ini").read_text(encoding="utf-8")
+            self.assertIn("vm.heapSize=228\n", generated)
+            self.assertEqual(1, requested.count("vm.heapSize=512\n"))
+            self.assertNotIn("vm.heapSize=228", requested)
+            self.assertEqual("REPLACED_AOSP_DEFAULT_228_WITH_512", report["vm_heap_request_action"])
+            self.assertEqual("228", report["vm_heap_request_prior_value"])
 
     def test_never_deletes_or_rewrites_a_preexisting_effective_profile(self):
         with tempfile.TemporaryDirectory() as directory:

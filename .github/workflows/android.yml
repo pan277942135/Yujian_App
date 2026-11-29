@@ -908,8 +908,10 @@ jobs:
                   members = set(archive.namelist())
                   required_members = {
                       'manifest.json', 'source_head.txt', 'source_diff.patch', 'SHA256SUMS',
-                      'source-lock.json', 'avd-prelaunch-report.json', 'avd-config-before-launch.txt',
+                      'source-lock.json', 'avd-prelaunch-report.json', 'avd-config-generated.txt',
+                      'avd-config-before-launch.txt',
                       'avd-config-after-launch.ini', 'guest-proc-meminfo.txt', 'guest-proc-cpuinfo.txt',
+                      'guest-proc-swaps.txt',
                       'hardware-qemu-effective.ini', 'emulator-version.txt', 'emulator-resource-contract.json',
                       'emulator-resources.txt', 'device-readiness.txt', 'device-properties.txt',
                       'host-memory-preflight.txt', 'host-memory-snapshots.txt', 'emulator-memory-snapshots.txt',
@@ -946,20 +948,31 @@ jobs:
                       assert hashlib.sha256(archive.read(relative)).hexdigest() == digest, f'evidence hash mismatch: {relative}'
                   assert set(checksums) | checksum_metadata == members
                   resource = json.loads(archive.read('emulator-resource-contract.json'))
+                  config_generated = archive.read('avd-config-generated.txt')
                   config_before = archive.read('avd-config-before-launch.txt')
                   config_after = archive.read('avd-config-after-launch.ini')
                   hardware = archive.read('hardware-qemu-effective.ini')
                   prelaunch = json.loads(archive.read('avd-prelaunch-report.json'))
                   props = archive.read('device-properties.txt').decode('utf-8', errors='replace')
+                  assert hashlib.sha256(config_generated).hexdigest() == resource.get('generated_config_sha256')
                   assert hashlib.sha256(config_before).hexdigest() == resource.get('config_sha256')
-                  assert hashlib.sha256(config_after).hexdigest() == resource.get('config_sha256')
+                  assert hashlib.sha256(config_after).hexdigest() == resource.get('postlaunch_config_sha256')
                   assert hashlib.sha256(hardware).hexdigest() == resource.get('hardware_qemu_ini_sha256')
                   assert prelaunch.get('source_sha') == expected_sha
                   assert prelaunch.get('status') == 'PRELAUNCH_CONFIG_PASS'
+                  assert prelaunch.get('generated_config_sha256') == resource.get('generated_config_sha256')
+                  assert prelaunch.get('vm_heap_request_action') == resource.get('vm_heap_request_action')
+                  assert prelaunch.get('vm_heap_request_prior_value') == resource.get('vm_heap_request_prior_value')
+                  assert prelaunch.get('config_sha256') == resource.get('config_sha256')
+                  assert prelaunch.get('emulator_version') == resource.get('emulator_version') == '37.3.10.0'
+                  assert str(prelaunch.get('emulator_build_id')) == str(resource.get('emulator_build_id')) == '16970787'
+                  assert prelaunch.get('emulator_binary') == resource.get('emulator_binary')
                   assert prelaunch.get('hardware_qemu_ini_exists_before_launch') is False
                   assert resource.get('source_sha') == expected_sha
                   assert resource.get('status') == 'PASS' and resource.get('resource_gate') == 'PASS'
                   assert resource.get('requested_vm_heap_mb') == 512 and resource.get('effective_vm_heap_mb') == 576
+                  assert resource.get('vm_heap_request_action') in (
+                      'ADDED_REQUEST', 'RETAINED_512_REQUEST', 'REPLACED_AOSP_DEFAULT_228_WITH_512')
                   assert resource.get('normalization_reason') == 'AOSP_RAM_BASED_MINIMUM'
                   assert resource.get('unsupported_hw_heap_size_present') is False
                   assert b'vm.heapSize=512' in config_before and b'hw.heapSize=' not in config_before
@@ -973,8 +986,12 @@ jobs:
                   assert lock.get('pull_request') == 346 and lock.get('runner') == 'ubuntu-24.04'
                   guest_meminfo = archive.read('guest-proc-meminfo.txt').decode('utf-8', errors='replace')
                   guest_cpuinfo = archive.read('guest-proc-cpuinfo.txt').decode('utf-8', errors='replace')
+                  guest_swaps = archive.read('guest-proc-swaps.txt').decode('utf-8', errors='replace')
                   assert f"MemTotal: {resource.get('guest_mem_total_kb')} kB" in guest_meminfo
                   assert guest_cpuinfo.count('processor') == 4
+                  assert resource.get('guest_proc_swaps_status') in ('READABLE', 'UNAVAILABLE')
+                  if resource.get('guest_proc_swaps_status') == 'UNAVAILABLE':
+                      assert guest_swaps.startswith('UNAVAILABLE:'), 'missing explicit guest swap capture failure'
                   required_photo_dirs = ('photos/photo_identity/', 'photos/detector/', 'photos/classifier/',
                                          'photos/encoder/', 'photos/decoder/', 'photos/masks/',
                                          'photos/contours/', 'photos/fish_paths/')

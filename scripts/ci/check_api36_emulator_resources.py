@@ -178,11 +178,26 @@ def validate_resource_contract(report: dict[str, object], expected_source_sha: s
         errors.append(f"RESOURCE_REPORT_GUEST_RAM_OUT_OF_RANGE:{guest_mem_total}")
     if report.get("boot_completed") != "1":
         errors.append(f"RESOURCE_REPORT_GUEST_BOOT_NOT_COMPLETE:{report.get('boot_completed')}")
-    for key in ("config_sha256", "hardware_qemu_ini_sha256"):
+    for key in (
+        "config_sha256", "postlaunch_config_sha256", "generated_config_sha256",
+        "hardware_qemu_ini_sha256",
+    ):
         if not isinstance(report.get(key), str) or not re.fullmatch(r"[0-9a-f]{64}", report[key]):
             errors.append(f"RESOURCE_REPORT_HASH_MISSING_OR_INVALID:{key}")
     if report.get("effective_vm_heap_observed") is not True:
         errors.append("EFFECTIVE_VM_HEAP_NOT_OBSERVED")
+    if report.get("guest_proc_swaps_status") not in {"READABLE", "UNAVAILABLE"}:
+        errors.append("RESOURCE_REPORT_GUEST_SWAPS_STATUS_INVALID")
+    emulator_binary = report.get("emulator_binary")
+    if not isinstance(emulator_binary, str) or not emulator_binary or emulator_binary == "NOT_OBSERVED":
+        errors.append("RESOURCE_REPORT_EMULATOR_BINARY_NOT_OBSERVED")
+    if report.get("vm_heap_request_action") not in {
+        "ADDED_REQUEST", "RETAINED_512_REQUEST", "REPLACED_AOSP_DEFAULT_228_WITH_512",
+    }:
+        errors.append("RESOURCE_REPORT_VM_HEAP_REQUEST_ACTION_INVALID")
+    prior_value = report.get("vm_heap_request_prior_value")
+    if prior_value is not None and not isinstance(prior_value, str):
+        errors.append("RESOURCE_REPORT_VM_HEAP_REQUEST_PRIOR_VALUE_INVALID")
     return errors
 
 
@@ -233,6 +248,27 @@ def _write_text(path: Path, value: str) -> None:
     path.write_text(value.rstrip() + "\n", encoding="utf-8")
 
 
+def read_requested_avd_profile(snapshot_path: Path) -> tuple[dict[str, list[str]], str | None]:
+    """Read the immutable config captured before launch, never the live AVD file."""
+    if not snapshot_path.is_file():
+        return {}, None
+    text = snapshot_path.read_text(encoding="utf-8")
+    return parse_ini_text(text), _hash_file(snapshot_path)
+
+
+def capture_guest_swaps(serial: str) -> tuple[str, str, str | None]:
+    """Collect guest swap diagnostics without blocking the resource contract."""
+    try:
+        return "READABLE", adb(serial, "shell", "cat", "/proc/swaps"), None
+    except subprocess.CalledProcessError as error:
+        detail = (error.stderr or error.stdout or str(error)).strip()
+        return (
+            "UNAVAILABLE",
+            f"UNAVAILABLE: guest /proc/swaps could not be read\n{detail}",
+            detail[:500],
+        )
+
+
 def _collect() -> tuple[dict[str, object], list[str], list[str]]:
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
     source_sha = os.environ.get("SOURCE_SHA") or os.environ.get("GITHUB_SHA", "")
@@ -247,6 +283,7 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         "kvm_ready": False,
         "emulator_version": "NOT_OBSERVED",
         "emulator_build_id": "NOT_OBSERVED",
+        "emulator_binary": "NOT_OBSERVED",
         "api_level": None,
         "abi": None,
         "cpu_cores": None,
@@ -260,7 +297,13 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         "guest_dalvik_vm_heapsize": None,
         "guest_dalvik_vm_heapsize_mb": None,
         "config_sha256": None,
+        "postlaunch_config_sha256": None,
+        "generated_config_sha256": None,
+        "vm_heap_request_action": "NOT_OBSERVED",
+        "vm_heap_request_prior_value": None,
         "hardware_qemu_ini_sha256": None,
+        "guest_proc_swaps_status": "NOT_CAPTURED",
+        "guest_proc_swaps_error": None,
         "failures": [],
     }
     errors: list[str] = []
@@ -291,7 +334,12 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         if not hardware_path.is_file():
             errors.append("EFFECTIVE_HARDWARE_QEMU_INI_NOT_FOUND")
 
-        config_values = parse_ini_text(config_path.read_text(encoding="utf-8"))
+        # config.ini can be rewritten by the Emulator during startup (including
+        # vm.heapSize normalization). The immutable pre-launch snapshot is the
+        # source of truth for requested values; the live config is retained as
+        # separate post-launch evidence only.
+        before_path = EVIDENCE_DIR / "avd-config-before-launch.txt"
+        config_values, requested_config_sha256 = read_requested_avd_profile(before_path)
         effective_values = (
             parse_ini_text(hardware_path.read_text(encoding="utf-8"))
             if hardware_path.is_file() else None
@@ -299,9 +347,16 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         facts, layer_errors = evaluate_avd_layers(config_values, effective_values)
         report.update(facts)
         errors.extend(layer_errors)
-        report["config_sha256"] = _hash_file(config_path)
+        if requested_config_sha256 is not None:
+            report["config_sha256"] = requested_config_sha256
+        else:
+            errors.append("PRELAUNCH_CONFIG_SNAPSHOT_MISSING")
+        report["postlaunch_config_sha256"] = _hash_file(config_path)
         shutil_path = EVIDENCE_DIR / "avd-config-after-launch.ini"
         shutil_path.write_bytes(config_path.read_bytes())
+        generated_path = EVIDENCE_DIR / "avd-config-generated.txt"
+        if not generated_path.is_file():
+            errors.append("GENERATED_AVD_CONFIG_SNAPSHOT_MISSING")
         if hardware_path.is_file():
             report["hardware_qemu_ini_sha256"] = _hash_file(hardware_path)
             (EVIDENCE_DIR / "hardware-qemu-effective.ini").write_bytes(hardware_path.read_bytes())
@@ -313,16 +368,56 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
                 errors.append("PRELAUNCH_SOURCE_SHA_MISMATCH")
             if prelaunch.get("status") != "PRELAUNCH_CONFIG_PASS":
                 errors.append("PRELAUNCH_CONFIG_NOT_PASS")
+                if prelaunch.get("failure_reason"):
+                    errors.append(f"PRELAUNCH_FAILURE_REASON:{prelaunch['failure_reason']}")
             if prelaunch.get("config_sha256") != report["config_sha256"]:
                 errors.append("PRELAUNCH_CONFIG_SHA256_MISMATCH")
             report["emulator_version"] = prelaunch.get("emulator_version", "NOT_OBSERVED")
             report["emulator_build_id"] = str(prelaunch.get("emulator_build_id", "NOT_OBSERVED"))
+            report["emulator_binary"] = prelaunch.get("emulator_binary", "NOT_OBSERVED")
+            report["generated_config_sha256"] = prelaunch.get("generated_config_sha256")
+            report["vm_heap_request_action"] = prelaunch.get("vm_heap_request_action", "NOT_OBSERVED")
+            report["vm_heap_request_prior_value"] = prelaunch.get("vm_heap_request_prior_value")
         else:
             errors.append("PRELAUNCH_REPORT_MISSING")
-        if report["emulator_version"] != EXPECTED_EMULATOR_VERSION:
+        if report["emulator_version"] not in ("NOT_OBSERVED", EXPECTED_EMULATOR_VERSION):
             errors.append("EMULATOR_VERSION_MISMATCH")
-        if report["emulator_build_id"] != EXPECTED_EMULATOR_BUILD_ID:
+        if report["emulator_build_id"] not in ("NOT_OBSERVED", EXPECTED_EMULATOR_BUILD_ID):
             errors.append("EMULATOR_BUILD_ID_MISMATCH")
+        if report["emulator_version"] == "NOT_OBSERVED" and not any(
+            error.startswith("PRELAUNCH_FAILURE_REASON:") for error in errors
+        ):
+            errors.append("PRELAUNCH_EMULATOR_VERSION_NOT_OBSERVED")
+        if report["emulator_build_id"] == "NOT_OBSERVED" and not any(
+            error.startswith("PRELAUNCH_FAILURE_REASON:") for error in errors
+        ):
+            errors.append("PRELAUNCH_EMULATOR_BUILD_ID_NOT_OBSERVED")
+        if generated_path.is_file():
+            if _hash_file(generated_path) != report["generated_config_sha256"]:
+                errors.append("GENERATED_AVD_CONFIG_SHA256_MISMATCH")
+            generated_values = parse_ini_text(generated_path.read_text(encoding="utf-8"))
+            generated_heaps = generated_values.get("vm.heapSize", [])
+            if not generated_heaps:
+                expected_heap_action = "ADDED_REQUEST"
+                expected_previous_heap = None
+            elif len(generated_heaps) == 1:
+                previous_heap = parse_memory_mb(generated_heaps[0])
+                if previous_heap == 512:
+                    expected_heap_action = "RETAINED_512_REQUEST"
+                    expected_previous_heap = generated_heaps[0]
+                elif previous_heap == 228:
+                    expected_heap_action = "REPLACED_AOSP_DEFAULT_228_WITH_512"
+                    expected_previous_heap = generated_heaps[0]
+                else:
+                    expected_heap_action = "CONFLICTING_REQUEST"
+                    expected_previous_heap = generated_heaps[0]
+            else:
+                expected_heap_action = "CONFLICTING_REQUEST"
+                expected_previous_heap = ",".join(generated_heaps)
+            if report["vm_heap_request_action"] != expected_heap_action:
+                errors.append("GENERATED_AVD_VM_HEAP_ACTION_MISMATCH")
+            if report["vm_heap_request_prior_value"] != expected_previous_heap:
+                errors.append("GENERATED_AVD_VM_HEAP_PRIOR_VALUE_MISMATCH")
 
         kvm_path = EVIDENCE_DIR / "kvm-preflight.txt"
         kvm_text = kvm_path.read_text(encoding="utf-8") if kvm_path.is_file() else ""
@@ -344,7 +439,9 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         boot_completed = adb(serial, "shell", "getprop", "sys.boot_completed")
         cpuinfo = adb(serial, "shell", "cat", "/proc/cpuinfo")
         meminfo = adb(serial, "shell", "cat", "/proc/meminfo")
-        swaps = adb(serial, "shell", "cat", "/proc/swaps")
+        swaps_status, swaps, swaps_error = capture_guest_swaps(serial)
+        report["guest_proc_swaps_status"] = swaps_status
+        report["guest_proc_swaps_error"] = swaps_error
         dalvik_heap = adb(serial, "shell", "getprop", "dalvik.vm.heapsize")
         properties = adb(serial, "shell", "getprop", timeout=60)
         startup_log = adb(serial, "logcat", "-b", "all", "-d", "-v", "threadtime", timeout=60)
@@ -409,7 +506,9 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
             f"kvm_ready={str(kvm_ready).lower()}",
             f"emulator_version={report['emulator_version']} build_id={report['emulator_build_id']}",
             f"config.ini sha256={report['config_sha256']}",
+            f"post-launch config.ini sha256={report['postlaunch_config_sha256']}",
             f"hardware-qemu.ini sha256={report['hardware_qemu_ini_sha256']}",
+            f"guest /proc/swaps status={report['guest_proc_swaps_status']}",
             f"requested vm.heapSize={report['requested_vm_heap_mb']} effective vm.heapSize={report['effective_vm_heap_mb']}",
             f"requested RAM={report['requested_ram_mb']} effective RAM={report['effective_ram_mb']}",
             f"guest API={report['api_level']} ABI={report['abi']} CPU={cpu_count} MemTotal_kB={mem_total}",

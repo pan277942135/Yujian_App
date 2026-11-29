@@ -1,9 +1,15 @@
+from pathlib import Path
+import subprocess
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts.ci.check_api36_emulator_resources import (
+    capture_guest_swaps,
     evaluate_avd_layers,
     parse_mem_total_kb,
     parse_memory_mb,
+    read_requested_avd_profile,
 )
 
 
@@ -24,6 +30,35 @@ vm.heapSize=576M
 
 
 class Api36ResourceLayerValidationTest(unittest.TestCase):
+    def test_requested_profile_uses_prelaunch_snapshot_after_live_config_changes(self):
+        postlaunch = """hw.cpu.ncore=4
+hw.ramSize=4096M
+vm.heapSize=228
+hw.cpu.arch=x86_64
+image.sysdir.1=system-images/android-36/google_apis/x86_64/
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory) / "avd-config-before-launch.txt"
+            snapshot.write_text(
+                "hw.cpu.ncore=4\nhw.ramSize=4096M\nvm.heapSize=512\n"
+                "hw.cpu.arch=x86_64\nimage.sysdir.1=system-images/android-36/google_apis/x86_64/\n",
+                encoding="utf-8",
+            )
+            (Path(directory) / "avd-config-after-launch.ini").write_text(postlaunch, encoding="utf-8")
+            requested, digest = read_requested_avd_profile(snapshot)
+            facts, failures = evaluate_avd_layers(requested, EFFECTIVE_576)
+            self.assertEqual([], failures)
+            self.assertEqual(512, facts["requested_vm_heap_mb"])
+            self.assertEqual(64, len(digest or ""))
+
+    def test_unreadable_guest_swaps_are_recorded_without_failing_resource_collection(self):
+        error = subprocess.CalledProcessError(1, ["adb", "shell", "cat", "/proc/swaps"], stderr="Permission denied")
+        with patch("scripts.ci.check_api36_emulator_resources.adb", side_effect=error):
+            status, content, detail = capture_guest_swaps("emulator-5554")
+        self.assertEqual("UNAVAILABLE", status)
+        self.assertTrue(content.startswith("UNAVAILABLE:"))
+        self.assertEqual("Permission denied", detail)
+
     def test_requested_512_and_effective_aosp_normalized_576_pass(self):
         facts, failures = evaluate_avd_layers(CONFIG, EFFECTIVE_576)
         self.assertEqual([], failures)
