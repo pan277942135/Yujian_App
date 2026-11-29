@@ -3,28 +3,30 @@
   "base_branch": "main",
   "base_sha": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
   "blockers": [
-    "Run #46223420160 at exact source head 6ad443c8c5494ef72988a2ca961c406af76658a9 passed build, KVM, JVM tests, AndroidTest compilation, lint and Release Kotlin compilation, but failed API36 AVD prelaunch because the Pixel 2 profile contained duplicate identical hw.cpu.ncore values ['2','2']; business instrumentation did not start.",
-    "Source correction 3eca8c3d28bb0c95919b4c417e07c5c3a423176a is locally committed and validated; the Work State checkpoint, PR #346 fast-forward push and new exact-head hosted acceptance are pending."
+    "Hosted exact-head Build/API36 run has not started; push the implementation and required checkpoint, then verify the resulting run.",
+    "Local :app compile and APK build are blocked: no Android SDK is installed in this workspace; hosted CI is required.",
+    "No HUAWEI CMS-AL20 is connected; physical GPU pixel acceptance and five-round device evidence remain pending."
   ],
   "branch": "fix/26kf-path-boundary-and-fish-gate-v1",
-  "checkpoint_updated_at": "2026-11-29T04:07:32+00:00",
+  "checkpoint_updated_at": "2026-11-29T08:39:06Z",
   "control_plane_revision": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
   "current_work": {
-    "id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE",
-    "canonical_task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",
-    "requested_task_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE",
-    "requested_task_title": "API36 resource contract correction, hosted emulator acceptance, real multi-photo inference, Native Poison, Result 13.5 and exact-head APK delivery",
-    "phase": "P6",
-    "stage": "IDENTICAL_PIXEL_PROFILE_DUPLICATES_NORMALIZED_VALIDATED_PUSH_PENDING",
-    "exact_head": "3eca8c3d28bb0c95919b4c417e07c5c3a423176a",
-    "status": "BLOCKED",
-    "delivery_guard_status": "V3_4_DISTINCT_ROOT_AUTHORIZED_PREVIOUS_SYMPTOM_REMAINS_CLOSED_TO_RETRY",
-    "current_validated_tree_note": "Source 3eca8c3d28bb0c95919b4c417e07c5c3a423176a (parent 6ad443c8c5494ef72988a2ca961c406af76658a9) collapses only semantically identical AVD profile duplicates, records all prior values and normalization provenance, and rejects conflicting values. The resource verifier replays the same normalization against the captured raw generated config. 53 targeted Python tests pass; the fail-closed smoke-runner harness, syntax/YAML and diff checks pass. Hosted Run #46223420160 passed build and compile/test gates but failed before API36 instrumentation on identical duplicate hw.cpu.ncore=[2,2]. The next exact-head run is pending push.",
     "blockers": [
-      "Run #46223420160 at exact source head 6ad443c8c5494ef72988a2ca961c406af76658a9 passed build, KVM, JVM tests, AndroidTest compilation, lint and Release Kotlin compilation, but failed API36 AVD prelaunch because the Pixel 2 profile contained duplicate identical hw.cpu.ncore values ['2','2']; business instrumentation did not start.",
-      "Source correction 3eca8c3d28bb0c95919b4c417e07c5c3a423176a is locally committed and validated; the Work State checkpoint, PR #346 fast-forward push and new exact-head hosted acceptance are pending."
+      "Hosted exact-head Build/API36 run has not started; push the implementation and required checkpoint, then verify the resulting run.",
+      "Local :app compile and APK build are blocked: no Android SDK is installed in this workspace; hosted CI is required.",
+      "No HUAWEI CMS-AL20 is connected; physical GPU pixel acceptance and five-round device evidence remain pending."
     ],
-    "next_action": "Commit the Work State checkpoint with [recognition-result-api36-smoke], fast-forward push source plus checkpoint to the existing PR #346 branch, and inspect the new exact-head Build/API36 run."
+    "canonical_task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",
+    "current_validated_tree_note": "Implementation commit 3616382fe718360a794fcfdd668259c983116fa9 fixes the premature PROCESSING_GEOMETRY ARM and aligns PHOTO_STABLE/ORB_WAKE authorization with real Gate receipts. Local validation: recognition-runtime JVM 101/101 PASS (G01-G26); API36 Python suites 99/99 PASS; fail-closed shell harness PASS. Local :app compilation and API36 runtime are BLOCKED because this workspace has no Android SDK/ADB/Emulator/KVM. Hosted exact-head API36 and physical HUAWEI/GPU five-cycle evidence remain NOT_RUN.",
+    "delivery_guard_status": "PHOTO_FIRST_FRAME_GATE_ORDER_FIX_HAS_LOCAL_TARGETED_TEST_EVIDENCE; API36 VERSION-PROBE FAILURE DIAGNOSTICS FIXED LOCALLY; REAL API36/PHYSICAL DEVICE ACCEPTANCE PENDING",
+    "exact_head": "3616382fe718360a794fcfdd668259c983116fa9",
+    "id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2",
+    "next_action": "Commit the branch-local state/evidence checkpoint, push the existing PR branch by ordinary fast-forward, then inspect exact-head API36 build, resource gate, instrumentation, APK and evidence artifacts.",
+    "phase": "P6",
+    "requested_task_id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2",
+    "requested_task_title": "PHOTO_FIRST_FRAME Gate order, PROCESSING_GEOMETRY/ORB_ANCHOR closure, AUTO reveal and exact-head API36 acceptance",
+    "stage": "PHOTO_GATE_FIX_COMMITTED_LOCAL_TESTS_PASS_HOSTED_EXACT_HEAD_PENDING",
+    "status": "VALIDATING"
   },
   "dependencies": [
     "P5-02"
@@ -113,6 +115,68 @@
       "source_sha": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5",
       "status": "COMPLETED_FAILURE",
       "workflow_duration": "20m 5s"
+    },
+    "api36_hosted_run_4257": {
+      "annotation": "REQUESTED_VM_HEAP_MISMATCH:228:expected=512;PRELAUNCH_CONFIG_NOT_PASS;PRELAUNCH_CONFIG_SHA256_MISMATCH;EMULATOR_VERSION_MISMATCH;EMULATOR_BUILD_ID_MISMATCH; adb cat /proc/swaps returned non-zero",
+      "api36_resource_gate": "FAIL",
+      "build": "PASS",
+      "business_instrumentation": "NOT_STARTED; resource contract failed before acceptance",
+      "classification": "PRIOR_HEAD_RESOURCE_GATE_FAILURE; business instrumentation not started; not a current-source result",
+      "diagnosis": "Run #4257 at exact workflow HEAD 09b2416080131c0c51c29d99aa4dd2708c578591: Build PASS; API36 resource gate failed before business instrumentation. Annotation: REQUESTED_VM_HEAP_MISMATCH:228:expected=512;PRELAUNCH_CONFIG_NOT_PASS;PRELAUNCH_CONFIG_SHA256_MISMATCH;EMULATOR_VERSION_MISMATCH;EMULATOR_BUILD_ID_MISMATCH; adb shell cat /proc/swaps returned non-zero. Evidence artifact 15293141233 is listed as 382 MB, outer SHA256 8f1a489d75cd1c76bc4a532b2ae05cb41094b09d542ed56687f9ae17748b6064; contents were not readable here.",
+      "evidence_artifact": {
+        "artifact_id": "15293141233",
+        "contents_readable_in_workspace": false,
+        "name": "YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE-09b2416080131c0c51c29d99aa4dd2708c578591",
+        "outer_sha256": "8f1a489d75cd1c76bc4a532b2ae05cb41094b09d542ed56687f9ae17748b6064",
+        "size": "382 MB"
+      },
+      "kvm_preflight": "PASS",
+      "run_id": "46216918859",
+      "run_number": 4257,
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46216918859",
+      "workflow_head": "09b2416080131c0c51c29d99aa4dd2708c578591"
+    },
+    "api36_hosted_run_46220905852": {
+      "annotation": "PRELAUNCH_CONFIG_hw.cpu.ncore_NOT_UNIQUE; PRELAUNCH_CONFIG_hw.ramSize_NOT_UNIQUE; PRELAUNCH_CONFIG_vm.heapSize_NOT_UNIQUE; PRELAUNCH_CONFIG_hw.cpu.arch_NOT_UNIQUE; PRELAUNCH_CONFIG_image.sysdir.1_NOT_UNIQUE; PRELAUNCH_CONFIG_SNAPSHOT_MISSING; PRELAUNCH_CONFIG_NOT_PASS; PRELAUNCH_FAILURE_REASON:AvdPreparationError: duplicate config hw.cpu.ncore: ['2', '4'].",
+      "api36_resource_gate": "FAIL_AT_AVD_PRELAUNCH",
+      "build": "PASS",
+      "business_instrumentation": "NOT_STARTED",
+      "classification": "API36_AVD_PRELAUNCH_CONFIG_FAILURE; no resource or business-runtime PASS",
+      "evidence_artifact": {
+        "artifact_id": "15294164242",
+        "contents_readable_in_workspace": false,
+        "name": "YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE-c790877b037419fc1d0aeb95e8c046da7fdf91bc",
+        "outer_sha256": "a57a9fa7039b4545adf267e29baaca38afc5d7e19f064fb71f92041131c44cee",
+        "size": "383 MB"
+      },
+      "kvm_preflight": "PASS",
+      "root_cause": "The android-emulator-runner v2 `cores: 4` input appends hw.cpu.ncore=4 to a profile that already contains hw.cpu.ncore=2. The preparation hook fails closed before it can create the immutable normalized prelaunch snapshot. The subsequent uniqueness errors are consequences of that missing snapshot, not separate observed duplicate-value evidence for every listed key.",
+      "run_id": "46220905852",
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46220905852",
+      "workflow_head": "c790877b037419fc1d0aeb95e8c046da7fdf91bc"
+    },
+    "api36_hosted_run_46223420160": {
+      "all_module_jvm_tests": "PASS",
+      "android_test_compile": "PASS",
+      "annotation": "PRELAUNCH_FAILURE_REASON: AvdPreparationError: duplicate config hw.cpu.ncore: ['2', '2'].",
+      "api36_resource_gate": "FAIL_AT_AVD_PRELAUNCH",
+      "build": "PASS",
+      "business_instrumentation": "NOT_STARTED",
+      "classification": "API36_AVD_PRELAUNCH_CONFIG_FAILURE; instrumentation and production runtime NOT_RUN",
+      "evidence_artifact": {
+        "artifact_id": "15294894385",
+        "contents_readable_in_workspace": false,
+        "name": "YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE-6ad443c8c5494ef72988a2ca961c406af76658a9",
+        "outer_sha256": "039acc49aa4b28c9bd161ebdd689c7fddd88fbad585e930cea64e3ae06028088",
+        "size": "383 MB"
+      },
+      "kvm_preflight": "PASS",
+      "lint": "PASS",
+      "release_kotlin_compile": "PASS",
+      "root_cause": "The Pixel 2 AVD profile itself emitted two identical hw.cpu.ncore=2 entries. The prior correction had removed action-appended overrides; this run exposed the profile-local duplicate. No API36 business instrumentation ran.",
+      "run_id": "46223420160",
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46223420160",
+      "workflow_head": "6ad443c8c5494ef72988a2ca961c406af76658a9"
     },
     "api36_local_capability": "No local /dev/kvm, adb, or emulator. No TCG attempt.",
     "api36_memory_controls": "Run 45106300573 passed the hosted x64 KVM preflight and >=5 GiB host MemAvailable gate; standalone prelaunch AVD config step reported and asserted hw.ramSize=4096M and hw.heapSize=512M. Runtime artifact 14788427080 SHA256 f0aaa9891a87ffda19f52146be08a389a48acc62090c2eddf867c4e3f4e93099 is uploaded but its contents cannot be read here. Therefore actual emulator boot, in-guest meminfo, PSS/RSS/Swap, SlimSAM Encoder/Decoder timing, GC/Native Heap, LMK events and leak diagnosis are NOT_CONFIRMED for this run.",
@@ -495,18 +559,18 @@
     "kf_matrix": "scripts/android_runtime/tests/test_26kf_runtime_trace_matrix_v2.py: 4/4 PASS; RecognitionVisualStateControllerTest.autoCheckpointStageWaitsForItsPixelCopyBeforeAdvancing passed in the module suite.",
     "kvm_preflight_artifact": "Run 45106300573 artifact 14787935229 SHA256 b72e62d7006e3f8073442a7d1ac3675ba0ba1f7cd238a7ceb079148f76e7bc78.",
     "latest_api36_run": {
-      "run_id": "46223420160",
-      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46223420160",
-      "source_sha": "6ad443c8c5494ef72988a2ca961c406af76658a9",
+      "API36_PRELAUNCH_PASS": false,
       "BUILD_PASS": true,
       "KVM_READY": true,
-      "API36_PRELAUNCH_PASS": false,
-      "instrumentation_started": false,
       "classification": "API36_AVD_PRELAUNCH_CONFIG_FAILURE; instrumentation and production runtime NOT_RUN",
       "failure_reason": "PRELAUNCH_FAILURE_REASON: AvdPreparationError: duplicate config hw.cpu.ncore: ['2', '2'].",
+      "instrumentation_started": false,
+      "run_id": "46223420160",
       "runtime_evidence_artifact_id": "15294894385",
+      "runtime_evidence_limitation": "Artifact metadata and outer SHA were visible; contents were not readable in this workspace.",
       "runtime_evidence_sha256": "039acc49aa4b28c9bd161ebdd689c7fddd88fbad585e930cea64e3ae06028088",
-      "runtime_evidence_limitation": "Artifact metadata and outer SHA were visible; contents were not readable in this workspace."
+      "source_sha": "6ad443c8c5494ef72988a2ca961c406af76658a9",
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46223420160"
     },
     "lint": {
       "evidence": "/tmp/yujian-build-diagnostics/cafc289c-lintDebug-postfix.log",
@@ -524,6 +588,45 @@
     "packaged_apk_verification": "PENDING final merged exact-HEAD APK.",
     "performance_after": "NOT_RUN; no same-device post-fix run exists. Do not claim device performance improvement.",
     "performance_baseline": "Historical Huawei log interval: 12,557 ms from first SlimSAM PROCESSING to READY; internal encoder/decoder timing, memory and GC were not recorded in that archive.",
+    "photo_first_frame_gate_v2": {
+      "api36_python_tests": {
+        "result": "PASS",
+        "suites": {
+          "evidence_package": 3,
+          "instrumentation_case": 32,
+          "prepare": 18,
+          "resource_checker": 13,
+          "resource_verifier": 8,
+          "slimsam_evidence": 10,
+          "smoke_validation": 15
+        },
+        "tests": 99
+      },
+      "baseline_pr_head": "075e4c35f8a50d4bcbfb5d66cec90879ff7093a0",
+      "branch": "fix/26kf-path-boundary-and-fish-gate-v1",
+      "hosted_api36": "NOT_RUN_PENDING_PUSH",
+      "implementation_source_sha": "3616382fe718360a794fcfdd668259c983116fa9",
+      "local_android_compile": "BLOCKED_NO_ANDROID_SDK",
+      "local_runtime_tests": {
+        "execution": "--rerun-tasks",
+        "new_gate_order_cases": "G01-G26",
+        "result": "PASS",
+        "tests": 101
+      },
+      "physical_huawei_gpu": "NOT_RUN_DEVICE_NOT_CONNECTED",
+      "remaining_unknown": "The real hosted Emulator -version exit 127 cause is not confirmed until a new exact-head API36 runner records both probe environments.",
+      "smoke_runner_harness": {
+        "AUTO_SMOKE_PASS": false,
+        "classification": "SYNTHETIC_FAIL_CLOSED_HARNESS_ONLY",
+        "result": "PASS"
+      },
+      "verified_root_causes": [
+        "PROCESSING_GEOMETRY could be armed from onProcessingPhotoSnapshot before the real PHOTO_FIRST_FRAME receipt was accepted, allowing a permanently blocked child Gate.",
+        "PHOTO_STABLE and ORB_WAKE had inconsistent Controller-local and App Gate requirements.",
+        "ORB_ANCHOR readiness could be set before its real Gate receipt was accepted.",
+        "emulator -version check=True discarded stdout/stderr and the failure report discarded already-collected AVD evidence."
+      ]
+    },
     "post_merge_release_compile": {
       "log": "/tmp/yujian-build-diagnostics/postmerge-full.log",
       "result": "PASS",
@@ -579,6 +682,37 @@
       "total": 593
     },
     "previous_admission_attempt": "CONTROL_PLANE_ADMISSION=PASS on the final marked state-only checkpoint for source commit 0ad7dbb5379504a3e6b3908e66fc5b74a76bdf20; structural_errors=0; one unchanged historical OPEN_GAP is non-blocking; no Registry or validator edits.",
+    "previous_latest_api36_run_before_46223420160": {
+      "AUTO_SMOKE_PASS": false,
+      "BUILD_PASS": true,
+      "DEVICE_QA_PENDING": true,
+      "EMULATOR_BOOT_PASS": "NOT_CONFIRMED",
+      "KVM_READY": true,
+      "api36_emulator_boot": "NOT_CONFIRMED",
+      "apk_pair_artifact": "YuJian-runtime-apks-6ad3eb6264abdb29f43924210422765ce7a7803a-MODEL_CROP_M1_v0.2",
+      "apk_pair_artifact_id": "14789643852",
+      "apk_pair_artifact_sha256": "75e38e628acd3ddced2f2ee04828d44bd0429541b2ad4a8268a8982789cccf70",
+      "avd_prelaunch_memory_config": {
+        "hw.heapSize": "512M",
+        "hw.ramSize": "4096M",
+        "step_result": "success"
+      },
+      "build_result": "success",
+      "classification": "SUMMARY_FINALIZATION_FAILURE_UNCLASSIFIED",
+      "code_source_sha": "a9f597a4f3b5f2911e8962d2b138ace503fdbe4b",
+      "exact_head_apk_pair_verified": true,
+      "failure_reason": "The finalizer and Enforce steps failed; the runtime artifact is inaccessible, so the instrumentation result and runtime classification cannot be independently confirmed.",
+      "host_memory_preflight": "PASS; minimum 5 GiB MemAvailable gate satisfied; raw host report artifact inaccessible",
+      "instrumentation_started": "NOT_CONFIRMED",
+      "kvm_preflight": "KVM_READY",
+      "run_id": "45110217717",
+      "runtime_evidence_artifact": "YuJian-recognition-result-api36-6ad3eb6264abdb29f43924210422765ce7a7803a",
+      "runtime_evidence_artifact_id": "14790495872",
+      "runtime_evidence_limitation": "Artifact uploaded (8.58 MB); contents/raw logs unavailable in this environment. Do not infer API36 boot, Instrumentation completion, resource exhaustion, business failure or AUTO pass.",
+      "runtime_evidence_sha256": "2729c61d007bff9e659d7725e54f126df60cfc6935a8069e406ab44ab4d5febf",
+      "smoke_runner_outcome": "success_step_outcome; job failed in summary finalization and exact-head enforcement",
+      "source_sha": "6ad3eb6264abdb29f43924210422765ce7a7803a"
+    },
     "previous_task_spec": "/workspace/attachments/c9f1a71a-fd89-4cba-b20d-5eb1ac9c338d/已粘贴的文本.txt",
     "previous_v5_status": "Preserved from existing state and build log: prior V5/API36 failures and historical test/APK evidence remain scoped to their recorded source SHAs; no current-source PASS is inferred.",
     "real_device_evidence": "YuJian_Recognition_Evidence_eac685c91965.zip SHA256 f90816d652ef6f6907ce753e5fd4a72d7f2459619bb7735548abe8ccbb045275; 302e51a0725b602704363f264b1c70dc.mp4 SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392. Both are Huawei CMS-AL20/API36 historical pre-fix evidence, not current-run proof.",
@@ -621,6 +755,10 @@
     "runtime_capability": "Local host has no /dev/kvm, adb, or emulator; API36 AUTO requires the existing hosted x64 workflow.",
     "runtime_evidence_scope": "Exact code source 6102640437041159abc519b00249b7aedff0bb03 KVM/build/AVD prelaunch gates passed, but production smoke returned exit 1 and enforcement failed. Raw runtime evidence artifact is uploaded, SHA recorded, and available on Run 45172732325 for authenticated inspection; this session cannot read the archive.",
     "source_lock": "Local product commit 5b1f28c2 based on 316de1b; fetched existing PR branch and refs/pull/346/head both at 57ccf1b30dfad4ec4fe049dd972a60f5cbfc64c5 before merge; main at 03db3692669847084d7e48fc3128f85cbf832af9. No force push, new PR, merge-to-Main, or Draft mutation.",
+    "state_update": {
+      "last_updated_at": "2026-11-29T04:07:32+00:00",
+      "note": "Source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 removes the Emulator Runner cores/ram-size config-appending inputs while retaining the emulator runtime flags -cores 4 and -memory 4096. The prelaunch normalizer now writes frozen CPU=4, RAM=4096M and heap=512 into one unique config entry, records each profile value/action, preserves the raw generated config, and verifies the normalization transcript and exact hashes end-to-end. 52 targeted resource/AVD/verifier/evidence tests passed; the fail-closed smoke runner harness exited 0; Python/shell syntax, workflow YAML and diff checks passed. Exact-head hosted run for this fix is pending push."
+    },
     "task_scope_blocker": "Prior V1 intake lacked the numeric Gate table; V2 user supplied it, and it matches the frozen formal Policy. This blocker is resolved.",
     "task_spec": "/workspace/attachments/b839fe2f-e829-4a32-b8db-11ab2146b68a/已粘贴的文本.txt",
     "tflite_hard_termination": "HARD_NATIVE_TERMINATION_NOT_VERIFIED: synchronous TFLite 2.16.1 Interpreter.run cannot be reliably interrupted with the available API; old Attempt receipts are rejected, concurrent Interpreter runs are prevented, and native resources are quarantined until the call actually returns.",
@@ -628,148 +766,51 @@
     "user_supplied_failure_facts": "Task prose is not device evidence; inspect the ZIP records directly before promoting any fact",
     "v23_build_limits": "Current-source Gradle/JVM, AndroidTest compilation, Release Kotlin, lint, APK, API36 runtime, and hosted CI remain pending. This environment cannot resolve the Gradle wrapper distribution host services.gradle.org and has no Android SDK/KVM/adb/emulator. Historical 604/604 and 574/574 are not current-source claims.",
     "v23_deterministic_tests": "31/31 delivery Guard tests PASS; classifier FlatBuffer gate PASS; 20/20 API36 instrumentation parser and finalizer tests PASS; fake runner harness confirms Test A -> force-stop -> Test B order and keeps AUTO_SMOKE_PASS=false when simulated Test B crashes; workflow YAML, Bash syntax, and diff checks PASS. Fake runner results are control-flow-only, not device evidence.",
-    "video_attachment": "302e51a0725b602704363f264b1c70dc.mp4 is available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392; source evidence is historical/pre-fix.",
-    "visual_status": "Reference inventory/tokens/mapping/ROIs and diagnostic-only comparisons for six historical captures are recorded under artifacts/26kf_visual_reference_v1. Current source visual acceptance NOT_RUN.",
-    "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence.",
-    "v34_source_lock": {
-      "source_sha": "bac96a42af8e12ddd30948ebc25f9807d46c2ec7",
-      "source_parent_sha": "c790877b037419fc1d0aeb95e8c046da7fdf91bc",
-      "remote_pr_head_before_push": "c790877b037419fc1d0aeb95e8c046da7fdf91bc",
-      "main_sha": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
-      "pr346": "DRAFT_OPEN_UNMERGED; public metadata and refs last verified at prior remote head c790877b037419fc1d0aeb95e8c046da7fdf91bc.",
-      "branch": "fix/26kf-path-boundary-and-fish-gate-v1",
-      "local_original_worktree": "/workspace/Yujian_App_PR346; preserved and untouched",
-      "isolated_worktree": "/tmp/Yujian_App_PR346_V34",
-      "push_status": "PENDING_STATE_CHECKPOINT"
+    "v34_duplicate_avd_config_fix": {
+      "fix": "Source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 removes the Emulator Runner cores/ram-size config-appending inputs while retaining the emulator runtime flags -cores 4 and -memory 4096. The prelaunch normalizer now writes frozen CPU=4, RAM=4096M and heap=512 into one unique config entry, records each profile value/action, preserves the raw generated config, and verifies the normalization transcript and exact hashes end-to-end.",
+      "hosted_validation": "PENDING exact-head push and API36 run.",
+      "root_cause": "Run #46220905852 on exact head c790877b037419fc1d0aeb95e8c046da7fdf91bc failed before business instrumentation. The reactivecircus/android-emulator-runner@v2 `cores: 4` input appended hw.cpu.ncore=4 after the Pixel 2 profile's hw.cpu.ncore=2, causing AvdPreparationError: duplicate config hw.cpu.ncore: ['2','4']; the prelaunch snapshot was therefore not produced.",
+      "source_commit": "bac96a42af8e12ddd30948ebc25f9807d46c2ec7",
+      "targeted_validation": "52 unit tests PASS; fail-closed smoke runner harness PASS (exit 0); Python and shell syntax, workflow YAML, git diff checks PASS."
     },
     "v34_local_targeted_checks": {
-      "source_sha": "bac96a42af8e12ddd30948ebc25f9807d46c2ec7",
-      "resource_avd_verifier_tests": "PASS (52 targeted tests across preparation, resource checker, resource verifier, smoke acceptance and evidence packaging)",
-      "smoke_runner_harness": "PASS (exit 0; fail-closed control scenarios exercised)",
-      "python_syntax": "PASS",
-      "workflow_yaml": "PASS",
-      "git_diff_check": "PASS",
-      "hosted_android_build": "NOT_RUN_FOR_THIS_SOURCE_SHA",
       "api36_business_runtime": "NOT_RUN_FOR_THIS_SOURCE_SHA",
       "classification": "LOCAL_DUPLICATE_CONFIG_FIX_VALIDATED_HOSTED_ACCEPTANCE_PENDING",
-      "shell_syntax": "PASS"
-    },
-    "api36_hosted_run_4257": {
-      "run_id": "46216918859",
-      "run_number": 4257,
-      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46216918859",
-      "workflow_head": "09b2416080131c0c51c29d99aa4dd2708c578591",
-      "build": "PASS",
-      "kvm_preflight": "PASS",
-      "api36_resource_gate": "FAIL",
-      "business_instrumentation": "NOT_STARTED; resource contract failed before acceptance",
-      "annotation": "REQUESTED_VM_HEAP_MISMATCH:228:expected=512;PRELAUNCH_CONFIG_NOT_PASS;PRELAUNCH_CONFIG_SHA256_MISMATCH;EMULATOR_VERSION_MISMATCH;EMULATOR_BUILD_ID_MISMATCH; adb cat /proc/swaps returned non-zero",
-      "evidence_artifact": {
-        "artifact_id": "15293141233",
-        "name": "YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE-09b2416080131c0c51c29d99aa4dd2708c578591",
-        "size": "382 MB",
-        "outer_sha256": "8f1a489d75cd1c76bc4a532b2ae05cb41094b09d542ed56687f9ae17748b6064",
-        "contents_readable_in_workspace": false
-      },
-      "classification": "PRIOR_HEAD_RESOURCE_GATE_FAILURE; business instrumentation not started; not a current-source result",
-      "diagnosis": "Run #4257 at exact workflow HEAD 09b2416080131c0c51c29d99aa4dd2708c578591: Build PASS; API36 resource gate failed before business instrumentation. Annotation: REQUESTED_VM_HEAP_MISMATCH:228:expected=512;PRELAUNCH_CONFIG_NOT_PASS;PRELAUNCH_CONFIG_SHA256_MISMATCH;EMULATOR_VERSION_MISMATCH;EMULATOR_BUILD_ID_MISMATCH; adb shell cat /proc/swaps returned non-zero. Evidence artifact 15293141233 is listed as 382 MB, outer SHA256 8f1a489d75cd1c76bc4a532b2ae05cb41094b09d542ed56687f9ae17748b6064; contents were not readable here."
+      "git_diff_check": "PASS",
+      "hosted_android_build": "NOT_RUN_FOR_THIS_SOURCE_SHA",
+      "python_syntax": "PASS",
+      "resource_avd_verifier_tests": "PASS (52 targeted tests across preparation, resource checker, resource verifier, smoke acceptance and evidence packaging)",
+      "shell_syntax": "PASS",
+      "smoke_runner_harness": "PASS (exit 0; fail-closed control scenarios exercised)",
+      "source_sha": "bac96a42af8e12ddd30948ebc25f9807d46c2ec7",
+      "workflow_yaml": "PASS"
     },
     "v34_resource_gate_failure_fix": {
-      "source_commit": "f1870889293e07546a2e2c223232d3b7367f3ac7",
+      "fix": "Separate generated, pre-launch, post-launch and hardware-qemu evidence/hashes; probe the launched binary; record default-heap normalization; capture guest swaps as READABLE or UNAVAILABLE.",
+      "hosted_validation": "Run #46220905852 reached API36 but failed the prelaunch gate on duplicate hw.cpu.ncore entries; source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 removes runner config appends and records profile normalization. New exact-head hosted validation pending.",
       "root_causes": [
         "Requested vm.heapSize was read from the post-launch config.ini, which AOSP can rewrite; requested and effective profiles were conflated.",
         "Version probe selected ANDROID_SDK_ROOT before ANDROID_HOME even though Emulator Runner launches ANDROID_HOME/emulator/emulator.",
         "Fresh AVD config may contain the observed 228 MiB default; only this value is rewritten to requested 512 MiB and its before/after provenance is retained.",
         "Guest /proc/swaps may be unreadable; the prior unconditional adb command aborted resource collection."
       ],
-      "fix": "Separate generated, pre-launch, post-launch and hardware-qemu evidence/hashes; probe the launched binary; record default-heap normalization; capture guest swaps as READABLE or UNAVAILABLE.",
-      "targeted_validation": "49 Python tests and fail-closed smoke runner harness PASS",
-      "hosted_validation": "Run #46220905852 reached API36 but failed the prelaunch gate on duplicate hw.cpu.ncore entries; source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 removes runner config appends and records profile normalization. New exact-head hosted validation pending."
+      "source_commit": "f1870889293e07546a2e2c223232d3b7367f3ac7",
+      "targeted_validation": "49 Python tests and fail-closed smoke runner harness PASS"
     },
-    "api36_hosted_run_46220905852": {
-      "run_id": "46220905852",
-      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46220905852",
-      "workflow_head": "c790877b037419fc1d0aeb95e8c046da7fdf91bc",
-      "build": "PASS",
-      "kvm_preflight": "PASS",
-      "api36_resource_gate": "FAIL_AT_AVD_PRELAUNCH",
-      "business_instrumentation": "NOT_STARTED",
-      "annotation": "PRELAUNCH_CONFIG_hw.cpu.ncore_NOT_UNIQUE; PRELAUNCH_CONFIG_hw.ramSize_NOT_UNIQUE; PRELAUNCH_CONFIG_vm.heapSize_NOT_UNIQUE; PRELAUNCH_CONFIG_hw.cpu.arch_NOT_UNIQUE; PRELAUNCH_CONFIG_image.sysdir.1_NOT_UNIQUE; PRELAUNCH_CONFIG_SNAPSHOT_MISSING; PRELAUNCH_CONFIG_NOT_PASS; PRELAUNCH_FAILURE_REASON:AvdPreparationError: duplicate config hw.cpu.ncore: ['2', '4'].",
-      "evidence_artifact": {
-        "artifact_id": "15294164242",
-        "name": "YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE-c790877b037419fc1d0aeb95e8c046da7fdf91bc",
-        "size": "383 MB",
-        "outer_sha256": "a57a9fa7039b4545adf267e29baaca38afc5d7e19f064fb71f92041131c44cee",
-        "contents_readable_in_workspace": false
-      },
-      "classification": "API36_AVD_PRELAUNCH_CONFIG_FAILURE; no resource or business-runtime PASS",
-      "root_cause": "The android-emulator-runner v2 `cores: 4` input appends hw.cpu.ncore=4 to a profile that already contains hw.cpu.ncore=2. The preparation hook fails closed before it can create the immutable normalized prelaunch snapshot. The subsequent uniqueness errors are consequences of that missing snapshot, not separate observed duplicate-value evidence for every listed key."
+    "v34_source_lock": {
+      "branch": "fix/26kf-path-boundary-and-fish-gate-v1",
+      "isolated_worktree": "/tmp/Yujian_App_PR346_V34",
+      "local_original_worktree": "/workspace/Yujian_App_PR346; preserved and untouched",
+      "main_sha": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
+      "pr346": "DRAFT_OPEN_UNMERGED; public metadata and refs last verified at prior remote head c790877b037419fc1d0aeb95e8c046da7fdf91bc.",
+      "push_status": "PENDING_STATE_CHECKPOINT",
+      "remote_pr_head_before_push": "c790877b037419fc1d0aeb95e8c046da7fdf91bc",
+      "source_parent_sha": "c790877b037419fc1d0aeb95e8c046da7fdf91bc",
+      "source_sha": "bac96a42af8e12ddd30948ebc25f9807d46c2ec7"
     },
-    "v34_duplicate_avd_config_fix": {
-      "source_commit": "bac96a42af8e12ddd30948ebc25f9807d46c2ec7",
-      "root_cause": "Run #46220905852 on exact head c790877b037419fc1d0aeb95e8c046da7fdf91bc failed before business instrumentation. The reactivecircus/android-emulator-runner@v2 `cores: 4` input appended hw.cpu.ncore=4 after the Pixel 2 profile's hw.cpu.ncore=2, causing AvdPreparationError: duplicate config hw.cpu.ncore: ['2','4']; the prelaunch snapshot was therefore not produced.",
-      "fix": "Source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 removes the Emulator Runner cores/ram-size config-appending inputs while retaining the emulator runtime flags -cores 4 and -memory 4096. The prelaunch normalizer now writes frozen CPU=4, RAM=4096M and heap=512 into one unique config entry, records each profile value/action, preserves the raw generated config, and verifies the normalization transcript and exact hashes end-to-end.",
-      "targeted_validation": "52 unit tests PASS; fail-closed smoke runner harness PASS (exit 0); Python and shell syntax, workflow YAML, git diff checks PASS.",
-      "hosted_validation": "PENDING exact-head push and API36 run."
-    },
-    "state_update": {
-      "last_updated_at": "2026-11-29T04:07:32+00:00",
-      "note": "Source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 removes the Emulator Runner cores/ram-size config-appending inputs while retaining the emulator runtime flags -cores 4 and -memory 4096. The prelaunch normalizer now writes frozen CPU=4, RAM=4096M and heap=512 into one unique config entry, records each profile value/action, preserves the raw generated config, and verifies the normalization transcript and exact hashes end-to-end. 52 targeted resource/AVD/verifier/evidence tests passed; the fail-closed smoke runner harness exited 0; Python/shell syntax, workflow YAML and diff checks passed. Exact-head hosted run for this fix is pending push."
-    },
-    "api36_hosted_run_46223420160": {
-      "run_id": "46223420160",
-      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46223420160",
-      "workflow_head": "6ad443c8c5494ef72988a2ca961c406af76658a9",
-      "build": "PASS",
-      "kvm_preflight": "PASS",
-      "all_module_jvm_tests": "PASS",
-      "android_test_compile": "PASS",
-      "lint": "PASS",
-      "release_kotlin_compile": "PASS",
-      "api36_resource_gate": "FAIL_AT_AVD_PRELAUNCH",
-      "business_instrumentation": "NOT_STARTED",
-      "annotation": "PRELAUNCH_FAILURE_REASON: AvdPreparationError: duplicate config hw.cpu.ncore: ['2', '2'].",
-      "root_cause": "The Pixel 2 AVD profile itself emitted two identical hw.cpu.ncore=2 entries. The prior correction had removed action-appended overrides; this run exposed the profile-local duplicate. No API36 business instrumentation ran.",
-      "evidence_artifact": {
-        "artifact_id": "15294894385",
-        "name": "YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE-6ad443c8c5494ef72988a2ca961c406af76658a9",
-        "size": "383 MB",
-        "outer_sha256": "039acc49aa4b28c9bd161ebdd689c7fddd88fbad585e930cea64e3ae06028088",
-        "contents_readable_in_workspace": false
-      },
-      "classification": "API36_AVD_PRELAUNCH_CONFIG_FAILURE; instrumentation and production runtime NOT_RUN"
-    },
-    "previous_latest_api36_run_before_46223420160": {
-      "AUTO_SMOKE_PASS": false,
-      "BUILD_PASS": true,
-      "DEVICE_QA_PENDING": true,
-      "EMULATOR_BOOT_PASS": "NOT_CONFIRMED",
-      "KVM_READY": true,
-      "api36_emulator_boot": "NOT_CONFIRMED",
-      "apk_pair_artifact": "YuJian-runtime-apks-6ad3eb6264abdb29f43924210422765ce7a7803a-MODEL_CROP_M1_v0.2",
-      "apk_pair_artifact_id": "14789643852",
-      "apk_pair_artifact_sha256": "75e38e628acd3ddced2f2ee04828d44bd0429541b2ad4a8268a8982789cccf70",
-      "avd_prelaunch_memory_config": {
-        "hw.heapSize": "512M",
-        "hw.ramSize": "4096M",
-        "step_result": "success"
-      },
-      "build_result": "success",
-      "classification": "SUMMARY_FINALIZATION_FAILURE_UNCLASSIFIED",
-      "code_source_sha": "a9f597a4f3b5f2911e8962d2b138ace503fdbe4b",
-      "exact_head_apk_pair_verified": true,
-      "failure_reason": "The finalizer and Enforce steps failed; the runtime artifact is inaccessible, so the instrumentation result and runtime classification cannot be independently confirmed.",
-      "host_memory_preflight": "PASS; minimum 5 GiB MemAvailable gate satisfied; raw host report artifact inaccessible",
-      "instrumentation_started": "NOT_CONFIRMED",
-      "kvm_preflight": "KVM_READY",
-      "run_id": "45110217717",
-      "runtime_evidence_artifact": "YuJian-recognition-result-api36-6ad3eb6264abdb29f43924210422765ce7a7803a",
-      "runtime_evidence_artifact_id": "14790495872",
-      "runtime_evidence_limitation": "Artifact uploaded (8.58 MB); contents/raw logs unavailable in this environment. Do not infer API36 boot, Instrumentation completion, resource exhaustion, business failure or AUTO pass.",
-      "runtime_evidence_sha256": "2729c61d007bff9e659d7725e54f126df60cfc6935a8069e406ab44ab4d5febf",
-      "smoke_runner_outcome": "success_step_outcome; job failed in summary finalization and exact-head enforcement",
-      "source_sha": "6ad3eb6264abdb29f43924210422765ce7a7803a"
-    }
+    "video_attachment": "302e51a0725b602704363f264b1c70dc.mp4 is available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392; source evidence is historical/pre-fix.",
+    "visual_status": "Reference inventory/tokens/mapping/ROIs and diagnostic-only comparisons for six historical captures are recorded under artifacts/26kf_visual_reference_v1. Current source visual acceptance NOT_RUN.",
+    "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence."
   },
   "execution_v2": {
     "current_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
@@ -812,6 +853,19 @@
         "gate_id": "G6_BASELINE_UNIT_TESTS",
         "symptom_key": "GRADLE_PLUGIN_RESOLUTION_NO_CACHE_OR_NETWORK",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
+      },
+      "36902b96feb5b4ff24b2": {
+        "closed": false,
+        "failures": [
+          {
+            "evidence": "Hosted Actions Run #46223420160 (https://github.com/pan277942135/Yujian_App/actions/runs/46223420160) failed before API36 business instrumentation: AvdPreparationError duplicate config hw.cpu.ncore: [2, 2]. Build, KVM, module JVM tests, AndroidTest compile, lint and Release Kotlin passed.",
+            "hypothesis": "The Pixel 2 AVD profile contains multiple semantically identical values for selected configuration keys. Normalize equivalent values to one canonical entry while preserving raw values and provenance; reject any disagreement.",
+            "source_sha": "6ad443c8c5494ef72988a2ca961c406af76658a9"
+          }
+        ],
+        "gate_id": "API36_AVD_RESOURCE_GATE",
+        "symptom_key": "IDENTICAL_PIXEL_PROFILE_DUPLICATE_CONFIG_VALUES",
+        "task_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE"
       },
       "429611cbf608ef533451": {
         "closed": false,
@@ -930,6 +984,40 @@
         ],
         "gate_id": "G6_BASELINE_UNIT_TESTS",
         "symptom_key": "ANDROID_GRADLE_USER_HOME_READ_ONLY",
+        "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
+      },
+      "a4a0221911ff2b91185d": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Task-provided Run #46225440207 observation: Python emulator -version returned 127 while the same Emulator later booted and logs reported 37.3.10.0 / build_id 16970787. Public Actions run page confirms HEAD 075e4c35 and an API36 evidence artifact; logs require sign-in and are unavailable here. Source inspection confirms check=True and minimal catch report. Code baseline 3eca8c3 is ancestor of 075e4c35; only dynamic state files differ.",
+            "hypothesis": "prepare_api36_emulator_avd.py uses subprocess.run(check=True,capture_output=True) for emulator -version, so a nonzero 127 raises before stdout/stderr are retained; the exception handler writes a minimal failure report and drops already collected config hashes/normalization data. The underlying 127 cause remains unproven in this environment and must be preserved in diagnostics.",
+            "source_sha": "3eca8c3d28bb0c95919b4c417e07c5c3a423176a"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Source 3616382fe718360a794fcfdd668259c983116fa9; targeted API36 suites: prepare 18/18, resource checker 13/13, resource verifier 8/8, smoke validation 15/15, instrumentation case 32/32, evidence package 3/3, SlimSAM evidence 10/10. The shell fail-closed harness passed. Actual runner exit-127 cause remains NOT_CONFIRMED pending exact-head hosted diagnostics.",
+          "source_sha": "3616382fe718360a794fcfdd668259c983116fa9"
+        },
+        "gate_id": "API36_EMULATOR_PRELAUNCH_RESOURCE_GATE",
+        "symptom_key": "NONZERO_EMULATOR_VERSION_PROBE_DISCARDS_STDERR_AND_PARTIAL_AVD_EVIDENCE",
+        "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
+      },
+      "abdafffeb8e843af416f": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Task incident reports AUTO waiting at WAITING_FOR_STAGE_ADVANCE_AUTHORIZATION after the real first photo frame. Exact-HEAD source inspection at PR head 075e4c35 confirms early PROCESSING_GEOMETRY emission in RecognitionSceneAnimationController.onPhotoTransformAvailable, automatic child arm in YujianApp.acceptControllerGateProducerEvent, callback-before-mark ordering in RecognizingScreen, and inconsistent required/local stage gates. Code baseline 3eca8c3 is ancestor of 075e4c35; git diff between them contains only PROJECT_MASTER_STATE.yaml and WORK_EXECUTION_STATE.json.",
+            "hypothesis": "Current code emits PROCESSING_GEOMETRY from onPhotoTransformAvailable before PHOTO_FIRST_FRAME is accepted; YujianApp may auto-arm that child while its parent is unsatisfied, permanently storing BLOCKED. The frame callback arms the child before controller.markPhotoFirstFrameCommitted. Stage authorization also omits PROCESSING_GEOMETRY from PHOTO_STABLE and omits it from the controller local predicate for PHOTO_STABLE/ORB_WAKE.",
+            "source_sha": "3eca8c3d28bb0c95919b4c417e07c5c3a423176a"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "3616382fe718360a794fcfdd668259c983116fa9; recognition-runtime JVM suite rerun: 101 tests PASS, including G01-G26; production App early arm was removed so PROCESSING_GEOMETRY is armed only by onPhotoFrameCommitted after the controller confirms its PHOTO_FIRST_FRAME receipt was accepted. Hosted app compile/API36 runtime remain pending and are not promoted to PASS.",
+          "source_sha": "3616382fe718360a794fcfdd668259c983116fa9"
+        },
+        "gate_id": "PHOTO_FIRST_FRAME_GATE_ORDER",
+        "symptom_key": "WAITING_FOR_STAGE_ADVANCE_AUTHORIZATION_AFTER_PHOTO_FIRST_FRAME",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
       },
       "ac3bb2ad23dfa92e4d71": {
@@ -1061,36 +1149,23 @@
         "gate_id": "API36_AVD_RESOURCE_GATE",
         "symptom_key": "EFFECTIVE_HEAP_AOSP_NORMALIZATION_MISCLASSIFIED",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
-      },
-      "v34-identical-avd-profile-duplicates": {
-        "closed": false,
-        "failures": [
-          {
-            "source_sha": "6ad443c8c5494ef72988a2ca961c406af76658a9",
-            "evidence": "Hosted Actions Run #46223420160 (https://github.com/pan277942135/Yujian_App/actions/runs/46223420160) failed before API36 business instrumentation: AvdPreparationError duplicate config hw.cpu.ncore: [2, 2]. Build, KVM, module JVM tests, AndroidTest compile, lint and Release Kotlin passed.",
-            "hypothesis": "The Pixel 2 AVD profile contains multiple semantically identical values for selected configuration keys. Normalize equivalent values to one canonical entry while preserving raw values and provenance; reject any disagreement."
-          }
-        ],
-        "gate_id": "API36_AVD_RESOURCE_GATE",
-        "symptom_key": "IDENTICAL_PIXEL_PROFILE_DUPLICATE_CONFIG_VALUES",
-        "task_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE"
       }
     },
     "schema_version": "1.0"
   },
-  "next_action": "Commit the Work State checkpoint with [recognition-result-api36-smoke], fast-forward push source plus checkpoint to the existing PR #346 branch, and inspect the new exact-head Build/API36 run.",
+  "next_action": "Commit the branch-local state/evidence checkpoint, push the existing PR branch by ordinary fast-forward, then inspect exact-head API36 build, resource gate, instrumentation, APK and evidence artifacts.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
-  "requested_task_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE",
-  "requested_task_title": "API36 resource contract correction, hosted emulator acceptance, real multi-photo inference, Native Poison, Result 13.5 and exact-head APK delivery",
+  "requested_task_id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2",
+  "requested_task_title": "PHOTO_FIRST_FRAME Gate order, PROCESSING_GEOMETRY/ORB_ANCHOR closure, AUTO reveal and exact-head API36 acceptance",
   "schema_version": "1.0",
-  "source_sha": "3eca8c3d28bb0c95919b4c417e07c5c3a423176a",
-  "stage": "IDENTICAL_PIXEL_PROFILE_DUPLICATES_NORMALIZED_VALIDATED_PUSH_PENDING",
+  "source_sha": "3616382fe718360a794fcfdd668259c983116fa9",
+  "stage": "PHOTO_GATE_FIX_COMMITTED_LOCAL_TESTS_PASS_HOSTED_EXACT_HEAD_PENDING",
   "state_update": {
-    "last_updated_at": "2026-11-29T04:31:48+00:00",
-    "note": "Source 3eca8c3d28bb0c95919b4c417e07c5c3a423176a normalizes identical AVD profile duplicates with preserved provenance and rejects conflicts. Run #46223420160 at parent 6ad443c8c5494ef72988a2ca961c406af76658a9 passed Build/KVM/JVM/AndroidTest compile/Lint/Release Kotlin but API36 failed before instrumentation on duplicate hw.cpu.ncore=[2,2]. 53 targeted tests and fail-closed smoke harness pass locally; third correction and marker checkpoint are pending push."
+    "last_updated_at": "2026-11-29T08:39:06Z",
+    "note": "Implementation commit 3616382fe718360a794fcfdd668259c983116fa9 fixes the premature PROCESSING_GEOMETRY ARM and aligns PHOTO_STABLE/ORB_WAKE authorization with real Gate receipts. Local validation: recognition-runtime JVM 101/101 PASS (G01-G26); API36 Python suites 99/99 PASS; fail-closed shell harness PASS. Local :app compilation and API36 runtime are BLOCKED because this workspace has no Android SDK/ADB/Emulator/KVM. Hosted exact-head API36 and physical HUAWEI/GPU five-cycle evidence remain NOT_RUN. Previous failed-source ledger entries remain intact; the three-attempt heap mismatch issue remains closed to retry."
   },
-  "status": "BLOCKED",
+  "status": "VALIDATING",
   "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",
-  "work_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE"
+  "work_id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2"
 }

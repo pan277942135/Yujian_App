@@ -3,10 +3,9 @@ state_id: YUJIAN_APP_PR346_CROSS_LAYER_CLOSURE_V4_1
 project:
   name: YuJian Android App
   repository: pan277942135/Yujian_App
-  scope: 'YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE: API36 resource contract repair and full hosted runtime
-    acceptance through Result 13.5.'
+  scope: 'YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2: PHOTO_FIRST_FRAME sequencing, PROCESSING_GEOMETRY/ORB_ANCHOR closure, AUTO recovery and exact-head API36 acceptance.'
 state_control:
-  execution_baseline_sha: "3eca8c3d28bb0c95919b4c417e07c5c3a423176a"
+  execution_baseline_sha: "3616382fe718360a794fcfdd668259c983116fa9"
   current_branch: fix/26kf-path-boundary-and-fish-gate-v1
   current_pr: 346
   base_sha: 6ec43662ef76c6ffee8530148098649496ab7fb1
@@ -19,16 +18,16 @@ repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: fix/26kf-path-boundary-and-fish-gate-v1
-    head_sha: "3eca8c3d28bb0c95919b4c417e07c5c3a423176a"
+    head_sha: "3616382fe718360a794fcfdd668259c983116fa9"
 pull_requests:
   PR346:
     number: 346
     branch: fix/26kf-path-boundary-and-fish-gate-v1
     base_branch: fix/det-fish-v03-main-runtime-closure
     base_sha: 6ec43662ef76c6ffee8530148098649496ab7fb1
-    head_sha: "3eca8c3d28bb0c95919b4c417e07c5c3a423176a"
+    head_sha: "075e4c35f8a50d4bcbfb5d66cec90879ff7093a0"
     status: DRAFT_OPEN_UNMERGED
-    status_source: "PR #346 was publicly verified Draft/Open/Unmerged at 6ad443c8c5494ef72988a2ca961c406af76658a9; push of source 3eca8c3d28bb0c95919b4c417e07c5c3a423176a and its Work State checkpoint is pending. Post-push status will be rechecked."
+    status_source: "PR #346 remote head 075e4c35f8a50d4bcbfb5d66cec90879ff7093a0 was re-fetched before this Work. Local product implementation 3616382fe718360a794fcfdd668259c983116fa9 is committed; state checkpoint and ordinary fast-forward push are pending."
 phases:
   P0:
     status: NOT_CONFIRMED
@@ -75,26 +74,26 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: "3eca8c3d28bb0c95919b4c417e07c5c3a423176a"
-    admission: "Source 3eca8c3d28bb0c95919b4c417e07c5c3a423176a has 53 targeted API36 resource/evidence tests and fail-closed smoke-runner harness passing locally. Hosted Run #46223420160 at 6ad443c8c5494ef72988a2ca961c406af76658a9 failed before business instrumentation on duplicate identical AVD CPU entries [2,2]."
+    sha: "3616382fe718360a794fcfdd668259c983116fa9"
+    admission: "Control Plane Admission passed at baseline 075e4c35f8a50d4bcbfb5d66cec90879ff7093a0 before source edits. Product commit 3616382fe718360a794fcfdd668259c983116fa9 passes local recognition-runtime JVM tests 101/101, API36 Python suites 99/99 and the fail-closed smoke harness. State checkpoint admission and exact-head hosted checks are pending push."
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
       url: https://github.com/pan277942135/Yujian_App/actions/runs/44989215170
       source_sha: 3eb481c1f2ca4053fc58f87729f923fb70ef7f50
-    build: "Run #46223420160 Build PASS on parent 6ad443c8c5494ef72988a2ca961c406af76658a9; new exact-head build at 3eca8c3d28bb0c95919b4c417e07c5c3a423176a is pending push."
-    unit_tests: "53 targeted API36 resource/AVD/evidence tests PASS locally at 3eca8c3d28bb0c95919b4c417e07c5c3a423176a; exact-head hosted regression pending. Run #46223420160 module JVM suite passed at 6ad443c8c5494ef72988a2ca961c406af76658a9."
-    android_test_compile: "PASS at prior run 6ad443c8c5494ef72988a2ca961c406af76658a9; exact-head compile pending for 3eca8c3d28bb0c95919b4c417e07c5c3a423176a."
-    lint: "PASS at prior run 6ad443c8c5494ef72988a2ca961c406af76658a9; exact-head lint pending for 3eca8c3d28bb0c95919b4c417e07c5c3a423176a."
-    api36_emulator: "Run #46223420160 failed AVD prelaunch at 6ad443c8c5494ef72988a2ca961c406af76658a9: duplicate identical hw.cpu.ncore=[2,2]. No business instrumentation started. Source 3eca8c3d28bb0c95919b4c417e07c5c3a423176a collapses only equivalent duplicates with provenance and rejects conflicting values; exact-head rerun pending push."
-    model_validation: 'PASS: Run #4256 build asset checks passed; production API36 Classifier, Encoder, Decoder, Mask, AUTO,
-      and Result 13.5 remain NOT_RUN.'
+    build: "BLOCKED locally: Android SDK is not installed in this workspace. Exact-head hosted build for 3616382fe718360a794fcfdd668259c983116fa9 is pending push."
+    unit_tests: "recognition-runtime: 101/101 PASS on 3616382fe718360a794fcfdd668259c983116fa9; API36 resource/preflight/evidence Python suites: 99/99 PASS; hosted exact-head regression pending."
+    android_test_compile: "NOT_RUN locally because Android SDK is absent; exact-head hosted compile pending."
+    lint: "NOT_RUN locally because Android SDK is absent; exact-head hosted Lint pending."
+    api36_emulator: "NOT_RUN on 3616382fe718360a794fcfdd668259c983116fa9; no Emulator/KVM in this workspace. Exact-head hosted API36 resource and AUTO instrumentation pending."
+    model_validation: 'Historical packaged-model checks remain valid only for their recorded source; current-source real Detector/Classifier/SlimSAM/Decoder/Mask/AUTO/Result evidence is NOT_RUN.'
+
   historical_runtime_run:
     rule: Historical results cannot promote current exact HEAD to PASS.
     status: NOT_CONFIRMED
 apk_and_evidence:
-  source_head: "3eca8c3d28bb0c95919b4c417e07c5c3a423176a"
-  exact_head_apk: "Run #46223420160 produced build artifacts at 6ad443c8c5494ef72988a2ca961c406af76658a9, but these are not accepted as final. New exact-head Debug APK build and standalone APK hash/size verification are pending for 3eca8c3d28bb0c95919b4c417e07c5c3a423176a."
+  source_head: "3616382fe718360a794fcfdd668259c983116fa9"
+  exact_head_apk: "No APK has been built from 3616382fe718360a794fcfdd668259c983116fa9 in this workspace because the Android SDK is absent. Exact-head hosted APK hash/size and API36 Evidence ZIP are pending; historical artifacts are not accepted."
   model_sha256: 29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18
   exact_head_api36_artifact: "Run #46223420160 artifact 15294894385 (383 MB; outer SHA256 039acc49aa4b28c9bd161ebdd689c7fddd88fbad585e930cea64e3ae06028088) records AVD prelaunch failure on duplicate identical CPU entries; no instrumentation. Artifact contents inaccessible. New exact-head evidence pending."
   input_video: 302e51a0725b602704363f264b1c70dc.mp4 available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392;
@@ -108,18 +107,19 @@ apk_and_evidence:
     native; output finite scan 3,772.17ms, output hash 904.55ms, Decoder count 0. Runtime threads and picker activity component
     are pending compact annotation readback; no AUTO PASS claimed.
 current_work:
-  id: YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE
+  id: YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2
   phase: P6
   task_id: YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2
-  exact_head: "3eca8c3d28bb0c95919b4c417e07c5c3a423176a"
-  status: "BLOCKED"
-  stage: "IDENTICAL_PIXEL_PROFILE_DUPLICATES_NORMALIZED_VALIDATED_PUSH_PENDING"
-  requested_task_id: YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE
-  requested_task_title: API36 resource contract repair and hosted full runtime acceptance through Result 13.5
+  exact_head: "3616382fe718360a794fcfdd668259c983116fa9"
+  status: "VALIDATING"
+  stage: "PHOTO_GATE_FIX_LOCALLY_VALIDATED_HOSTED_EXACT_HEAD_PENDING"
+  requested_task_id: YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2
+  requested_task_title: PHOTO_FIRST_FRAME Gate order, PROCESSING_GEOMETRY/ORB_ANCHOR closure, AUTO reveal, and exact-head API36 five-cycle acceptance
   blockers:
-  - "Run #46223420160 at exact source head 6ad443c8c5494ef72988a2ca961c406af76658a9 passed build, KVM, JVM tests, AndroidTest compilation, lint and Release Kotlin compilation, but failed API36 AVD prelaunch because the Pixel 2 profile contained duplicate identical hw.cpu.ncore values ['2','2']; business instrumentation did not start."
-  - "Source correction 3eca8c3d28bb0c95919b4c417e07c5c3a423176a is locally committed and validated; the Work State checkpoint, PR #346 fast-forward push and new exact-head hosted acceptance are pending."
-  next_action: "Commit the Work State checkpoint with [recognition-result-api36-smoke], fast-forward push source plus checkpoint to the existing PR #346 branch, and inspect the new exact-head Build/API36 run."
+  - "No local Android SDK/ADB/Emulator/KVM: :app compile and local APK build are not run; hosted exact-head CI must verify them."
+  - "No HUAWEI CMS-AL20 is connected: physical GPU pixel checks and five-round device acceptance remain NOT_RUN."
+  - "Hosted API36 full acceptance has not run for this source; push and inspect exact-head workflow before classifying runtime results."
+  next_action: "Push source 3616382fe718360a794fcfdd668259c983116fa9 and its validated state checkpoint to the existing PR branch by ordinary fast-forward; inspect the exact-head Build, API36 preflight, AUTO/runtime evidence and delivery job."
 blockers:
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0
@@ -142,20 +142,26 @@ blockers:
   severity: P0
   area: G6/G8
   status: OPEN
-  condition: P0 V2 candidate db86f445 contains EXIF test and parser fixes; 17 parser unit tests and runner harness pass, while
-    AndroidTest compile, real runtime and APK await hosted exact-head CI.
+  condition: Product source 3616382fe718360a794fcfdd668259c983116fa9 has local Gate/API36 deterministic coverage; exact-head AndroidTest compile, hosted AUTO runtime, APK and evidence remain pending.
   affected_gate: Cross-layer regression and exact-head delivery.
-  unblock_condition: Push the P0 V2 state checkpoint by ordinary fast-forward and inspect its exact-head GitHub Actions results
-    and artifacts.
+  unblock_condition: Push the current source/state checkpoint by ordinary fast-forward and inspect its exact-head GitHub Actions results and artifacts.
   independent_work_may_continue: true
 - id: API36-AUTO-SMOKE-001
   severity: P0
   area: G8
   status: OPEN
-  condition: No current-source API36 KVM/AVD/instrumentation run is confirmed; local KVM, adb, and emulator are unavailable.
+  condition: No API36 KVM/AVD/instrumentation run is confirmed for 3616382fe718360a794fcfdd668259c983116fa9; this workspace has no Android SDK, adb, Emulator or KVM.
   affected_gate: Exact-head API36 AUTO and device runtime evidence.
   unblock_condition: Run the final exact-head AndroidTest APK on hosted API36 and verify both real instrumentation cases and
     complete results.
+  independent_work_may_continue: true
+- id: PHYSICAL-HUAWEI-GPU-001
+  severity: P0
+  area: API36_PHYSICAL_DEVICE_AND_GPU_PIXELS
+  status: OPEN
+  condition: HUAWEI CMS-AL20 is not connected to this execution environment; no hardware GPU pixel evidence or five-round device run exists for the current source.
+  affected_gate: Physical-device AUTO, GPU readback, and five-round stability acceptance.
+  unblock_condition: Connect the named HUAWEI device and execute the exact-source production AUTO flow with raw per-cycle evidence.
   independent_work_may_continue: true
 - id: FISH-MASK-API36-BASELINE-001
   severity: P0
@@ -216,19 +222,26 @@ next_actions:
   owner: Codex
   status: READY
   action: Push the V3.4 source and state checkpoint to the existing PR
+- id: PHOTO-GATE-V2-PUSH-01
+  owner: Codex
+  status: READY
+  action: Push product source 3616382fe718360a794fcfdd668259c983116fa9 plus the branch-local state checkpoint to PR #346 by ordinary fast-forward, then verify the exact remote SHA.
+- id: PHOTO-GATE-V2-HOSTED-02
+  owner: Codex
+  status: WAITING
+  action: Inspect exact-head GitHub Actions for resource contract, AUTO instrumentation, five-photo/Mask/Result gates, APK SHA and evidence ZIP; record each actual result without promoting missing evidence.
+- id: PHOTO-GATE-V2-HUAWEI-03
+  owner: Product Owner
+  status: BLOCKED
+  action: Connect HUAWEI CMS-AL20 for physical GPU readback and five-round hardware acceptance; this environment has no device connection.
 completion_rules:
 - Complete applicable deterministic cross-layer tests before final APK packaging.
 - Separate LOGIC_PASS, EMULATOR_PASS, EXACT_HEAD_CI_PASS and DEVICE_QA_PASS.
 - 'Keep PR #346 Open/Draft; never merge or mark ready for review in this Work.'
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-29T04:07:32Z'
-  note: Source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 removes the Emulator Runner cores/ram-size config-appending inputs
-    while retaining the emulator runtime flags -cores 4 and -memory 4096. The prelaunch normalizer now writes frozen CPU=4,
-    RAM=4096M and heap=512 into one unique config entry, records each profile value/action, preserves the raw generated config,
-    and verifies the normalization transcript and exact hashes end-to-end. 52 targeted resource/AVD/verifier/evidence tests
-    passed; the fail-closed smoke runner harness exited 0; Python/shell syntax, workflow YAML and diff checks passed. Exact-head
-    hosted run for this fix is pending push.
+  last_updated_at: '2026-11-29T08:39:06Z'
+  note: Product source 3616382fe718360a794fcfdd668259c983116fa9 fixes PHOTO_FIRST_FRAME/PROCESSING_GEOMETRY/ORB_ANCHOR Gate order, unified PHOTO_STABLE/ORB_WAKE authorization, receipt-bound readiness, and API36 emulator preflight diagnostics. Local recognition-runtime tests passed 101/101 (G01-G26); seven API36 Python suites passed 99/99; synthetic fail-closed runner harness passed. Local Android build/API36 are not run because this workspace has no SDK/ADB/Emulator/KVM. Hosted exact-head run and physical HUAWEI GPU/five-round acceptance remain pending.
 agent_recovery:
   resume_order:
   - Keep the historical Registry OPEN_GAP unchanged; Admission PASS is recorded on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411
