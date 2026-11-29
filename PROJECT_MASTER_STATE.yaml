@@ -13,7 +13,7 @@ state_control:
 source_of_truth:
   canonical_control_plane: origin/main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: "Run #46223420160 at 6ad443c8c5494ef72988a2ca961c406af76658a9 failed before business instrumentation due to identical duplicate hw.cpu.ncore=[2,2]. Evidence artifact 15294894385 outer SHA256 039acc49aa4b28c9bd161ebdd689c7fddd88fbad585e930cea64e3ae06028088; contents were not readable in this workspace. Source correction 3eca8c3d28bb0c95919b4c417e07c5c3a423176a passes 53 targeted tests and awaits exact-head hosted verification."
+  evidence_status: "Latest PFF/API36 run #46243981070 used workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb (product source 3616382fe718360a794fcfdd668259c983116fa9). KVM host preflight passed; Build failed at Unit tests (all source modules), so API36 business instrumentation, APK delivery, and runtime Evidence ZIP did not run. Artifact metadata is recorded below; diagnostic contents are not accessible without authenticated actions:read. Earlier Run #46223420160 remains historical and is not current evidence."
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
@@ -75,17 +75,20 @@ recognition_main_journey:
 runtime_gates:
   exact_head:
     sha: "3616382fe718360a794fcfdd668259c983116fa9"
-    admission: "Control Plane Admission passed at baseline 075e4c35f8a50d4bcbfb5d66cec90879ff7093a0 before source edits. Product commit 3616382fe718360a794fcfdd668259c983116fa9 passes local recognition-runtime JVM tests 101/101, API36 Python suites 99/99 and the fail-closed smoke harness. State checkpoint admission and exact-head hosted checks are pending push."
+    admission: "Control Plane Admission passed for checkpoint workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb with canonical Work status BLOCKED. Product source commit 3616382fe718360a794fcfdd668259c983116fa9 passes local recognition-runtime JVM tests 101/101, API36 Python suites 99/99 and fail-closed negative-control checks."
+    latest_workflow_head: "c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb"
+    latest_workflow_run_id: "46243981070"
+    latest_workflow_url: https://github.com/pan277942135/Yujian_App/actions/runs/46243981070
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
       url: https://github.com/pan277942135/Yujian_App/actions/runs/44989215170
       source_sha: 3eb481c1f2ca4053fc58f87729f923fb70ef7f50
-    build: "BLOCKED locally: Android SDK is not installed in this workspace. Exact-head hosted build for 3616382fe718360a794fcfdd668259c983116fa9 is pending push."
-    unit_tests: "recognition-runtime: 101/101 PASS on 3616382fe718360a794fcfdd668259c983116fa9; API36 resource/preflight/evidence Python suites: 99/99 PASS; hosted exact-head regression pending."
-    android_test_compile: "NOT_RUN locally because Android SDK is absent; exact-head hosted compile pending."
-    lint: "NOT_RUN locally because Android SDK is absent; exact-head hosted Lint pending."
-    api36_emulator: "NOT_RUN on 3616382fe718360a794fcfdd668259c983116fa9; no Emulator/KVM in this workspace. Exact-head hosted API36 resource and AUTO instrumentation pending."
+    build: "Run #46243981070 at workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb failed in Unit tests (all source modules); AndroidTest APK compile, Release Kotlin, Debug APK assembly and APK uploads were skipped. Local Android SDK is absent."
+    unit_tests: "Local recognition-runtime: 101/101 PASS (G01-G26); API36 Python suites: 99/99 PASS. Hosted aggregate all-source-module test step failed on Run #46243981070; exact failed module/spec is unknown because the diagnostic artifact could not be downloaded. Full JVM_REGRESSION_PASS is not claimed."
+    android_test_compile: "SKIPPED in hosted Run #46243981070 after the aggregate unit-test failure; NOT_RUN locally because Android SDK is absent."
+    lint: "NOT_RUN locally because Android SDK is absent; hosted job did not reach lint."
+    api36_emulator: "KVM host preflight passed on Run #46243981070, but the smoke runner's KVM/resource gate, exact APK verification and production AUTO instrumentation were skipped after Build failed. API36 runtime result is NOT_RUN."
     model_validation: 'Historical packaged-model checks remain valid only for their recorded source; current-source real Detector/Classifier/SlimSAM/Decoder/Mask/AUTO/Result evidence is NOT_RUN.'
 
   historical_runtime_run:
@@ -93,9 +96,9 @@ runtime_gates:
     status: NOT_CONFIRMED
 apk_and_evidence:
   source_head: "3616382fe718360a794fcfdd668259c983116fa9"
-  exact_head_apk: "No APK has been built from 3616382fe718360a794fcfdd668259c983116fa9 in this workspace because the Android SDK is absent. Exact-head hosted APK hash/size and API36 Evidence ZIP are pending; historical artifacts are not accepted."
+  exact_head_apk: "No exact-head APK was delivered. Run #46243981070 skipped Debug APK assembly/upload after the aggregate unit-test failure; local APK build is also unavailable because this workspace has no Android SDK. No runtime Evidence ZIP is available."
   model_sha256: 29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18
-  exact_head_api36_artifact: "Run #46223420160 artifact 15294894385 (383 MB; outer SHA256 039acc49aa4b28c9bd161ebdd689c7fddd88fbad585e930cea64e3ae06028088) records AVD prelaunch failure on duplicate identical CPU entries; no instrumentation. Artifact contents inaccessible. New exact-head evidence pending."
+  exact_head_api36_artifact: "Run #46243981070 at workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb failed before API36 business instrumentation. No runtime Evidence ZIP or APK appears in its artifact table. Visible artifacts: resource package 15302997104, 19.6 MB, sha256 57510ccc85b253b7e49a368d0398defc49bc90ac29c70082fd87dc228158b079; compiler diagnostics 15303830167, 229 KB, sha256 17dcb8d58f159496697453d3e2745dd0fd616543a4431375e9aeea009c244d84; KVM preflight report 15302872399, 1.23 KB, sha256 5d3be85c271b24113076f3af3a186d995892b131bc627a14b347486c20553f6f. Artifact contents could not be downloaded from this environment."
   input_video: 302e51a0725b602704363f264b1c70dc.mp4 available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392;
     historical pre-fix Huawei evidence.
   input_evidence_zip: artifacts/26kf_visual_reference_v1/inputs/YuJian_Recognition_Evidence_eac685c91965.zip; 16,204,260 bytes;
@@ -112,15 +115,16 @@ current_work:
   task_id: YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2
   exact_head: "3616382fe718360a794fcfdd668259c983116fa9"
   status: "BLOCKED"
-  stage: "PHOTO_GATE_FIX_LOCALLY_VALIDATED_PUSH_PENDING_CANONICAL_FAILURE_STOP_RETAINED"
+  stage: "PHOTO_GATE_FIX_LOCALLY_VERIFIED_HOSTED_UNIT_TEST_FAILURE_API36_NOT_RUN_CANONICAL_STOP_RETAINED"
   requested_task_id: YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2
   requested_task_title: PHOTO_FIRST_FRAME Gate order, PROCESSING_GEOMETRY/ORB_ANCHOR closure, AUTO reveal, and exact-head API36 five-cycle acceptance
   blockers:
   - "Canonical Work remains BLOCKED by exhausted failure 45cd7ad706826f20c96e (three attempts); the heap symptom is not retried in this independent PFF task."
   - "No local Android SDK/ADB/Emulator/KVM: :app compile and local APK build are not run; hosted exact-head CI must verify them."
   - "No HUAWEI CMS-AL20 is connected: physical GPU pixel checks and five-round device acceptance remain NOT_RUN."
-  - "Hosted API36 full acceptance has not run for this source; push and inspect exact-head workflow before classifying runtime results."
-  next_action: "Push source 3616382fe718360a794fcfdd668259c983116fa9 and its validated state checkpoint to the existing PR branch by ordinary fast-forward; inspect the exact-head Build, API36 preflight, AUTO/runtime evidence and delivery job."
+  - "Run #46243981070 failed the aggregate Unit tests (all source modules) step before API36 business instrumentation; the failed module/spec is unverified because diagnostic contents are inaccessible here."
+  - "No exact-head APK or runtime Evidence ZIP was built/delivered; API36 AUTO, Mask, Fish Path, Result 13.5 and five-cycle results are NOT_RUN."
+  next_action: "Obtain authenticated job logs or download artifact 15303830167 to identify the failing module/test on workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb; then evaluate a root-cause fix under the failure guard before any rerun."
 blockers:
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0
@@ -143,19 +147,26 @@ blockers:
   severity: P0
   area: G6/G8
   status: OPEN
-  condition: Product source 3616382fe718360a794fcfdd668259c983116fa9 has local Gate/API36 deterministic coverage; exact-head AndroidTest compile, hosted AUTO runtime, APK and evidence remain pending.
+  condition: Product source 3616382fe718360a794fcfdd668259c983116fa9 has local Gate/API36 deterministic coverage. Run #46243981070 failed its aggregate all-source-module unit-test step before AndroidTest compile, hosted AUTO runtime, APK or evidence delivery.
   affected_gate: Cross-layer regression and exact-head delivery.
-  unblock_condition: Push the current source/state checkpoint by ordinary fast-forward and inspect its exact-head GitHub Actions results and artifacts.
+  unblock_condition: Obtain the exact failed Gradle module/spec from authenticated Run #46243981070 logs or artifact 15303830167, localize the cause, then verify the correction with the authorized exact-head checks.
   independent_work_may_continue: true
 - id: API36-AUTO-SMOKE-001
   severity: P0
   area: G8
   status: OPEN
-  condition: No API36 KVM/AVD/instrumentation run is confirmed for 3616382fe718360a794fcfdd668259c983116fa9; this workspace has no Android SDK, adb, Emulator or KVM.
+  condition: Run #46243981070 passed the KVM host preflight, but its smoke-runner KVM/resource check, APK verification and production instrumentation were skipped after the upstream all-source-module unit-test failure; this workspace has no Android SDK, adb, Emulator or KVM.
   affected_gate: Exact-head API36 AUTO and device runtime evidence.
-  unblock_condition: Run the final exact-head AndroidTest APK on hosted API36 and verify both real instrumentation cases and
-    complete results.
+  unblock_condition: After the failed unit-test module is localized and corrected, run the exact APK through the API36 resource gate and production instrumentation, then verify the full results.
   independent_work_may_continue: true
+- id: API36-UNIT-TEST-4261-001
+  severity: P0
+  area: EXACT_HEAD_CI
+  status: OPEN
+  condition: Run #46243981070 on workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb failed at Unit tests (all source modules). The failing Gradle module/spec is not present in public run metadata; diagnostic artifact 15303830167 is listed but its contents could not be downloaded in this environment.
+  affected_gate: Exact-head JVM regression gate.
+  unblock_condition: Obtain authenticated job logs or the compiler-diagnostics artifact, identify the exact failed module and assertion, then create an evidence-backed distinct fix plan.
+  independent_work_may_continue: false
 - id: API36-HEAP-EXHAUSTED-001
   severity: P0
   area: API36_AVD_RESOURCE_GATE
@@ -233,12 +244,16 @@ next_actions:
   action: Push the V3.4 source and state checkpoint to the existing PR
 - id: PHOTO-GATE-V2-PUSH-01
   owner: Codex
-  status: READY
-  action: Push product source 3616382fe718360a794fcfdd668259c983116fa9 plus the branch-local state checkpoint to PR #346 by ordinary fast-forward, then verify the exact remote SHA.
+  status: COMPLETED
+  action: Product source and Work State checkpoints were pushed by ordinary fast-forward to PR #346; remote HEAD is c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb. Main and PR base remain unchanged.
 - id: PHOTO-GATE-V2-HOSTED-02
   owner: Codex
-  status: WAITING
-  action: Inspect exact-head GitHub Actions for resource contract, AUTO instrumentation, five-photo/Mask/Result gates, APK SHA and evidence ZIP; record each actual result without promoting missing evidence.
+  status: BLOCKED
+  action: Run #46243981070 on exact workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb failed at Unit tests (all source modules); API36 resource/runtime checks and APK delivery were not reached. Obtain the failing module/spec from authenticated logs or artifact 15303830167 before selecting a fix.
+- id: PHOTO-GATE-V2-DIAG-04
+  owner: Product Owner
+  status: READY
+  action: Provide authenticated access to Run #46243981070 job logs or attach/download compiler-diagnostics artifact 15303830167 so the exact failed module/test can be localized. The current environment has no GitHub CLI session and its network proxy blocks api.github.com.
 - id: PHOTO-GATE-V2-HUAWEI-03
   owner: Product Owner
   status: BLOCKED
@@ -249,8 +264,8 @@ completion_rules:
 - 'Keep PR #346 Open/Draft; never merge or mark ready for review in this Work.'
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-29T08:42:27Z'
-  note: Product source 3616382fe718360a794fcfdd668259c983116fa9 fixes PHOTO_FIRST_FRAME/PROCESSING_GEOMETRY/ORB_ANCHOR Gate order, unified PHOTO_STABLE/ORB_WAKE authorization, receipt-bound readiness, and API36 emulator preflight diagnostics. Local recognition-runtime tests passed 101/101 (G01-G26); seven API36 Python suites passed 99/99; synthetic fail-closed runner harness passed. Local Android build/API36 are not run because this workspace has no SDK/ADB/Emulator/KVM. Canonical Work remains BLOCKED by exhausted failure 45cd7ad706826f20c96e; this Work did not retry it. Independent PFF fixes are locally verified. Hosted exact-head run and physical HUAWEI GPU/five-round acceptance remain pending.
+  last_updated_at: '2026-11-29T08:57:49Z'
+  note: Product source 3616382fe718360a794fcfdd668259c983116fa9 fixes PHOTO_FIRST_FRAME/PROCESSING_GEOMETRY/ORB_ANCHOR Gate order, unified PHOTO_STABLE/ORB_WAKE authorization, receipt-bound readiness, and API36 emulator preflight diagnostics. Local recognition-runtime tests passed 101/101 (G01-G26); seven API36 Python suites passed 99/99; synthetic fail-closed runner harness passed only its negative controls. Exact-head Run #46243981070 on workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb passed KVM host preflight, then failed at Unit tests (all source modules). Smoke-runner resource checks, production instrumentation, AndroidTest/Release Kotlin/Debug APK steps and APK delivery were skipped; no runtime Evidence ZIP or APK is available. Failing module/spec awaits authenticated job logs or artifact 15303830167. Local Android build/API36 are not run because this workspace has no SDK/ADB/Emulator/KVM. Canonical Work remains BLOCKED by exhausted failure 45cd7ad706826f20c96e; this Work did not retry it. No Huawei device is connected; physical GPU/five-round acceptance remains NOT_RUN.
 agent_recovery:
   resume_order:
   - Keep the historical Registry OPEN_GAP unchanged; Admission PASS is recorded on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411
@@ -277,3 +292,44 @@ latest_v34_api36_iteration:
     evidence_artifact_outer_sha256: 039acc49aa4b28c9bd161ebdd689c7fddd88fbad585e930cea64e3ae06028088
   next_action: 'Push source and smoke-marker Work State checkpoint to existing PR #346 branch, then inspect the next exact-head
     hosted run.'
+
+latest_photo_gate_v2_hosted_run:
+  product_source_sha: 3616382fe718360a794fcfdd668259c983116fa9
+  workflow_head: c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb
+  run_id: '46243981070'
+  result: BUILD_FAILED_BEFORE_API36_BUSINESS_RUNTIME
+  url: https://github.com/pan277942135/Yujian_App/actions/runs/46243981070
+  jobs:
+    api36_kvm_preflight_primary: PASS
+    api36_kvm_preflight_summary: PASS
+    all_source_module_unit_tests: FAIL_AGGREGATE_STEP; failing module/spec unavailable from anonymous page metadata
+    camera_runtime_harness: SKIPPED
+    android_test_compile: SKIPPED
+    release_kotlin_compile: SKIPPED
+    debug_apk_assembly_and_upload: SKIPPED
+    smoke_runner_kvm_resource_gate: SKIPPED
+    exact_apk_pair_verification: SKIPPED
+    production_auto_instrumentation: SKIPPED
+    physical_device: SKIPPED
+    delivery: SKIPPED
+  artifacts:
+    - name: YuJian-NH01-P01-P03-resource-package
+      id: '15302997104'
+      size: 19.6 MB
+      sha256: 57510ccc85b253b7e49a368d0398defc49bc90ac29c70082fd87dc228158b079
+      classification: RESOURCE_PACKAGE_NOT_APK
+    - name: YuJian-compiler-diagnostics-c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb
+      id: '15303830167'
+      size: 229 KB
+      sha256: 17dcb8d58f159496697453d3e2745dd0fd616543a4431375e9aeea009c244d84
+      classification: DIAGNOSTIC_ARTIFACT_CONTENTS_NOT_DOWNLOADED
+    - name: api36-kvm-preflight-ubuntu-24.04-c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb
+      id: '15302872399'
+      size: 1.23 KB
+      sha256: 5d3be85c271b24113076f3af3a186d995892b131bc627a14b347486c20553f6f
+      classification: KVM_HOST_PREFLIGHT_REPORT
+  runtime_evidence_zip: NOT_AVAILABLE
+  apk: NOT_BUILT_OR_DELIVERED
+  api36_business_instrumentation: NOT_RUN
+  physical_huawei_five_cycle_gpu_acceptance: NOT_RUN
+  diagnostic_access: "GitHub CLI has no authenticated session; public artifact download routes returned 404 and api.github.com is blocked by the environment proxy."
