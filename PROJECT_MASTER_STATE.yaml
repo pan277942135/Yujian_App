@@ -6,7 +6,7 @@ project:
   scope: 'YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE: API36 resource contract repair and full hosted runtime
     acceptance through Result 13.5.'
 state_control:
-  execution_baseline_sha: f1870889293e07546a2e2c223232d3b7367f3ac7
+  execution_baseline_sha: bac96a42af8e12ddd30948ebc25f9807d46c2ec7
   current_branch: fix/26kf-path-boundary-and-fish-gate-v1
   current_pr: 346
   base_sha: 6ec43662ef76c6ffee8530148098649496ab7fb1
@@ -14,25 +14,25 @@ state_control:
 source_of_truth:
   canonical_control_plane: origin/main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: 'Run #4257 evidence artifact 15293141233 (382 MB, outer SHA256 8f1a489d75cd1c76bc4a532b2ae05cb41094b09d542ed56687f9ae17748b6064)
-    is listed; public annotation confirms resource gate failed before business instrumentation. Artifact contents were not
-    readable in this workspace.'
+  evidence_status: 'Run #46220905852 API36 evidence artifact 15294164242 (383 MB, outer SHA256 a57a9fa7039b4545adf267e29baaca38afc5d7e19f064fb71f92041131c44cee)
+    is listed; public annotations show duplicate AVD config prevented the prelaunch snapshot and business instrumentation.
+    Artifact contents were not readable in this workspace.'
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: fix/26kf-path-boundary-and-fish-gate-v1
-    head_sha: f1870889293e07546a2e2c223232d3b7367f3ac7
+    head_sha: bac96a42af8e12ddd30948ebc25f9807d46c2ec7
 pull_requests:
   PR346:
     number: 346
     branch: fix/26kf-path-boundary-and-fish-gate-v1
     base_branch: fix/det-fish-v03-main-runtime-closure
     base_sha: 6ec43662ef76c6ffee8530148098649496ab7fb1
-    head_sha: f1870889293e07546a2e2c223232d3b7367f3ac7
+    head_sha: bac96a42af8e12ddd30948ebc25f9807d46c2ec7
     status: DRAFT_OPEN_UNMERGED
-    status_source: Public PR metadata was last confirmed Draft/Open/Unmerged at prior remote head 09b2416080131c0c51c29d99aa4dd2708c578591.
-      Corrected source f1870889293e07546a2e2c223232d3b7367f3ac7 is locally validated; state-checkpoint push and new public
-      verification are pending.
+    status_source: Public PR metadata was last confirmed Draft/Open/Unmerged at prior remote head c790877b037419fc1d0aeb95e8c046da7fdf91bc.
+      Corrected source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 is locally validated; checkpoint push and new run verification
+      are pending.
 phases:
   P0:
     status: NOT_CONFIRMED
@@ -79,37 +79,38 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: f1870889293e07546a2e2c223232d3b7367f3ac7
-    admission: Prior V3.4 admission passed on an earlier checkpoint. Source f1870889293e07546a2e2c223232d3b7367f3ac7 has 49
-      targeted tests and fail-closed smoke harness passing locally; hosted exact-head CI is pending push.
+    sha: bac96a42af8e12ddd30948ebc25f9807d46c2ec7
+    admission: Prior V3.4 admission passed on an earlier checkpoint. Corrected source bac96a42af8e12ddd30948ebc25f9807d46c2ec7
+      has 52 targeted tests and the smoke-runner harness passing locally; exact-head hosted CI is pending push.
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
       url: https://github.com/pan277942135/Yujian_App/actions/runs/44989215170
       source_sha: 3eb481c1f2ca4053fc58f87729f923fb70ef7f50
-    build: 'Run #4257 Build passed on prior HEAD 09b2416080131c0c51c29d99aa4dd2708c578591. Corrected source f1870889293e07546a2e2c223232d3b7367f3ac7
-      awaits its exact-head hosted build.'
-    unit_tests: 'Run #4257 module JVM tests passed on prior HEAD 09b2416080131c0c51c29d99aa4dd2708c578591; corrected-source
-      49-test resource/evidence suite passed locally. Exact-head full regression is pending.'
+    build: 'Run #46220905852 Build passed on prior head c790877b037419fc1d0aeb95e8c046da7fdf91bc. Corrected source bac96a42af8e12ddd30948ebc25f9807d46c2ec7
+      awaits its exact-head build.'
+    unit_tests: 'Prior Run #46220905852 module tests passed on c790877b037419fc1d0aeb95e8c046da7fdf91bc; corrected-source
+      52 resource/AVD/evidence tests passed locally. Exact-head full regression is pending.'
     android_test_compile: 'PASS on c8 in Run #4256 build job.'
     lint: 'PASS on c8 in Run #4256 build job.'
-    api36_emulator: 'Run #4257 on prior HEAD 09b2416080131c0c51c29d99aa4dd2708c578591 failed the resource gate before business
-      instrumentation. Corrected source f1870889293e07546a2e2c223232d3b7367f3ac7 separates generated/prelaunch/postlaunch/effective
-      profiles, checks the launched ANDROID_HOME Emulator binary, records the 228-to-512 normalization, and captures unavailable
-      guest swaps; exact-head hosted acceptance is pending.'
+    api36_emulator: 'Run #46220905852 on prior head c790877b037419fc1d0aeb95e8c046da7fdf91bc passed KVM and APK validation
+      but failed AVD prelaunch because the Emulator Runner appended duplicate CPU/RAM configuration; business instrumentation
+      did not start. Source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 removes those append inputs and records normalization
+      of profile defaults to frozen CPU/RAM/heap values. Corrected exact-head hosted acceptance is pending.'
     model_validation: 'PASS: Run #4256 build asset checks passed; production API36 Classifier, Encoder, Decoder, Mask, AUTO,
       and Result 13.5 remain NOT_RUN.'
   historical_runtime_run:
     rule: Historical results cannot promote current exact HEAD to PASS.
     status: NOT_CONFIRMED
 apk_and_evidence:
-  source_head: f1870889293e07546a2e2c223232d3b7367f3ac7
-  exact_head_apk: 'Run #4257 produced a Debug APK artifact for prior workflow head 09b2416080131c0c51c29d99aa4dd2708c578591
-    (artifact 15292637880, 187 MB, outer SHA256 e0637a32a5f25b4a618c973d36ae587b9e4f9946cf61cf6875500b0e5395dc07); bytes were
-    not readable and resource acceptance failed. New corrected-source APK and delivery are pending.'
+  source_head: bac96a42af8e12ddd30948ebc25f9807d46c2ec7
+  exact_head_apk: 'Run #46220905852 Build PASS on prior head c790877b037419fc1d0aeb95e8c046da7fdf91bc; public artifact metadata
+    lists Debug APK and APK-pair archives, but bytes were not readable in this workspace. Corrected-source APK build and delivery
+    are pending.'
   model_sha256: 29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18
-  exact_head_api36_artifact: 'Prior Run #4257 artifact 15293141233 (382 MB, outer SHA256 8f1a489d75cd1c76bc4a532b2ae05cb41094b09d542ed56687f9ae17748b6064)
-    is resource-gate failure evidence; contents inaccessible. Corrected-source exact-head evidence is pending.'
+  exact_head_api36_artifact: 'Run #46220905852 artifact 15294164242 (383 MB, outer SHA256 a57a9fa7039b4545adf267e29baaca38afc5d7e19f064fb71f92041131c44cee)
+    records an API36 prelaunch failure on prior head c790877b037419fc1d0aeb95e8c046da7fdf91bc; contents inaccessible. Corrected-source
+    exact-head evidence is pending.'
   input_video: 302e51a0725b602704363f264b1c70dc.mp4 available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392;
     historical pre-fix Huawei evidence.
   input_evidence_zip: artifacts/26kf_visual_reference_v1/inputs/YuJian_Recognition_Evidence_eac685c91965.zip; 16,204,260 bytes;
@@ -124,19 +125,19 @@ current_work:
   id: YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE
   phase: P6
   task_id: YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2
-  exact_head: f1870889293e07546a2e2c223232d3b7367f3ac7
+  exact_head: bac96a42af8e12ddd30948ebc25f9807d46c2ec7
   status: BLOCKED
-  stage: RESOURCE_EVIDENCE_FIX_VALIDATED_PUSH_PENDING
+  stage: DUPLICATE_AVD_CONFIG_FIX_VALIDATED_PUSH_PENDING
   requested_task_id: YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE
   requested_task_title: API36 resource contract repair and hosted full runtime acceptance through Result 13.5
   blockers:
-  - 'Run #4257 on prior workflow HEAD 09b2416080131c0c51c29d99aa4dd2708c578591 failed the API36 resource gate before business
-    instrumentation; its annotation reported REQUESTED_VM_HEAP_MISMATCH:228:expected=512;PRELAUNCH_CONFIG_NOT_PASS;PRELAUNCH_CONFIG_SHA256_MISMATCH;EMULATOR_VERSION_MISMATCH;EMULATOR_BUILD_ID_MISMATCH;
-    adb shell cat /proc/swaps returned non-zero.'
-  - Corrected source f1870889293e07546a2e2c223232d3b7367f3ac7 is locally validated but has not yet been pushed; corrected
-    exact-head hosted build, runtime, evidence ZIP and APK verification remain pending.
-  next_action: 'Commit the state checkpoint with the API36 smoke marker, push both commits as a non-force fast-forward to
-    PR #346, and verify the new exact-head hosted run.'
+  - 'Run #46220905852 on exact head c790877b037419fc1d0aeb95e8c046da7fdf91bc failed before business instrumentation. The reactivecircus/android-emulator-runner@v2
+    `cores: 4` input appended hw.cpu.ncore=4 after the Pixel 2 profile''s hw.cpu.ncore=2, causing AvdPreparationError: duplicate
+    config hw.cpu.ncore: [''2'',''4'']; the prelaunch snapshot was therefore not produced.'
+  - Corrected source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 is committed locally but not pushed. The corrected exact-head
+    Build, API36 resource contract, real production inference, full runtime evidence and final APK verification are pending.
+  next_action: 'Commit the Work State checkpoint with the API36 smoke marker, fast-forward push the source and checkpoint
+    to the existing PR #346 branch, then verify the new exact-head hosted Build and API36 runtime.'
 blockers:
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0
@@ -239,11 +240,13 @@ completion_rules:
 - 'Keep PR #346 Open/Draft; never merge or mark ready for review in this Work.'
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-29T03:33:04Z'
-  note: 'Source f1870889293e07546a2e2c223232d3b7367f3ac7 corrects distinct Run #4257 resource-evidence failures with immutable
-    pre-launch requested values, exact launched Emulator binary verification, 228-to-512 normalization provenance, and optional
-    guest swaps capture. 49 targeted Python tests plus smoke harness and syntax/YAML/diff checks pass. Prior Run #4257 failed
-    before business instrumentation; corrected exact-head hosted acceptance and APK remain pending.'
+  last_updated_at: '2026-11-29T04:07:32Z'
+  note: Source bac96a42af8e12ddd30948ebc25f9807d46c2ec7 removes the Emulator Runner cores/ram-size config-appending inputs
+    while retaining the emulator runtime flags -cores 4 and -memory 4096. The prelaunch normalizer now writes frozen CPU=4,
+    RAM=4096M and heap=512 into one unique config entry, records each profile value/action, preserves the raw generated config,
+    and verifies the normalization transcript and exact hashes end-to-end. 52 targeted resource/AVD/verifier/evidence tests
+    passed; the fail-closed smoke runner harness exited 0; Python/shell syntax, workflow YAML and diff checks passed. Exact-head
+    hosted run for this fix is pending push.
 agent_recovery:
   resume_order:
   - Keep the historical Registry OPEN_GAP unchanged; Admission PASS is recorded on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411
