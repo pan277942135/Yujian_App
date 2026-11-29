@@ -198,6 +198,29 @@ def validate_resource_contract(report: dict[str, object], expected_source_sha: s
     prior_value = report.get("vm_heap_request_prior_value")
     if prior_value is not None and not isinstance(prior_value, str):
         errors.append("RESOURCE_REPORT_VM_HEAP_REQUEST_PRIOR_VALUE_INVALID")
+    normalizations = report.get("requested_config_normalizations")
+    if not isinstance(normalizations, dict):
+        errors.append("RESOURCE_REPORT_CONFIG_NORMALIZATIONS_MISSING")
+    else:
+        expected_requested = {
+            "hw.cpu.ncore": "4",
+            "hw.ramSize": "4096M",
+            "vm.heapSize": "512",
+            "hw.cpu.arch": "x86_64",
+        }
+        for key, requested_value in expected_requested.items():
+            entry = normalizations.get(key)
+            if not isinstance(entry, dict) or entry.get("requested_value") != requested_value:
+                errors.append(f"RESOURCE_REPORT_CONFIG_NORMALIZATION_MISMATCH:{key}")
+            elif not isinstance(entry.get("prior_values"), list):
+                errors.append(f"RESOURCE_REPORT_CONFIG_NORMALIZATION_PRIOR_VALUES_INVALID:{key}")
+        image = normalizations.get("image.sysdir.1")
+        if not isinstance(image, dict) or not isinstance(image.get("prior_values"), list):
+            errors.append("RESOURCE_REPORT_CONFIG_NORMALIZATION_MISMATCH:image.sysdir.1")
+        elif not str(image.get("requested_value", "")).replace("\\", "/").rstrip("/").endswith(
+            "system-images/android-36/google_apis/x86_64"
+        ):
+            errors.append("RESOURCE_REPORT_CONFIG_NORMALIZATION_MISMATCH:image.sysdir.1")
     return errors
 
 
@@ -301,6 +324,7 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         "generated_config_sha256": None,
         "vm_heap_request_action": "NOT_OBSERVED",
         "vm_heap_request_prior_value": None,
+        "requested_config_normalizations": None,
         "hardware_qemu_ini_sha256": None,
         "guest_proc_swaps_status": "NOT_CAPTURED",
         "guest_proc_swaps_error": None,
@@ -378,6 +402,7 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
             report["generated_config_sha256"] = prelaunch.get("generated_config_sha256")
             report["vm_heap_request_action"] = prelaunch.get("vm_heap_request_action", "NOT_OBSERVED")
             report["vm_heap_request_prior_value"] = prelaunch.get("vm_heap_request_prior_value")
+            report["requested_config_normalizations"] = prelaunch.get("requested_config_normalizations")
         else:
             errors.append("PRELAUNCH_REPORT_MISSING")
         if report["emulator_version"] not in ("NOT_OBSERVED", EXPECTED_EMULATOR_VERSION):

@@ -9,15 +9,17 @@ trap 'if [[ "${KEEP_API36_SMOKE_TEST_ROOT:-false}" == true ]]; then printf "test
 
 mkdir -p "$test_root/bin" "$test_root/home/.android/avd/Fake_API_36.avd" \
   "$test_root/apks" "$test_root/evidence"
-printf 'hw.cpu.ncore=4\nhw.ramSize=4096M\nvm.heapSize=512\nhw.cpu.arch=x86_64\nimage.sysdir.1=system-images/android-36/google_apis/x86_64/\n' \
+printf 'hw.cpu.arch=x86_64\nimage.sysdir.1=system-images/android-36/google_apis/x86_64/\nhw.cpu.ncore=4\nhw.ramSize=4096M\nvm.heapSize=512\n' \
   > "$test_root/home/.android/avd/Fake_API_36.avd/config.ini"
 printf 'fake app apk\n' > "$test_root/apks/app-debug.apk"
 printf 'fake test apk\n' > "$test_root/apks/app-debug-androidTest.apk"
 python3 - "$test_root/evidence" <<'PY'
 import hashlib, json, pathlib, sys
+from scripts.ci.prepare_api36_emulator_avd import normalize_generated_config
 root = pathlib.Path(sys.argv[1])
 source = "a" * 40
 config = (root.parent / "home/.android/avd/Fake_API_36.avd/config.ini").read_text()
+config, config_normalizations = normalize_generated_config(config)
 effective = "hw.ramSize=4096\nvm.heapSize=576M\n"
 config_sha = hashlib.sha256(config.encode()).hexdigest()
 hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
@@ -29,6 +31,7 @@ hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
     "source_sha": source, "status": "PRELAUNCH_CONFIG_PASS",
     "generated_config_sha256": config_sha,
     "vm_heap_request_action": "RETAINED_512_REQUEST", "vm_heap_request_prior_value": "512",
+    "requested_config_normalizations": config_normalizations,
     "config_sha256": config_sha, "hardware_qemu_ini_exists_before_launch": False,
     "emulator_version": "37.3.10.0", "emulator_build_id": "16970787",
     "emulator_binary": "/opt/android-sdk/emulator/emulator",
@@ -60,6 +63,7 @@ hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
     "boot_completed": "1", "config_sha256": config_sha,
     "generated_config_sha256": config_sha,
     "vm_heap_request_action": "RETAINED_512_REQUEST", "vm_heap_request_prior_value": "512",
+    "requested_config_normalizations": config_normalizations,
     "postlaunch_config_sha256": config_sha, "guest_proc_swaps_status": "READABLE",
     "hardware_qemu_ini_sha256": hardware_sha,
 }))

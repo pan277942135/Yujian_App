@@ -12,17 +12,17 @@ import re
 import sys
 
 try:
+    from .prepare_api36_emulator_avd import AvdPreparationError, normalize_generated_config
     from .check_api36_emulator_resources import (
         evaluate_avd_layers,
         parse_ini_text,
-        parse_memory_mb,
         validate_resource_contract,
     )
 except ImportError:  # Executed as a standalone script by the smoke runner.
+    from prepare_api36_emulator_avd import AvdPreparationError, normalize_generated_config
     from check_api36_emulator_resources import (
         evaluate_avd_layers,
         parse_ini_text,
-        parse_memory_mb,
         validate_resource_contract,
     )
 
@@ -74,6 +74,7 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
         if _sha256(evidence["effective_hardware"]) != payload.get("hardware_qemu_ini_sha256"):
             failures.append("RESOURCE_EFFECTIVE_HARDWARE_SHA256_MISMATCH")
 
+        prelaunch = {}
         try:
             prelaunch = json.loads(evidence["prelaunch_report"].read_text(encoding="utf-8"))
             if prelaunch.get("source_sha") != expected_source_sha:
@@ -88,6 +89,8 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
                 failures.append("RESOURCE_VM_HEAP_REQUEST_ACTION_MISMATCH")
             if prelaunch.get("vm_heap_request_prior_value") != payload.get("vm_heap_request_prior_value"):
                 failures.append("RESOURCE_VM_HEAP_REQUEST_PRIOR_VALUE_MISMATCH")
+            if prelaunch.get("requested_config_normalizations") != payload.get("requested_config_normalizations"):
+                failures.append("RESOURCE_CONFIG_NORMALIZATIONS_MISMATCH")
             if prelaunch.get("emulator_version") != payload.get("emulator_version"):
                 failures.append("RESOURCE_PRELAUNCH_EMULATOR_VERSION_MISMATCH")
             if str(prelaunch.get("emulator_build_id")) != str(payload.get("emulator_build_id")):
@@ -102,28 +105,26 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
         before_text = evidence["config_before_launch"].read_text(encoding="utf-8", errors="replace")
         generated_text = evidence["generated_config"].read_text(encoding="utf-8", errors="replace")
         config_values = parse_ini_text(before_text)
-        generated_values = parse_ini_text(generated_text)
-        generated_heaps = generated_values.get("vm.heapSize", [])
-        if not generated_heaps:
-            expected_action = "ADDED_REQUEST"
-            previous_value = None
-        elif len(generated_heaps) == 1:
-            try:
-                previous_mb = parse_memory_mb(generated_heaps[0])
-            except ValueError:
-                previous_mb = None
-            if previous_mb == 512:
-                expected_action = "RETAINED_512_REQUEST"
-                previous_value = generated_heaps[0]
-            elif previous_mb == 228:
-                expected_action = "REPLACED_AOSP_DEFAULT_228_WITH_512"
-                previous_value = generated_heaps[0]
-            else:
-                expected_action = "CONFLICTING_REQUEST"
-                previous_value = generated_heaps[0]
+        try:
+            expected_before_text, expected_normalizations = normalize_generated_config(generated_text)
+        except AvdPreparationError as error:
+            expected_before_text = ""
+            expected_normalizations = None
+            failures.append(f"RESOURCE_GENERATED_CONFIG_NORMALIZATION_INVALID:{error}")
+        if expected_before_text != before_text:
+            failures.append("RESOURCE_NORMALIZED_CONFIG_DOES_NOT_MATCH_GENERATED_CONFIG")
+        if expected_normalizations is not None:
+            if payload.get("requested_config_normalizations") != expected_normalizations:
+                failures.append("RESOURCE_ARTIFACT_CONFIG_NORMALIZATIONS_MISMATCH")
+            if prelaunch.get("requested_config_normalizations") != expected_normalizations:
+                failures.append("RESOURCE_PRELAUNCH_CONFIG_NORMALIZATIONS_MISMATCH")
+            heap_normalization = expected_normalizations["vm.heapSize"]
+            expected_action = heap_normalization["action"]
+            heap_prior_values = heap_normalization["prior_values"]
+            previous_value = ",".join(heap_prior_values) if heap_prior_values else None
         else:
-            expected_action = "CONFLICTING_REQUEST"
-            previous_value = ",".join(generated_heaps)
+            expected_action = "INVALID"
+            previous_value = "INVALID"
         if payload.get("vm_heap_request_action") != expected_action:
             failures.append("RESOURCE_ARTIFACT_VM_HEAP_REQUEST_ACTION_MISMATCH")
         if payload.get("vm_heap_request_prior_value") != previous_value:

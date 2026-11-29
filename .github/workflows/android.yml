@@ -731,8 +731,6 @@ jobs:
           profile: pixel_2
           avd-name: test
           force-avd-creation: 'true'
-          cores: 4
-          ram-size: 4096M
           emulator-build: '16970787'
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4 -memory 4096
@@ -900,6 +898,7 @@ jobs:
           evidence_zip_pass = False
           try:
               import hashlib, zipfile
+              from scripts.ci.prepare_api36_emulator_avd import normalize_generated_config
               checksum_line = evidence_zip_sha.read_text(encoding='utf-8').strip().split('  ', 1)
               assert len(checksum_line) == 2 and checksum_line[1] == evidence_zip.name
               assert hashlib.sha256(evidence_zip.read_bytes()).hexdigest() == checksum_line[0]
@@ -953,6 +952,10 @@ jobs:
                   config_after = archive.read('avd-config-after-launch.ini')
                   hardware = archive.read('hardware-qemu-effective.ini')
                   prelaunch = json.loads(archive.read('avd-prelaunch-report.json'))
+                  normalized_config, config_normalizations = normalize_generated_config(
+                      config_generated.decode('utf-8', errors='strict'))
+                  assert normalized_config.encode('utf-8') == config_before
+                  assert config_normalizations == prelaunch.get('requested_config_normalizations')
                   props = archive.read('device-properties.txt').decode('utf-8', errors='replace')
                   assert hashlib.sha256(config_generated).hexdigest() == resource.get('generated_config_sha256')
                   assert hashlib.sha256(config_before).hexdigest() == resource.get('config_sha256')
@@ -963,6 +966,7 @@ jobs:
                   assert prelaunch.get('generated_config_sha256') == resource.get('generated_config_sha256')
                   assert prelaunch.get('vm_heap_request_action') == resource.get('vm_heap_request_action')
                   assert prelaunch.get('vm_heap_request_prior_value') == resource.get('vm_heap_request_prior_value')
+                  assert prelaunch.get('requested_config_normalizations') == resource.get('requested_config_normalizations')
                   assert prelaunch.get('config_sha256') == resource.get('config_sha256')
                   assert prelaunch.get('emulator_version') == resource.get('emulator_version') == '37.3.10.0'
                   assert str(prelaunch.get('emulator_build_id')) == str(resource.get('emulator_build_id')) == '16970787'
@@ -973,6 +977,12 @@ jobs:
                   assert resource.get('requested_vm_heap_mb') == 512 and resource.get('effective_vm_heap_mb') == 576
                   assert resource.get('vm_heap_request_action') in (
                       'ADDED_REQUEST', 'RETAINED_512_REQUEST', 'REPLACED_AOSP_DEFAULT_228_WITH_512')
+                  config_normalizations = resource.get('requested_config_normalizations')
+                  assert isinstance(config_normalizations, dict)
+                  assert config_normalizations.get('hw.cpu.ncore', {}).get('requested_value') == '4'
+                  assert config_normalizations.get('hw.ramSize', {}).get('requested_value') == '4096M'
+                  assert config_normalizations.get('vm.heapSize', {}).get('requested_value') == '512'
+                  assert config_normalizations.get('hw.cpu.arch', {}).get('requested_value') == 'x86_64'
                   assert resource.get('normalization_reason') == 'AOSP_RAM_BASED_MINIMUM'
                   assert resource.get('unsupported_hw_heap_size_present') is False
                   assert b'vm.heapSize=512' in config_before and b'hw.heapSize=' not in config_before

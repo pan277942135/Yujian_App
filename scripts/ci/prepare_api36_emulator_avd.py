@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 EVIDENCE_DIR = Path("evidence/runtime/recognition-result-api36")
 EXPECTED_CONFIG = {
     "hw.cpu.ncore": "4",
-    "hw.ramSize": "4096",
+    "hw.ramSize": "4096M",
     "vm.heapSize": "512",
 }
 AOSP_DEFAULT_VM_HEAP_MB = 228
@@ -38,9 +38,9 @@ class AvdPreparationError(ValueError):
     pass
 
 
-def _read_ini(path: Path) -> dict[str, list[str]]:
+def _parse_ini_text(text: str) -> dict[str, list[str]]:
     values: dict[str, list[str]] = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith(("#", ";")):
             continue
@@ -48,6 +48,10 @@ def _read_ini(path: Path) -> dict[str, list[str]]:
         if sep:
             values.setdefault(key.strip(), []).append(value.strip())
     return values
+
+
+def _read_ini(path: Path) -> dict[str, list[str]]:
+    return _parse_ini_text(path.read_text(encoding="utf-8"))
 
 
 def _mb(value: str) -> int:
@@ -131,36 +135,61 @@ def _emulator_version_output(binary: Path | None = None) -> str:
     return result.stdout + result.stderr
 
 
-def _validate_and_update_config(config_path: Path) -> dict[str, list[str]]:
-    lines = config_path.read_text(encoding="utf-8").splitlines()
-    values = _read_ini(config_path)
+def normalize_generated_config(text: str) -> tuple[str, dict[str, dict[str, object]]]:
+    """Apply frozen settings to a fresh AVD while retaining its raw input separately.
+
+    android-emulator-runner appends its ``cores`` and ``ram-size`` inputs to
+    config.ini. The workflow intentionally leaves those inputs unset and passes
+    runtime flags instead, so this function can normalize the AVD profile's
+    single defaults without accepting a duplicate/ambiguous configuration.
+    """
+    lines = text.splitlines()
+    values = _parse_ini_text(text)
     if values.get(FORBIDDEN_CONFIG):
         raise AvdPreparationError(
             f"unsupported config {FORBIDDEN_CONFIG} is present: {values[FORBIDDEN_CONFIG]}"
         )
 
+    actions: dict[str, dict[str, object]] = {}
     for key, expected in EXPECTED_CONFIG.items():
         found = values.get(key, [])
         if len(found) > 1:
             raise AvdPreparationError(f"duplicate config {key}: {found}")
-        if found:
-            try:
-                found_mb = _mb(found[0])
-            except AvdPreparationError:
-                found_mb = None
-            if found_mb != int(expected):
-                if key == "vm.heapSize" and found_mb == AOSP_DEFAULT_VM_HEAP_MB:
-                    for index, line in enumerate(lines):
-                        config_key, separator, _ = line.partition("=")
-                        if separator and config_key.strip() == key:
-                            lines[index] = f"{key}={expected}"
-                            break
-                    continue
-                raise AvdPreparationError(
-                    f"conflicting config {key}={found[0]} expected={expected}"
-                )
+
+        prior = found[0] if found else None
+        if key == "hw.cpu.ncore":
+            if prior is None:
+                action = "ADDED_FROZEN_REQUEST"
+            else:
+                if not re.fullmatch(r"\d+", prior) or int(prior) < 1 or int(prior) > 64:
+                    raise AvdPreparationError(f"invalid config {key}={prior!r}")
+                action = "RETAINED_FROZEN_REQUEST" if prior == expected else "NORMALIZED_PROFILE_DEFAULT_TO_FROZEN_REQUEST"
+        elif key == "hw.ramSize":
+            if prior is None:
+                action = "ADDED_FROZEN_REQUEST"
+            else:
+                prior_mb = _mb(prior)
+                if prior_mb <= 0:
+                    raise AvdPreparationError(f"invalid config {key}={prior!r}")
+                action = "RETAINED_FROZEN_REQUEST" if prior_mb == _mb(expected) else "NORMALIZED_PROFILE_DEFAULT_TO_FROZEN_REQUEST"
         else:
-            lines.append(f"{key}={expected}")
+            if prior is None:
+                action = "ADDED_REQUEST"
+            else:
+                prior_mb = _mb(prior)
+                if prior_mb == 512:
+                    action = "RETAINED_512_REQUEST"
+                elif prior_mb == AOSP_DEFAULT_VM_HEAP_MB:
+                    action = "REPLACED_AOSP_DEFAULT_228_WITH_512"
+                else:
+                    raise AvdPreparationError(
+                        f"conflicting config {key}={prior} expected=512 or AOSP default 228"
+                    )
+        actions[key] = {
+            "action": action,
+            "prior_values": found,
+            "requested_value": expected,
+        }
 
     for key, expected in {
         "hw.cpu.arch": "x86_64",
@@ -170,15 +199,39 @@ def _validate_and_update_config(config_path: Path) -> dict[str, list[str]]:
             raise AvdPreparationError(
                 f"config {key}={found or 'MISSING'} expected exactly one {expected}"
             )
+        actions[key] = {
+            "action": "VALIDATED_SINGLE_MATCHING_VALUE",
+            "prior_values": found,
+            "requested_value": expected,
+        }
 
     image_values = values.get("image.sysdir.1", [])
     if len(image_values) != 1 or not image_values[0].replace("\\", "/").rstrip("/").endswith(EXPECTED_IMAGE_SUFFIX):
         raise AvdPreparationError(
             f"config image.sysdir.1={image_values or 'MISSING'} expected API36/google_apis/x86_64"
         )
+    actions["image.sysdir.1"] = {
+        "action": "VALIDATED_SINGLE_MATCHING_VALUE",
+        "prior_values": image_values,
+        "requested_value": image_values[0],
+    }
 
-    updated = "\n".join(lines) + "\n"
+    mutable_keys = set(EXPECTED_CONFIG)
+    preserved = []
+    for line in lines:
+        key, separator, _ = line.partition("=")
+        if separator and key.strip() in mutable_keys:
+            continue
+        preserved.append(line)
+    updated = "\n".join([*preserved, *(f"{key}={value}" for key, value in EXPECTED_CONFIG.items())]) + "\n"
+    return updated, actions
+
+
+def _validate_and_update_config(
+    config_path: Path,
+) -> tuple[dict[str, list[str]], dict[str, dict[str, object]]]:
     original = config_path.read_text(encoding="utf-8")
+    updated, actions = normalize_generated_config(original)
     if updated != original:
         config_path.write_text(updated, encoding="utf-8")
     final = _read_ini(config_path)
@@ -187,9 +240,11 @@ def _validate_and_update_config(config_path: Path) -> dict[str, list[str]]:
     for key, expected in EXPECTED_CONFIG.items():
         if len(final.get(key, [])) != 1:
             raise AvdPreparationError(f"config {key} is not unique after preparation")
-        if _mb(final[key][0]) != int(expected):
+        expected_value = int(expected) if key == "hw.cpu.ncore" else _mb(expected)
+        actual_value = int(final[key][0]) if key == "hw.cpu.ncore" else _mb(final[key][0])
+        if actual_value != expected_value:
             raise AvdPreparationError(f"config {key} changed during preparation")
-    return final
+    return final, actions
 
 
 def prepare_avd(
@@ -214,20 +269,6 @@ def prepare_avd(
     evidence_dir.mkdir(parents=True, exist_ok=True)
     generated_config_snapshot = evidence_dir / "avd-config-generated.txt"
     generated_config_snapshot.write_bytes(config_path.read_bytes())
-    generated_config_values = _read_ini(config_path)
-    generated_heap_values = generated_config_values.get("vm.heapSize", [])
-    if not generated_heap_values:
-        vm_heap_request_action = "ADDED_REQUEST"
-        vm_heap_request_prior_value: str | None = None
-    elif len(generated_heap_values) == 1 and _mb(generated_heap_values[0]) == 512:
-        vm_heap_request_action = "RETAINED_512_REQUEST"
-        vm_heap_request_prior_value = generated_heap_values[0]
-    elif len(generated_heap_values) == 1 and _mb(generated_heap_values[0]) == AOSP_DEFAULT_VM_HEAP_MB:
-        vm_heap_request_action = "REPLACED_AOSP_DEFAULT_228_WITH_512"
-        vm_heap_request_prior_value = generated_heap_values[0]
-    else:
-        vm_heap_request_action = "CONFLICTING_REQUEST"
-        vm_heap_request_prior_value = ",".join(generated_heap_values)
 
     # A forced fresh AVD must not arrive with a generated post-launch profile.
     # Preserve the bytes and fail closed; never delete it to manufacture a pass.
@@ -240,7 +281,11 @@ def prepare_avd(
             "hardware-qemu.ini already exists before fresh AVD launch; preserved in place"
         )
 
-    config_values = _validate_and_update_config(config_path)
+    config_values, requested_config_normalizations = _validate_and_update_config(config_path)
+    vm_heap_normalization = requested_config_normalizations["vm.heapSize"]
+    vm_heap_request_action = str(vm_heap_normalization["action"])
+    vm_heap_prior_values = vm_heap_normalization["prior_values"]
+    vm_heap_request_prior_value = ",".join(vm_heap_prior_values) if vm_heap_prior_values else None
     emulator_binary = (
         Path(emulator_binary_path)
         if emulator_binary_path is not None
@@ -287,6 +332,7 @@ def prepare_avd(
         "generated_config_sha256": _sha256(generated_config_snapshot),
         "vm_heap_request_action": vm_heap_request_action,
         "vm_heap_request_prior_value": vm_heap_request_prior_value,
+        "requested_config_normalizations": requested_config_normalizations,
         "unsupported_hw_heap_size_present": False,
         "avd_dir": str(avd_dir),
         "config_sha256": _sha256(config_path),

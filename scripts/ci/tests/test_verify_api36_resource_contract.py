@@ -4,31 +4,22 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from scripts.ci.prepare_api36_emulator_avd import normalize_generated_config
 from scripts.ci.verify_api36_resource_contract import verify_report
 
 
 SOURCE_SHA = "a" * 40
-CONFIG = """hw.cpu.ncore=4
-hw.ramSize=4096M
-vm.heapSize=512
-hw.cpu.arch=x86_64
-image.sysdir.1=system-images/android-36/google_apis/x86_64/
-"""
 GENERATED_CONFIG = """hw.cpu.ncore=4
 hw.ramSize=4096M
 vm.heapSize=228
 hw.cpu.arch=x86_64
 image.sysdir.1=system-images/android-36/google_apis/x86_64/
 """
+CONFIG, CONFIG_NORMALIZATIONS = normalize_generated_config(GENERATED_CONFIG)
 EFFECTIVE = """hw.ramSize=4096
 vm.heapSize=576M
 """
-POSTLAUNCH_CONFIG = """hw.cpu.ncore=4
-hw.ramSize=4096M
-vm.heapSize=228
-hw.cpu.arch=x86_64
-image.sysdir.1=system-images/android-36/google_apis/x86_64/
-"""
+POSTLAUNCH_CONFIG = CONFIG.replace("vm.heapSize=512", "vm.heapSize=228")
 
 
 def passing_report():
@@ -61,6 +52,7 @@ def passing_report():
         "generated_config_sha256": hashlib.sha256(GENERATED_CONFIG.encode()).hexdigest(),
         "vm_heap_request_action": "REPLACED_AOSP_DEFAULT_228_WITH_512",
         "vm_heap_request_prior_value": "228",
+        "requested_config_normalizations": CONFIG_NORMALIZATIONS,
         "config_sha256": hashlib.sha256(CONFIG.encode()).hexdigest(),
         "postlaunch_config_sha256": hashlib.sha256(POSTLAUNCH_CONFIG.encode()).hexdigest(),
         "hardware_qemu_ini_sha256": hashlib.sha256(EFFECTIVE.encode()).hexdigest(),
@@ -99,6 +91,7 @@ def write_passing_evidence(directory: Path, report=None):
         "generated_config_sha256": report["generated_config_sha256"],
         "vm_heap_request_action": report["vm_heap_request_action"],
         "vm_heap_request_prior_value": report["vm_heap_request_prior_value"],
+        "requested_config_normalizations": report["requested_config_normalizations"],
         "config_sha256": report["config_sha256"],
         "emulator_version": "37.3.10.0",
         "emulator_build_id": "16970787",

@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -37,6 +38,16 @@ def prepare(root: Path, config: str = CONFIG, **kwargs):
 
 
 class Api36AvdPreparationTest(unittest.TestCase):
+    def test_emulator_runner_does_not_append_duplicate_cpu_ram_config(self):
+        workflow = Path(".github/workflows/android.yml").read_text(encoding="utf-8")
+        start = workflow.index("      - name: Run production AUTO smoke on API 36")
+        end = workflow.index("      - name: Record early API36 infrastructure failure", start)
+        runner = workflow[start:end]
+        self.assertIsNone(re.search(r"^\s+cores:\s*4\s*$", runner, re.M))
+        self.assertIsNone(re.search(r"^\s+ram-size:\s*4096M\s*$", runner, re.M))
+        self.assertIn("-cores 4", runner)
+        self.assertIn("-memory 4096", runner)
+
     def test_version_probe_prefers_the_binary_emulator_runner_launches(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -117,6 +128,35 @@ class Api36AvdPreparationTest(unittest.TestCase):
             self.assertNotIn("vm.heapSize=228", requested)
             self.assertEqual("REPLACED_AOSP_DEFAULT_228_WITH_512", report["vm_heap_request_action"])
             self.assertEqual("228", report["vm_heap_request_prior_value"])
+
+    def test_normalizes_pixel_profile_cpu_ram_and_heap_defaults_with_provenance(self):
+        profile = """hw.cpu.ncore=2
+hw.ramSize=1536M
+vm.heapSize=228
+hw.cpu.arch=x86_64
+image.sysdir.1=system-images/android-36/google_apis/x86_64/
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            avd, evidence, report = prepare(root, profile)
+            generated = (evidence / "avd-config-generated.txt").read_text(encoding="utf-8")
+            normalized = (evidence / "avd-config-before-launch.txt").read_text(encoding="utf-8")
+            self.assertEqual(profile, generated)
+            self.assertEqual(1, normalized.count("hw.cpu.ncore=4\n"))
+            self.assertEqual(1, normalized.count("hw.ramSize=4096M\n"))
+            self.assertEqual(1, normalized.count("vm.heapSize=512\n"))
+            actions = report["requested_config_normalizations"]
+            self.assertEqual(["2"], actions["hw.cpu.ncore"]["prior_values"])
+            self.assertEqual("NORMALIZED_PROFILE_DEFAULT_TO_FROZEN_REQUEST", actions["hw.cpu.ncore"]["action"])
+            self.assertEqual(["1536M"], actions["hw.ramSize"]["prior_values"])
+            self.assertEqual("NORMALIZED_PROFILE_DEFAULT_TO_FROZEN_REQUEST", actions["hw.ramSize"]["action"])
+            self.assertEqual(["228"], actions["vm.heapSize"]["prior_values"])
+            self.assertEqual(actions["vm.heapSize"]["action"], report["vm_heap_request_action"])
+
+    def test_rejects_duplicate_runner_overrides_instead_of_guessing_precedence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(AvdPreparationError, "duplicate config hw.cpu.ncore"):
+                prepare(Path(directory), CONFIG + "hw.cpu.ncore=4\n")
 
     def test_never_deletes_or_rewrites_a_preexisting_effective_profile(self):
         with tempfile.TemporaryDirectory() as directory:

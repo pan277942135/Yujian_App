@@ -17,6 +17,7 @@ from validate_recognition_result_api36_smoke import (  # noqa: E402
     TARGET_METHOD,
     validate_run,
 )
+from scripts.ci.prepare_api36_emulator_avd import normalize_generated_config
 
 
 SOURCE_SHA = "a" * 40
@@ -63,23 +64,26 @@ def instrumentation_log(include_finish=True, crashed=False, final_code=-1):
 
 
 def write_resource_contract(evidence_dir):
-    config = (
+    generated_config = (
         "hw.cpu.ncore=4\nhw.ramSize=4096M\nvm.heapSize=512\n"
         "hw.cpu.arch=x86_64\nimage.sysdir.1=system-images/android-36/google_apis/x86_64/\n"
     )
+    config, config_normalizations = normalize_generated_config(generated_config)
     effective = "hw.ramSize=4096\nvm.heapSize=576M\n"
+    generated_sha = hashlib.sha256(generated_config.encode()).hexdigest()
     config_sha = hashlib.sha256(config.encode()).hexdigest()
     hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
-    (evidence_dir / "avd-config-generated.txt").write_text(config, encoding="utf-8")
+    (evidence_dir / "avd-config-generated.txt").write_text(generated_config, encoding="utf-8")
     (evidence_dir / "avd-config-before-launch.txt").write_text(config, encoding="utf-8")
     (evidence_dir / "avd-config-after-launch.ini").write_text(config, encoding="utf-8")
     (evidence_dir / "hardware-qemu-effective.ini").write_text(effective, encoding="utf-8")
     (evidence_dir / "avd-prelaunch-report.json").write_text(json.dumps({
         "source_sha": SOURCE_SHA,
         "status": "PRELAUNCH_CONFIG_PASS",
-        "generated_config_sha256": config_sha,
+        "generated_config_sha256": generated_sha,
         "vm_heap_request_action": "RETAINED_512_REQUEST",
         "vm_heap_request_prior_value": "512",
+        "requested_config_normalizations": config_normalizations,
         "config_sha256": config_sha,
         "emulator_version": "37.3.10.0",
         "emulator_build_id": "16970787",
@@ -129,9 +133,10 @@ def write_resource_contract(evidence_dir):
         "guest_dalvik_vm_heapsize_mb": 576,
         "guest_mem_total_kb": 4000000,
         "boot_completed": "1",
-        "generated_config_sha256": config_sha,
+        "generated_config_sha256": generated_sha,
         "vm_heap_request_action": "RETAINED_512_REQUEST",
         "vm_heap_request_prior_value": "512",
+        "requested_config_normalizations": config_normalizations,
         "config_sha256": config_sha,
         "postlaunch_config_sha256": config_sha,
         "hardware_qemu_ini_sha256": hardware_sha,
