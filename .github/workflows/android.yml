@@ -573,16 +573,17 @@ jobs:
   # marker keeps this production-model flow opt-in while preserving the normal
   # Android CI cost for unrelated updates.
   recognition-result-api36-smoke:
-    if: ${{ always() && github.event_name == 'push' && github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[recognition-result-api36-smoke]') }}
+    if: ${{ always() && github.event_name == 'push' && github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[recognition-result-api36-smoke]') && needs.api36-kvm-preflight-primary.outputs.classification == 'KVM_READY' }}
     needs:
       - build
       - api36-kvm-preflight-summary
-    runs-on: ${{ needs.api36-kvm-preflight-summary.outputs.runner || 'ubuntu-24.04' }}
+      - api36-kvm-preflight-primary
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       SOURCE_SHA: ${{ needs.build.outputs.source_sha || github.sha }}
       BUILD_PASS: ${{ needs.build.result == 'success' }}
-      KVM_READY: ${{ needs.api36-kvm-preflight-summary.outputs.classification == 'KVM_READY' }}
+      KVM_READY: ${{ needs.api36-kvm-preflight-primary.outputs.classification == 'KVM_READY' }}
       API36_FULL_ACCEPTANCE_MODE: 'true'
     steps:
       - name: Checkout exact source commit
@@ -682,7 +683,7 @@ jobs:
           assert contract.get('build_sha') == os.environ['SOURCE_SHA'], contract.get('build_sha')
           PY
 
-      - name: Create and verify API 36 AVD resource configuration
+      - name: Set API 36 AVD home for forced fresh creation
         if: ${{ needs.build.result == 'success' }}
         run: |
           set -euo pipefail
@@ -690,39 +691,32 @@ jobs:
           mkdir -p "$evidence"
           avd_home="$HOME/.android/avd"
           avd_name=test
-          avd_config="$avd_home/$avd_name.avd/config.ini"
           export ANDROID_AVD_HOME="$avd_home"
+          export YUJIAN_API36_AVD_NAME="$avd_name"
           printf 'ANDROID_AVD_HOME=%s\n' "$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          printf 'YUJIAN_API36_AVD_NAME=%s\n' "$YUJIAN_API36_AVD_NAME" >> "$GITHUB_ENV"
           mkdir -p "$avd_home"
-          if [[ ! -f "$avd_config" ]]; then
-            printf 'no\n' | avdmanager create avd --force -n "$avd_name" \
-              --package 'system-images;android-36;google_apis;x86_64' --device pixel_2
-          fi
-          test -f "$avd_config"
-          sed -i -E '/^[[:space:]]*(hw\.(cpu\.ncore|ramSize|heapSize)|vm\.heapSize)[[:space:]]*=/d' "$avd_config"
-          printf '%s\n' 'hw.cpu.ncore=4' 'hw.ramSize=4096' 'hw.heapSize=512' 'vm.heapSize=512' >> "$avd_config"
-          {
-            printf 'avd_home=%s\navd_name=%s\navd_config=%s\n' "$avd_home" "$avd_name" "$avd_config"
-            printf '%s\n' '--- avdmanager list avd -c ---'
-            avdmanager list avd -c
-            printf '%s\n' '--- active AVD CPU, RAM, heap, ABI and image config ---'
-            grep -E '^[[:space:]]*(hw\.(ramSize|heapSize|cpu\.(arch|ncore))|vm\.heapSize|image\.sysdir\.1)=' "$avd_config"
-            cat "$avd_config"
-          } | tee "$evidence/avd-config-before-launch.txt"
-          python3 - "$avd_config" <<'PY'
-          import pathlib, sys
-          config = {}
-          for line in pathlib.Path(sys.argv[1]).read_text(encoding='utf-8').splitlines():
-              key, sep, value = line.partition('=')
-              if sep:
-                  config[key.strip()] = value.strip()
-          assert config.get('hw.cpu.ncore') == '4', config.get('hw.cpu.ncore')
-          assert config.get('hw.ramSize') == '4096', config.get('hw.ramSize')
-          assert config.get('hw.heapSize') == '512', config.get('hw.heapSize')
-          assert config.get('vm.heapSize') == '512', config.get('vm.heapSize')
-          assert config.get('hw.cpu.arch') == 'x86_64', config.get('hw.cpu.arch')
-          image = config.get('image.sysdir.1', '').replace(chr(92), '/').rstrip('/')
-          assert image.endswith('system-images/android-36/google_apis/x86_64'), image
+          printf 'avd_home=%s\navd_name=%s\ncreation=FORCED_FRESH_BY_ANDROID_EMULATOR_RUNNER\n' \
+            "$avd_home" "$avd_name" | tee "$evidence/avd-home-preflight.txt"
+          python3 - "$SOURCE_SHA" "$evidence/source-lock.json" <<'PY'
+          import datetime, json, pathlib, subprocess, sys
+          source_sha, output = sys.argv[1:]
+          checked_out = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+          parent_sha = subprocess.check_output(['git', 'rev-parse', 'HEAD^'], text=True).strip()
+          main_ref = subprocess.check_output(['git', 'ls-remote', 'origin', 'refs/heads/main'], text=True).strip()
+          main_sha = main_ref.split()[0] if main_ref else ''
+          if checked_out != source_sha or len(main_sha) != 40:
+              raise SystemExit(f'SOURCE_LOCK_FAILED checkout={checked_out} source={source_sha} main={main_sha}')
+          record = {
+              'source_sha': source_sha,
+              'parent_sha': parent_sha,
+              'main_sha': main_sha,
+              'branch': __import__('os').environ.get('GITHUB_REF_NAME', 'unknown'),
+              'pull_request': 346,
+              'runner': 'ubuntu-24.04',
+              'recorded_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+          }
+          pathlib.Path(output).write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
           PY
 
       - name: Run production AUTO smoke on API 36
@@ -736,10 +730,10 @@ jobs:
           target: google_apis
           profile: pixel_2
           avd-name: test
-          force-avd-creation: 'false'
+          force-avd-creation: 'true'
           cores: 4
           ram-size: 4096M
-          heap-size: 512M
+          emulator-build: '16970787'
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -cores 4 -memory 4096
           emulator-boot-timeout: 600
@@ -765,7 +759,7 @@ jobs:
             path, source_sha, kvm, build_result, smoke_result = sys.argv[1:]
             resource_report = pathlib.Path(path).parent / 'emulator-resources.txt'
             resource_failure = next((line.strip() for line in resource_report.read_text().splitlines()
-                                     if line.startswith('API36_EMULATOR_RESOURCES_FAIL=')), None) if resource_report.is_file() else None
+                                     if line.startswith('API36_RESOURCE_CONTRACT_FAIL=')), None) if resource_report.is_file() else None
             failure_reason = resource_failure or f'SMOKE_DID_NOT_WRITE_RUNTIME_RESULT:kvm={kvm}:build={build_result}:runner={smoke_result}'
             payload = {
                 'source_sha': source_sha,
@@ -784,6 +778,7 @@ jobs:
                 'KVM_READY': kvm == 'KVM_READY',
                 'emulator_boot_pass': False,
                 'EMULATOR_BOOT_PASS': False,
+                'API36_RESOURCE_CONTRACT_PASS': False,
                 'AUTO_SMOKE_PASS': False,
                 'DEVICE_QA_PENDING': True,
             }
@@ -856,7 +851,7 @@ jobs:
         run: |
           set -euo pipefail
           evidence=evidence/runtime/recognition-result-api36
-          archive="evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip"
+          archive="evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip"
           mkdir -p evidence/runtime
           source_diff="$evidence/source-diff.patch"
           git diff HEAD^ HEAD > "$source_diff"
@@ -866,7 +861,7 @@ jobs:
               > build/runtime-apks/signature_report.txt 2>&1 || true
           fi
           python3 scripts/ci/package_api36_evidence.py \
-            --root "$evidence" --output "$archive" --v33 --source-sha "$SOURCE_SHA" \
+            --root "$evidence" --output "$archive" --v34 --source-sha "$SOURCE_SHA" \
             --source-diff "$source_diff" --apk-dir build/runtime-apks \
             --model-contract build/runtime-apks/model_release_contract.json
 
@@ -874,11 +869,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE-${{ needs.build.outputs.source_sha || github.sha }}
+          name: YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE-${{ needs.build.outputs.source_sha || github.sha }}
           path: |
             evidence/runtime/recognition-result-api36
-            evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip
-            evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip.sha256
+            evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip
+            evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip.sha256
           if-no-files-found: warn
           retention-days: 30
 
@@ -900,7 +895,7 @@ jobs:
               raise SystemExit(1)
           classification = result.get('classification', 'UNKNOWN')
           failures = []
-          evidence_zip = __import__('pathlib').Path('evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip')
+          evidence_zip = __import__('pathlib').Path('evidence/runtime/YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip')
           evidence_zip_sha = evidence_zip.with_suffix(evidence_zip.suffix + '.sha256')
           evidence_zip_pass = False
           try:
@@ -913,6 +908,11 @@ jobs:
                   members = set(archive.namelist())
                   required_members = {
                       'manifest.json', 'source_head.txt', 'source_diff.patch', 'SHA256SUMS',
+                      'source-lock.json', 'avd-prelaunch-report.json', 'avd-config-before-launch.txt',
+                      'avd-config-after-launch.ini', 'guest-proc-meminfo.txt', 'guest-proc-cpuinfo.txt',
+                      'hardware-qemu-effective.ini', 'emulator-version.txt', 'emulator-resource-contract.json',
+                      'emulator-resources.txt', 'device-readiness.txt', 'device-properties.txt',
+                      'host-memory-preflight.txt', 'host-memory-snapshots.txt', 'emulator-memory-snapshots.txt',
                       'runtime/runtime_initialization_timeline.json', 'runtime/runtime_ready_report.json',
                       'runtime/model_runtime_state.json', 'native/native_session_state_trace.json',
                       'native/native_run_lease_trace.json', 'native/termination_trace.json',
@@ -934,6 +934,47 @@ jobs:
                       'reports/performance_comparison.md', 'reports/final_acceptance_report.md',
                   }
                   assert required_members <= members, sorted(required_members - members)
+                  checksum_metadata = {'manifest.json', 'SHA256SUMS', 'evidence-sha256sums.txt'}
+                  checksum_text = archive.read('evidence-sha256sums.txt').decode('utf-8')
+                  assert archive.read('SHA256SUMS').decode('utf-8') == checksum_text
+                  checksums = {}
+                  for line in checksum_text.splitlines():
+                      digest, relative = line.split('  ', 1)
+                      assert relative not in checksums, f'duplicate evidence checksum: {relative}'
+                      checksums[relative] = digest
+                      assert relative in members, f'evidence member missing: {relative}'
+                      assert hashlib.sha256(archive.read(relative)).hexdigest() == digest, f'evidence hash mismatch: {relative}'
+                  assert set(checksums) | checksum_metadata == members
+                  resource = json.loads(archive.read('emulator-resource-contract.json'))
+                  config_before = archive.read('avd-config-before-launch.txt')
+                  config_after = archive.read('avd-config-after-launch.ini')
+                  hardware = archive.read('hardware-qemu-effective.ini')
+                  prelaunch = json.loads(archive.read('avd-prelaunch-report.json'))
+                  props = archive.read('device-properties.txt').decode('utf-8', errors='replace')
+                  assert hashlib.sha256(config_before).hexdigest() == resource.get('config_sha256')
+                  assert hashlib.sha256(config_after).hexdigest() == resource.get('config_sha256')
+                  assert hashlib.sha256(hardware).hexdigest() == resource.get('hardware_qemu_ini_sha256')
+                  assert prelaunch.get('source_sha') == expected_sha
+                  assert prelaunch.get('status') == 'PRELAUNCH_CONFIG_PASS'
+                  assert prelaunch.get('hardware_qemu_ini_exists_before_launch') is False
+                  assert resource.get('source_sha') == expected_sha
+                  assert resource.get('status') == 'PASS' and resource.get('resource_gate') == 'PASS'
+                  assert resource.get('requested_vm_heap_mb') == 512 and resource.get('effective_vm_heap_mb') == 576
+                  assert resource.get('normalization_reason') == 'AOSP_RAM_BASED_MINIMUM'
+                  assert resource.get('unsupported_hw_heap_size_present') is False
+                  assert b'vm.heapSize=512' in config_before and b'hw.heapSize=' not in config_before
+                  assert b'vm.heapSize=576' in hardware and b'hw.heapSize=' not in hardware
+                  assert '[dalvik.vm.heapsize]: [576m]' in props
+                  assert '[ro.build.version.sdk]: [36]' in props
+                  assert '[ro.product.cpu.abi]: [x86_64]' in props
+                  lock = json.loads(archive.read('source-lock.json'))
+                  assert lock.get('source_sha') == expected_sha and lock.get('status') != 'NOT_CAPTURED'
+                  assert len(lock.get('parent_sha', '')) == 40 and len(lock.get('main_sha', '')) == 40
+                  assert lock.get('pull_request') == 346 and lock.get('runner') == 'ubuntu-24.04'
+                  guest_meminfo = archive.read('guest-proc-meminfo.txt').decode('utf-8', errors='replace')
+                  guest_cpuinfo = archive.read('guest-proc-cpuinfo.txt').decode('utf-8', errors='replace')
+                  assert f"MemTotal: {resource.get('guest_mem_total_kb')} kB" in guest_meminfo
+                  assert guest_cpuinfo.count('processor') == 4
                   required_photo_dirs = ('photos/photo_identity/', 'photos/detector/', 'photos/classifier/',
                                          'photos/encoder/', 'photos/decoder/', 'photos/masks/',
                                          'photos/contours/', 'photos/fish_paths/')
@@ -945,7 +986,7 @@ jobs:
               failures.append('SOURCE_SHA_MISMATCH')
           if smoke_outcome != 'success':
               failures.append('SMOKE_RUNNER_STEP_NOT_SUCCESS')
-          common = ('BUILD_PASS', 'KVM_READY', 'EMULATOR_BOOT_PASS')
+          common = ('BUILD_PASS', 'KVM_READY', 'EMULATOR_BOOT_PASS', 'API36_RESOURCE_CONTRACT_PASS')
           required = common + (
               'CLASSIFIER_TFLITE_RUNTIME_PASS', 'PRODUCTION_REVEAL_INSTRUMENTATION_PASS',
               'FOUR_FISH_MASK_REGRESSION_PASS', 'FIVE_DISTINCT_PHOTO_WORKLOAD_PASS',
@@ -957,7 +998,7 @@ jobs:
           for field in required:
               if result.get(field) is not True:
                   failures.append(f'{field}_NOT_TRUE')
-          expected_classification = 'YUJIAN_API36_V3_3_FULL_PASS'
+          expected_classification = 'YUJIAN_API36_V3_4_FULL_ACCEPTANCE_PASS'
           if classification != expected_classification:
               failures.append(f'CLASSIFICATION_NOT_{expected_classification}')
           if not evidence_zip_pass:
@@ -974,8 +1015,23 @@ jobs:
               with zipfile.ZipFile(evidence_zip) as archive:
                   manifest = json.loads(archive.read('manifest.json'))
                   source_head = archive.read('source_head.txt').decode().strip()
+                  source_lock = json.loads(archive.read('source-lock.json'))
               if manifest.get('source_sha') != expected_sha or source_head != expected_sha:
                   failures.append('EVIDENCE_SOURCE_HEAD_MISMATCH')
+              if source_lock.get('source_sha') != expected_sha or source_lock.get('status') == 'NOT_CAPTURED':
+                  failures.append('EVIDENCE_SOURCE_LOCK_SHA_MISMATCH')
+              if (not isinstance(source_lock.get('parent_sha'), str) or len(source_lock['parent_sha']) != 40 or
+                  not isinstance(source_lock.get('main_sha'), str) or len(source_lock['main_sha']) != 40 or
+                  source_lock.get('pull_request') != 346 or source_lock.get('runner') != 'ubuntu-24.04'):
+                  failures.append('EVIDENCE_SOURCE_LOCK_INCOMPLETE')
+              with zipfile.ZipFile(evidence_zip) as archive:
+                  members = set(archive.namelist())
+                  screenshot_files = [name for name in members if name.startswith('instrumentation/screenshots/') and name.lower().endswith(('.png', '.jpg', '.jpeg')) and 'NOT_CAPTURED' not in name]
+                  video_files = [name for name in members if name.startswith('instrumentation/videos/') and name.endswith('.mp4')]
+                  if not screenshot_files:
+                      failures.append('EVIDENCE_SCREENSHOTS_MISSING')
+                  if not video_files:
+                      failures.append('EVIDENCE_SCREEN_RECORDING_MISSING')
           except Exception as exc:
               failures.append(f'EVIDENCE_SOURCE_HEAD_INVALID:{type(exc).__name__}')
           if failures:
@@ -1002,7 +1058,7 @@ jobs:
       - name: Download API36 end-to-end evidence
         uses: actions/download-artifact@v4
         with:
-          name: YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE-${{ needs.build.outputs.source_sha }}
+          name: YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE-${{ needs.build.outputs.source_sha }}
           path: build/api36-evidence
 
       - name: Verify exact-head PASS and prepare release assets
@@ -1016,7 +1072,7 @@ jobs:
           python3 - <<'PY'
           import hashlib, json, os, pathlib, zipfile
           sha = os.environ['SOURCE_SHA']
-          evidence_archive = pathlib.Path('build/api36-evidence/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip')
+          evidence_archive = pathlib.Path('build/api36-evidence/YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip')
           evidence_archive_sha = evidence_archive.with_suffix(evidence_archive.suffix + '.sha256')
           assert hashlib.sha256(evidence_archive.read_bytes()).hexdigest() == \
               evidence_archive_sha.read_text(encoding='utf-8').split('  ', 1)[0]
@@ -1028,8 +1084,9 @@ jobs:
           assert result['source_sha'] == sha
           assert result['e2e_acceptance_mode'] == 'API36_FULL_ACCEPTANCE'
           assert result['API36_FULL_ACCEPTANCE_PASS'] is True
-          assert result['classification'] == 'YUJIAN_API36_V3_3_FULL_PASS'
-          required = ('CLASSIFIER_TFLITE_RUNTIME_PASS', 'PRODUCTION_REVEAL_INSTRUMENTATION_PASS',
+          assert result['API36_RESOURCE_CONTRACT_PASS'] is True
+          assert result['classification'] == 'YUJIAN_API36_V3_4_FULL_ACCEPTANCE_PASS'
+          required = ('API36_RESOURCE_CONTRACT_PASS', 'CLASSIFIER_TFLITE_RUNTIME_PASS', 'PRODUCTION_REVEAL_INSTRUMENTATION_PASS',
                       'FOUR_FISH_MASK_REGRESSION_PASS', 'FIVE_DISTINCT_PHOTO_WORKLOAD_PASS',
                       'TEN_CACHE_MISS_PASS', 'FIVE_CACHE_HIT_PASS', 'THREE_COLD_START_PASS',
                       'FISHMASK_DEMO_PERFORMANCE_BASELINE_PASS', 'AUTO_PRODUCTION_SMOKE_PASS',
@@ -1038,16 +1095,16 @@ jobs:
           assert all(result.get(field) is True for field in required), result.get('failed_acceptance_gates')
           apk = pathlib.Path('build/runtime-apks/app-debug.apk')
           digest = hashlib.sha256(apk.read_bytes()).hexdigest()
-          release_apk = pathlib.Path('build/runtime-apks/YuJian_API36_V3_3_Debug.apk')
+          release_apk = pathlib.Path('build/runtime-apks/YuJian_API36_V3_4_Debug.apk')
           release_apk.write_bytes(apk.read_bytes())
-          pathlib.Path('build/runtime-apks/apk_sha256.txt').write_text(f'{digest}  YuJian_API36_V3_3_Debug.apk\n')
+          pathlib.Path('build/runtime-apks/apk_sha256.txt').write_text(f'{digest}  YuJian_API36_V3_4_Debug.apk\n')
           signature = pathlib.Path('build/runtime-apks/signature_report.txt')
           assert signature.is_file() and 'Verified' in signature.read_text(encoding='utf-8')
           metadata = {'source_sha': sha, 'run_id': os.environ['GITHUB_RUN_ID'], 'apk_sha256': digest,
-                      'apk_size_bytes': apk.stat().st_size, 'api36_v3_3_full_acceptance': 'PASS'}
+                      'apk_size_bytes': apk.stat().st_size, 'api36_v3_4_full_acceptance': 'PASS'}
           pathlib.Path('build/runtime-apks/build-metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
-          pathlib.Path('build/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip').write_bytes(evidence_archive.read_bytes())
-          with zipfile.ZipFile('build/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip') as archive:
+          pathlib.Path('build/YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip').write_bytes(evidence_archive.read_bytes())
+          with zipfile.ZipFile('build/YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip') as archive:
               assert archive.testzip() is None
           PY
 
@@ -1059,42 +1116,42 @@ jobs:
           set -euo pipefail
           tag="yujian-debug-${SOURCE_SHA}"
           release_assets=(
-            build/runtime-apks/YuJian_API36_V3_3_Debug.apk
+            build/runtime-apks/YuJian_API36_V3_4_Debug.apk
             build/runtime-apks/apk_sha256.txt
             build/runtime-apks/build-metadata.json
-            build/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip
+            build/YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip
           )
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "${release_assets[@]}"
           else
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
-              --title "YuJian Debug ${SOURCE_SHA:0:7} API36 V3.3 Full Acceptance" \
-              --notes "Exact HEAD $SOURCE_SHA; all V3.3 API36 hosted acceptance gates passed in run $GITHUB_RUN_ID." \
+              --title "YuJian Debug ${SOURCE_SHA:0:7} API36 V3.4 Full Acceptance" \
+              --notes "Exact HEAD $SOURCE_SHA; all V3.4 API36 hosted acceptance gates passed in run $GITHUB_RUN_ID." \
               "${release_assets[@]}"
           fi
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" \
             > build/release-verification.json
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
-            --pattern 'YuJian_API36_V3_3_Debug.apk' --pattern 'apk_sha256.txt' \
-            --pattern 'build-metadata.json' --pattern 'YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip' \
+            --pattern 'YuJian_API36_V3_4_Debug.apk' --pattern 'apk_sha256.txt' \
+            --pattern 'build-metadata.json' --pattern 'YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip' \
             --dir build/release-verification
           python3 - <<'PY'
           import hashlib, json, pathlib
           metadata = json.loads(pathlib.Path('build/release-verification.json').read_text())
           assets = {asset['name']: asset for asset in metadata['assets']}
-          names = {'YuJian_API36_V3_3_Debug.apk', 'apk_sha256.txt', 'build-metadata.json',
-                   'YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip'}
+          names = {'YuJian_API36_V3_4_Debug.apk', 'apk_sha256.txt', 'build-metadata.json',
+                   'YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip'}
           assert names <= assets.keys(), sorted(names - assets.keys())
-          released_apk = pathlib.Path('build/release-verification/YuJian_API36_V3_3_Debug.apk')
-          local_apk = pathlib.Path('build/runtime-apks/YuJian_API36_V3_3_Debug.apk')
+          released_apk = pathlib.Path('build/release-verification/YuJian_API36_V3_4_Debug.apk')
+          local_apk = pathlib.Path('build/runtime-apks/YuJian_API36_V3_4_Debug.apk')
           assert released_apk.is_file() and hashlib.sha256(released_apk.read_bytes()).digest() == hashlib.sha256(local_apk.read_bytes()).digest()
           sidecar = pathlib.Path('build/release-verification/apk_sha256.txt').read_text().strip().split('  ', 1)
           assert sidecar == [hashlib.sha256(released_apk.read_bytes()).hexdigest(), released_apk.name]
-          released_evidence = pathlib.Path('build/release-verification/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip')
-          local_evidence = pathlib.Path('build/YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip')
+          released_evidence = pathlib.Path('build/release-verification/YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip')
+          local_evidence = pathlib.Path('build/YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip')
           assert hashlib.sha256(released_evidence.read_bytes()).digest() == hashlib.sha256(local_evidence.read_bytes()).digest()
           print('APK_RELEASE_UPLOAD_PASS=' + metadata['html_url'])
-          print('APK_DIRECT_DOWNLOAD=' + assets['YuJian_API36_V3_3_Debug.apk']['browser_download_url'])
+          print('APK_DIRECT_DOWNLOAD=' + assets['YuJian_API36_V3_4_Debug.apk']['browser_download_url'])
           print('APK_SIZE_BYTES=' + str(released_apk.stat().st_size))
           print('APK_SHA256=' + hashlib.sha256(released_apk.read_bytes()).hexdigest())
           PY

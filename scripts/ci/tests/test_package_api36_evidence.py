@@ -49,13 +49,13 @@ class PackageApi36EvidenceTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "outside its source directory"):
                 package_evidence(root, root / "archive.zip")
 
-    def test_v33_package_materializes_complete_schema_with_explicit_missing_evidence(self):
+    def test_v34_package_materializes_complete_schema_with_explicit_missing_evidence(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
             root = base / "evidence"
             root.mkdir()
             (root / "runtime-result.json").write_text(
-                '{"source_sha":"' + "a" * 40 + '","classification":"YUJIAN_API36_V3_3_PARTIAL_PASS"}\n',
+                '{"source_sha":"' + "a" * 40 + '","classification":"YUJIAN_API36_V3_4_PARTIAL_PASS"}\n',
                 encoding="utf-8",
             )
             diff = base / "source.patch"
@@ -66,12 +66,12 @@ class PackageApi36EvidenceTest(unittest.TestCase):
             (apk_dir / "signature_report.txt").write_text("Verified\n", encoding="utf-8")
             model_contract = apk_dir / "model_release_contract.json"
             model_contract.write_text('{"model_sha256":"' + "b" * 64 + '"}\n', encoding="utf-8")
-            archive_path = base / "YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE.zip"
+            archive_path = base / "YUJIAN_API36_FULL_RUNTIME_V3_4_EVIDENCE.zip"
 
             package_evidence(
                 root,
                 archive_path,
-                v33=True,
+                v34=True,
                 source_sha="a" * 40,
                 source_diff=diff,
                 apk_dir=apk_dir,
@@ -94,6 +94,11 @@ class PackageApi36EvidenceTest(unittest.TestCase):
                 "instrumentation/thread_dump.txt", "memory/host_memory.json", "memory/emulator_memory.json",
                 "memory/rss_pss_native_heap.json", "memory/swap.json", "memory/lowmemorykiller.json",
                 "ci/kvm_preflight.txt", "ci/emulator_boot.txt", "ci/adb_devices.txt",
+                "source-lock.json", "avd-prelaunch-report.json", "avd-config-before-launch.txt",
+                "avd-config-after-launch.ini", "hardware-qemu-effective.ini", "emulator-version.txt",
+                "emulator-resource-contract.json", "emulator-resources.txt", "device-readiness.txt",
+                "device-properties.txt", "host-memory-preflight.txt", "host-memory-snapshots.txt",
+                "emulator-memory-snapshots.txt",
                 "ci/api36_full_acceptance.json", "ci/junit_results.xml", "apk/YuJian_Debug.apk",
                 "apk/apk_sha256.txt", "apk/signature_report.txt", "apk/model_sha256.txt",
                 "reports/root_cause_report.md", "reports/fix_summary.md",
@@ -106,6 +111,14 @@ class PackageApi36EvidenceTest(unittest.TestCase):
                 self.assertTrue(required <= members, required - members)
                 manifest = __import__("json").loads(zipped.read("manifest.json"))
                 self.assertEqual("a" * 40, manifest["source_sha"])
+                missing_resource = __import__("json").loads(zipped.read("emulator-resource-contract.json"))
+                self.assertEqual("NOT_CAPTURED", missing_resource["status"])
+                self.assertEqual("a" * 40, missing_resource["source_sha"])
+                self.assertTrue(missing_resource["timestamp_utc"])
+                self.assertTrue(missing_resource["test_stage"])
+                self.assertTrue(missing_resource["failure_reason"])
+                source_lock = __import__("json").loads(zipped.read("source-lock.json"))
+                self.assertEqual("NOT_CAPTURED", source_lock["status"])
                 self.assertEqual("NOT_CAPTURED", __import__("json").loads(
                     zipped.read("runtime/runtime_ready_report.json")
                 )["status"])

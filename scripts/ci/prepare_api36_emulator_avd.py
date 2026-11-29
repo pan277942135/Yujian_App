@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Validate API 36 AVD inputs and discard a stale generated QEMU profile.
+"""Prepare and record the frozen API 36 AVD request before emulator launch.
 
-The emulator runner invokes this from its pre-emulator-launch hook, after it
-has created/configured the AVD and immediately before starting the emulator.
-The emulator then regenerates hardware-qemu.ini from config.ini. The later
-post-boot resource gate remains authoritative for the effective values.
+The Emulator Runner creates a fresh AVD. This hook only verifies its source
+image, CPU/RAM settings and the requested ``vm.heapSize``. It never edits or
+deletes ``hardware-qemu.ini``; effective values are observed after boot by the
+independent resource gate.
 """
 
 from __future__ import annotations
@@ -13,17 +13,24 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import platform
 import re
+import shutil
+import subprocess
 import sys
 from datetime import datetime, timezone
 
 
 EVIDENCE_DIR = Path("evidence/runtime/recognition-result-api36")
-EXPECTED_MB = {
-    "hw.ramSize": 4096,
-    "hw.heapSize": 512,
-    "vm.heapSize": 512,
+EXPECTED_CONFIG = {
+    "hw.cpu.ncore": "4",
+    "hw.ramSize": "4096",
+    "vm.heapSize": "512",
 }
+FORBIDDEN_CONFIG = "hw.heapSize"
+EXPECTED_EMULATOR_VERSION = "37.3.10.0"
+EXPECTED_EMULATOR_BUILD_ID = "16970787"
+EXPECTED_IMAGE_SUFFIX = "system-images/android-36/google_apis/x86_64"
 
 
 class AvdPreparationError(ValueError):
@@ -57,94 +64,181 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _validate_config(config: dict[str, list[str]]) -> dict[str, list[str]]:
-    failures: list[str] = []
-    observed: dict[str, list[str]] = {}
+def _os_release() -> dict[str, str]:
+    try:
+        return platform.freedesktop_os_release()
+    except (AttributeError, OSError):
+        values: dict[str, str] = {}
+        path = Path("/etc/os-release")
+        if path.is_file():
+            for line in path.read_text(encoding="utf-8").splitlines():
+                key, sep, value = line.partition("=")
+                if sep:
+                    values[key] = value.strip().strip('"')
+        return values
 
-    for key, expected in {"hw.cpu.ncore": 4, **EXPECTED_MB}.items():
-        values = config.get(key, [])
-        observed[key] = values
-        if not values:
-            failures.append(f"config {key}=MISSING")
-            continue
-        try:
-            actual = [_mb(value) for value in values]
-        except AvdPreparationError:
-            failures.append(f"config {key} has invalid value(s) {values}")
-            continue
-        if any(value != expected for value in actual):
-            failures.append(f"config {key}={values} expected={expected}")
+
+def _validate_emulator_version(output: str) -> dict[str, str]:
+    version = re.search(r"Android emulator version\s+([0-9.]+)", output)
+    build_id = re.search(r"build_id\s+(\d+)", output)
+    if version is None or build_id is None:
+        raise AvdPreparationError("could not parse emulator version and build_id")
+    actual = {"version": version.group(1), "build_id": build_id.group(1)}
+    if actual["version"] != EXPECTED_EMULATOR_VERSION:
+        raise AvdPreparationError(
+            f"emulator version={actual['version']} expected={EXPECTED_EMULATOR_VERSION}"
+        )
+    if actual["build_id"] != EXPECTED_EMULATOR_BUILD_ID:
+        raise AvdPreparationError(
+            f"emulator build_id={actual['build_id']} expected={EXPECTED_EMULATOR_BUILD_ID}"
+        )
+    return actual
+
+
+def _emulator_version_output() -> str:
+    sdk_root = os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME")
+    candidates = []
+    if sdk_root:
+        candidates.append(Path(sdk_root) / "emulator" / "emulator")
+    located = shutil.which("emulator")
+    if located:
+        candidates.append(Path(located))
+    binary = next((path for path in candidates if path.is_file() and os.access(path, os.X_OK)), None)
+    if binary is None:
+        raise AvdPreparationError("Android Emulator binary not found")
+    result = subprocess.run(
+        [str(binary), "-version"], check=True, capture_output=True,
+        text=True, timeout=20,
+    )
+    return result.stdout + result.stderr
+
+
+def _validate_and_update_config(config_path: Path) -> dict[str, list[str]]:
+    lines = config_path.read_text(encoding="utf-8").splitlines()
+    values = _read_ini(config_path)
+    if values.get(FORBIDDEN_CONFIG):
+        raise AvdPreparationError(
+            f"unsupported config {FORBIDDEN_CONFIG} is present: {values[FORBIDDEN_CONFIG]}"
+        )
+
+    for key, expected in EXPECTED_CONFIG.items():
+        found = values.get(key, [])
+        if len(found) > 1:
+            raise AvdPreparationError(f"duplicate config {key}: {found}")
+        if found:
+            try:
+                valid = _mb(found[0]) == int(expected)
+            except AvdPreparationError:
+                valid = False
+            if not valid:
+                raise AvdPreparationError(
+                    f"conflicting config {key}={found[0]} expected={expected}"
+                )
+        else:
+            lines.append(f"{key}={expected}")
 
     for key, expected in {
         "hw.cpu.arch": "x86_64",
     }.items():
-        values = config.get(key, [])
-        observed[key] = values
-        if not values or any(value.lower() != expected for value in values):
-            failures.append(f"config {key}={values or 'MISSING'} expected={expected}")
+        found = values.get(key, [])
+        if len(found) != 1 or found[0].lower() != expected:
+            raise AvdPreparationError(
+                f"config {key}={found or 'MISSING'} expected exactly one {expected}"
+            )
 
-    image_values = config.get("image.sysdir.1", [])
-    observed["image.sysdir.1"] = image_values
-    if not image_values or any(
-        not value.replace("\\", "/").rstrip("/").endswith(
-            "system-images/android-36/google_apis/x86_64"
-        )
-        for value in image_values
-    ):
-        failures.append(
-            "config image.sysdir.1="
-            f"{image_values or 'MISSING'} expected API36/google_apis/x86_64"
+    image_values = values.get("image.sysdir.1", [])
+    if len(image_values) != 1 or not image_values[0].replace("\\", "/").rstrip("/").endswith(EXPECTED_IMAGE_SUFFIX):
+        raise AvdPreparationError(
+            f"config image.sysdir.1={image_values or 'MISSING'} expected API36/google_apis/x86_64"
         )
 
-    if failures:
-        raise AvdPreparationError("; ".join(failures))
-    return observed
+    updated = "\n".join(lines) + "\n"
+    original = config_path.read_text(encoding="utf-8")
+    if updated != original:
+        config_path.write_text(updated, encoding="utf-8")
+    final = _read_ini(config_path)
+    if final.get(FORBIDDEN_CONFIG):
+        raise AvdPreparationError(f"unsupported config {FORBIDDEN_CONFIG} is present")
+    for key, expected in EXPECTED_CONFIG.items():
+        if len(final.get(key, [])) != 1:
+            raise AvdPreparationError(f"config {key} is not unique after preparation")
+        if _mb(final[key][0]) != int(expected):
+            raise AvdPreparationError(f"config {key} changed during preparation")
+    return final
 
 
-def prepare_avd(avd_dir: Path, evidence_dir: Path) -> dict[str, object]:
+def prepare_avd(
+    avd_dir: Path,
+    evidence_dir: Path,
+    *,
+    source_sha: str | None = None,
+    emulator_version_output: str | None = None,
+    os_release: dict[str, str] | None = None,
+) -> dict[str, object]:
     avd_dir = Path(avd_dir)
     evidence_dir = Path(evidence_dir)
+    source_sha = source_sha or os.environ.get("SOURCE_SHA") or os.environ.get("GITHUB_SHA")
     config_path = avd_dir / "config.ini"
     hardware_path = avd_dir / "hardware-qemu.ini"
+    if not source_sha or not re.fullmatch(r"[0-9a-f]{40}", source_sha):
+        raise AvdPreparationError("SOURCE_SHA must be a full 40-character commit SHA")
     if not config_path.is_file():
         raise AvdPreparationError(f"AVD config missing: {config_path}")
 
-    config = _read_ini(config_path)
-    observed = _validate_config(config)
-    evidence_dir.mkdir(parents=True, exist_ok=True)
-
-    hardware_snapshot = evidence_dir / "avd-hardware-qemu-before-launch.ini"
-    hardware_present = hardware_path.exists()
-    hardware_sha256 = None
-    if hardware_present:
+    # A forced fresh AVD must not arrive with a generated post-launch profile.
+    # Preserve the bytes and fail closed; never delete it to manufacture a pass.
+    if hardware_path.exists():
         if hardware_path.is_symlink() or not hardware_path.is_file():
             raise AvdPreparationError(
-                f"generated QEMU profile is not a regular file: {hardware_path}"
+                f"unexpected non-regular hardware-qemu.ini before launch: {hardware_path}"
             )
-        if hardware_snapshot.exists():
-            raise AvdPreparationError(
-                f"refusing to overwrite prior pre-launch evidence: {hardware_snapshot}"
-            )
-        hardware_sha256 = _sha256(hardware_path)
-        hardware_snapshot.write_bytes(hardware_path.read_bytes())
-        hardware_path.unlink()
+        raise AvdPreparationError(
+            "hardware-qemu.ini already exists before fresh AVD launch; preserved in place"
+        )
 
-    if hardware_path.exists():
-        raise AvdPreparationError("stale hardware-qemu.ini remains before emulator launch")
+    config_values = _validate_and_update_config(config_path)
+    version_text = emulator_version_output if emulator_version_output is not None else _emulator_version_output()
+    emulator = _validate_emulator_version(version_text)
+    os_info = os_release if os_release is not None else _os_release()
+    runner = f"ubuntu-{os_info.get('VERSION_ID', 'unknown')}" if os_info.get("ID") == "ubuntu" else "unknown"
+    if runner != "ubuntu-24.04":
+        raise AvdPreparationError(f"runner={runner} expected ubuntu-24.04")
 
+    evidence_dir.mkdir(parents=True, exist_ok=True)
+    config_snapshot = evidence_dir / "avd-config-before-launch.txt"
+    config_snapshot.write_bytes(config_path.read_bytes())
+    version_path = evidence_dir / "emulator-version.txt"
+    version_path.write_text(version_text.rstrip() + "\n", encoding="utf-8")
+
+    normalized_values: dict[str, object] = {}
+    for key, values in config_values.items():
+        if key in EXPECTED_CONFIG:
+            normalized_values[key] = _mb(values[0])
+        elif key in {"hw.cpu.arch", "image.sysdir.1"}:
+            normalized_values[key] = values[0]
     report: dict[str, object] = {
-        "status": "PRELAUNCH_AVD_CONFIG_VALIDATED",
+        "contract_version": "API36_RESOURCE_CONTRACT_V3_4",
+        "source_sha": source_sha,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "test_stage": "AVD_PRELAUNCH",
+        "status": "PRELAUNCH_CONFIG_PASS",
+        "runner": runner,
+        "emulator_version": emulator["version"],
+        "emulator_build_id": emulator["build_id"],
+        "api_level": 36,
+        "abi": "x86_64",
+        "cpu_cores": 4,
+        "requested_ram_mb": 4096,
+        "requested_vm_heap_mb": 512,
+        "unsupported_hw_heap_size_present": False,
         "avd_dir": str(avd_dir),
         "config_sha256": _sha256(config_path),
-        "config_values": observed,
-        "stale_hardware_qemu_ini_found": hardware_present,
-        "stale_hardware_qemu_ini_sha256": hardware_sha256,
-        "stale_hardware_qemu_ini_evidence": (
-            hardware_snapshot.name if hardware_present else None
-        ),
-        "stale_hardware_qemu_ini_removed": hardware_present,
-        "effective_heap_post_boot_gate": "STRICT_512_MIB_REQUIRED",
+        "config_snapshot": config_snapshot.name,
+        "emulator_version_log": version_path.name,
+        "config_values": normalized_values,
+        "hardware_qemu_ini_exists_before_launch": False,
+        "effective_vm_heap_mb": None,
+        "resource_gate": "NOT_YET_RUN",
     }
     report_path = evidence_dir / "avd-prelaunch-report.json"
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -154,24 +248,33 @@ def prepare_avd(avd_dir: Path, evidence_dir: Path) -> dict[str, object]:
 def main() -> int:
     avd_home = os.environ.get("ANDROID_AVD_HOME", "").strip()
     avd_name = os.environ.get("YUJIAN_API36_AVD_NAME", "test").strip()
+    source_sha = os.environ.get("SOURCE_SHA") or os.environ.get("GITHUB_SHA")
     try:
         if not avd_home:
             raise AvdPreparationError("ANDROID_AVD_HOME is unset")
-        report = prepare_avd(Path(avd_home) / f"{avd_name}.avd", EVIDENCE_DIR)
+        report = prepare_avd(
+            Path(avd_home) / f"{avd_name}.avd",
+            EVIDENCE_DIR,
+            source_sha=source_sha,
+        )
         print("API36_AVD_PRELAUNCH_PASS")
         print(json.dumps(report, ensure_ascii=False, sort_keys=True))
         return 0
-    except (AvdPreparationError, OSError) as error:
+    except (AvdPreparationError, OSError, subprocess.SubprocessError) as error:
         EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
         failure = {
-            "status": "API36_AVD_PRELAUNCH_FAIL",
+            "contract_version": "API36_RESOURCE_CONTRACT_V3_4",
+            "source_sha": source_sha,
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "error": f"{type(error).__name__}: {error}",
+            "test_stage": "AVD_PRELAUNCH",
+            "status": "API36_AVD_PRELAUNCH_FAIL",
+            "resource_gate": "INFRA_BLOCKED",
+            "failure_reason": f"{type(error).__name__}: {error}",
         }
         (EVIDENCE_DIR / "avd-prelaunch-report.json").write_text(
             json.dumps(failure, indent=2) + "\n", encoding="utf-8"
         )
-        print(f"API36_AVD_PRELAUNCH_FAIL={failure['error']}", file=sys.stderr)
+        print(f"API36_AVD_PRELAUNCH_FAIL={failure['failure_reason']}", file=sys.stderr)
         return 1
 
 

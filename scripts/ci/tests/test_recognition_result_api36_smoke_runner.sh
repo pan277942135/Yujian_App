@@ -5,14 +5,55 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd "$script_dir/../../.." && pwd)"
 runner="$repo_root/scripts/ci/run_recognition_result_api36_smoke.sh"
 test_root="$(mktemp -d "${TMPDIR:-/tmp}/api36-smoke-runner-test.XXXXXX")"
-trap 'rm -rf "$test_root"' EXIT
+trap 'if [[ "${KEEP_API36_SMOKE_TEST_ROOT:-false}" == true ]]; then printf "test_root=%s\n" "$test_root" >&2; else rm -rf "$test_root"; fi' EXIT
 
 mkdir -p "$test_root/bin" "$test_root/home/.android/avd/Fake_API_36.avd" \
   "$test_root/apks" "$test_root/evidence"
-printf 'hw.ramSize=4096M\nhw.heapSize=512M\nhw.cpu.arch=x86_64\nimage.sysdir.1=system-images/android-36/google_apis/x86_64/\n' \
+printf 'hw.cpu.ncore=4\nhw.ramSize=4096M\nvm.heapSize=512\nhw.cpu.arch=x86_64\nimage.sysdir.1=system-images/android-36/google_apis/x86_64/\n' \
   > "$test_root/home/.android/avd/Fake_API_36.avd/config.ini"
 printf 'fake app apk\n' > "$test_root/apks/app-debug.apk"
 printf 'fake test apk\n' > "$test_root/apks/app-debug-androidTest.apk"
+python3 - "$test_root/evidence" <<'PY'
+import hashlib, json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+source = "a" * 40
+config = (root.parent / "home/.android/avd/Fake_API_36.avd/config.ini").read_text()
+effective = "hw.ramSize=4096\nvm.heapSize=576M\n"
+config_sha = hashlib.sha256(config.encode()).hexdigest()
+hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
+(root / "avd-config-before-launch.txt").write_text(config)
+(root / "avd-config-after-launch.ini").write_text(config)
+(root / "hardware-qemu-effective.ini").write_text(effective)
+(root / "avd-prelaunch-report.json").write_text(json.dumps({
+    "source_sha": source, "status": "PRELAUNCH_CONFIG_PASS",
+    "config_sha256": config_sha, "hardware_qemu_ini_exists_before_launch": False,
+}))
+(root / "emulator-version.txt").write_text("Android emulator version 37.3.10.0 (build_id 16970787)\n")
+(root / "device-properties.txt").write_text(
+    "[dalvik.vm.heapsize]: [576m]\n[ro.build.version.sdk]: [36]\n"
+    "[ro.product.cpu.abi]: [x86_64]\n"
+)
+(root / "device-readiness.txt").write_text("sys.boot_completed=1\napi_level=36\nabi=x86_64\n")
+(root / "guest-proc-meminfo.txt").write_text("MemTotal: 4000000 kB\n")
+(root / "guest-proc-cpuinfo.txt").write_text(
+    "processor : 0\nprocessor : 1\nprocessor : 2\nprocessor : 3\n"
+)
+(root / "kvm-preflight.txt").write_text("classification=KVM_READY\n")
+(root / "emulator-resource-contract.json").write_text(json.dumps({
+    "contract_version": "API36_RESOURCE_CONTRACT_V3_4", "source_sha": source,
+    "timestamp_utc": "2026-11-29T00:00:00+00:00", "test_stage": "POST_BOOT_RESOURCE_GATE",
+    "status": "PASS", "resource_gate": "PASS", "failures": [],
+    "runner": "ubuntu-24.04", "kvm_ready": True, "emulator_version": "37.3.10.0",
+    "emulator_build_id": "16970787", "api_level": 36, "abi": "x86_64", "cpu_cores": 4,
+    "requested_ram_mb": 4096, "effective_ram_mb": 4096,
+    "requested_vm_heap_mb": 512, "effective_vm_heap_mb": 576,
+    "effective_vm_heap_observed": True, "normalization_reason": "AOSP_RAM_BASED_MINIMUM",
+    "unsupported_hw_heap_size_present": False, "guest_dalvik_vm_heapsize": "576m",
+    "guest_dalvik_vm_heapsize_mb": 576, "guest_mem_total_kb": 4000000,
+    "boot_completed": "1", "config_sha256": config_sha,
+    "hardware_qemu_ini_sha256": hardware_sha,
+}))
+PY
 
 cat > "$test_root/bin/adb" <<'FAKE_ADB'
 #!/usr/bin/env bash
@@ -38,6 +79,10 @@ if [[ "${1:-}" == install ]]; then
 fi
 if [[ "${1:-}" == devices ]]; then
   printf 'List of devices attached\nfake-api36 device\n'
+  exit 0
+fi
+if [[ "${1:-}" == get-serialno ]]; then
+  printf 'fake-api36\n'
   exit 0
 fi
 if [[ "${1:-}" == get-state ]]; then
@@ -81,9 +126,10 @@ if [[ "${1:-}" == shell ]]; then
   case "$shell_args" in
     "getprop sys.boot_completed") printf '1\n'; exit 0 ;;
     "getprop ro.build.version.sdk") printf '36\n'; exit 0 ;;
+    "getprop ro.product.cpu.abi") printf 'x86_64\n'; exit 0 ;;
     "getprop ro.boot.qemu.avd_name") printf 'Fake_API_36\n'; exit 0 ;;
     "getprop")
-      printf '[dalvik.vm.heapgrowthlimit]: [512m]\n[dalvik.vm.heapsize]: [1024m]\n[ro.config.low_ram]: [false]\n'
+      printf '[dalvik.vm.heapgrowthlimit]: [512m]\n[dalvik.vm.heapsize]: [576m]\n[ro.build.version.sdk]: [36]\n[ro.product.cpu.abi]: [x86_64]\n[ro.config.low_ram]: [false]\n'
       exit 0
       ;;
     "cat /proc/swaps") printf 'cat: /proc/swaps: Permission denied\n' >&2; exit 1 ;;
@@ -290,9 +336,15 @@ for path in sys.argv[4:]:
     assert pathlib.Path(path).with_name('results.xml').is_file()
 PY
 
-# Missing the explicit V3.3 full-acceptance switch must fail before running tests.
+# Missing the explicit V3.4 full-acceptance switch must fail before running tests.
 single_evidence="$test_root/mode-missing-evidence"
 mkdir -p "$single_evidence"
+for resource_file in \
+  avd-config-before-launch.txt avd-config-after-launch.ini hardware-qemu-effective.ini \
+  avd-prelaunch-report.json emulator-version.txt device-properties.txt device-readiness.txt \
+  guest-proc-meminfo.txt guest-proc-cpuinfo.txt kvm-preflight.txt emulator-resource-contract.json; do
+  cp "$test_root/evidence/$resource_file" "$single_evidence/$resource_file"
+done
 set +e
 (cd "$repo_root" && env \
   PATH="$test_root/bin:$PATH" \
@@ -322,6 +374,34 @@ assert result['e2e_acceptance_mode'] == 'API36_FULL_ACCEPTANCE', result
 assert result['classification'] == 'INFRA_BLOCKED', result
 assert result['failure_reason'] == 'API36_FULL_ACCEPTANCE_MODE_NOT_ENABLED', result
 assert not instrumentation, instrumentation
+PY
+
+# A missing exact-head resource report must fail before any ADB or instrumentation call.
+missing_evidence="$test_root/resource-report-missing"
+mkdir -p "$missing_evidence"
+set +e
+(cd "$repo_root" && env \
+  PATH="$test_root/bin:$PATH" \
+  HOME="$test_root/home" \
+  ANDROID_AVD_HOME="$test_root/home/.android/avd" \
+  EVIDENCE_DIR="$missing_evidence" \
+  APK_DIR="$test_root/apks" \
+  SOURCE_SHA=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+  FAKE_ADB_CALLS="$test_root/missing-resource-adb-calls.log" \
+  bash "$runner") > "$test_root/missing-resource.stdout" 2>&1
+missing_runner_status=$?
+set -e
+python3 - "$missing_evidence/runtime-result.json" "$missing_runner_status" "$test_root/missing-resource-adb-calls.log" <<'PY'
+import json, pathlib, sys
+result = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))
+status = int(sys.argv[2])
+calls_path = pathlib.Path(sys.argv[3])
+calls = calls_path.read_text(encoding='utf-8').splitlines() if calls_path.is_file() else []
+assert status != 0, 'missing resource report must block the runner'
+assert result['classification'] == 'INFRA_BLOCKED', result
+assert result['API36_RESOURCE_CONTRACT_PASS'] is False, result
+assert result['instrumentation_started'] is False, result
+assert not calls, calls
 PY
 
 printf '%s\n' \

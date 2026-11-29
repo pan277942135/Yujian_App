@@ -58,6 +58,50 @@ mkdir -p "$evidence_dir/screenshots" "$evidence_dir/business-events" \
   "$evidence_dir/test-cases/classifier" "$evidence_dir/test-cases/production-reveal" \
   "$evidence_dir/test-cases/production-auto" "$evidence_dir/test-cases/fishmask-performance-baseline"
 
+if ! python3 scripts/ci/verify_api36_resource_contract.py \
+    --report "$evidence_dir/emulator-resource-contract.json" \
+    --source-sha "$source_sha" \
+    > "$evidence_dir/resource-contract-verification.txt" 2>&1; then
+  resource_reason="RESOURCE_CONTRACT_REPORT_MISSING_STALE_OR_INVALID"
+  {
+    printf 'source_sha=%s\n' "$source_sha"
+    printf 'timestamp_utc=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf '%s\n' 'test_stage=PRE_RUNTIME_RESOURCE_GATE'
+    printf '%s\n' 'classification=INFRA_BLOCKED'
+    printf 'failure_reason=%s\n' "$resource_reason"
+    printf '%s\n' 'failure_phase=AVD_RESOURCE_VALIDATION'
+    printf '%s\n' 'instrumentation_started=false'
+    printf '%s\n' 'AUTO_SMOKE_PASS=false'
+  } > "$evidence_dir/resource-contract-verification-failure.txt"
+  python3 - "$evidence_dir/runtime-result.json" "$source_sha" "$resource_reason" <<'PY'
+import json, pathlib, sys
+path, source_sha, reason = sys.argv[1:]
+payload = {
+    'source_sha': source_sha,
+    'timestamp_utc': __import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat(),
+    'test_stage': 'PRE_RUNTIME_RESOURCE_GATE',
+    'e2e_acceptance_mode': 'API36_FULL_ACCEPTANCE',
+    'classification': 'INFRA_BLOCKED',
+    'failure_reason': reason,
+    'failure_phase': 'AVD_RESOURCE_VALIDATION',
+    'instrumentation_started': False,
+    'instrumentation_attempted': False,
+    'validation_reason': 'NOT_RUN',
+    'BUILD_PASS': __import__('os').environ.get('BUILD_PASS', 'false').lower() == 'true',
+    'KVM_READY': __import__('os').environ.get('KVM_READY', 'false').lower() == 'true',
+    'EMULATOR_BOOT_PASS': True,
+    'API36_RESOURCE_CONTRACT_PASS': False,
+    'AUTO_SMOKE_PASS': False,
+    'DEVICE_QA_PENDING': True,
+}
+pathlib.Path(path).write_text(json.dumps(payload, indent=2) + '\n', encoding='utf-8')
+PY
+  cat "$evidence_dir/resource-contract-verification.txt"
+  exit 31
+fi
+requested_vm_heap_mb="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["requested_vm_heap_mb"])' "$evidence_dir/emulator-resource-contract.json")"
+effective_vm_heap_mb="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["effective_vm_heap_mb"])' "$evidence_dir/emulator-resource-contract.json")"
+
 enter_phase() {
   current_phase="$1"
   phase_pending_failure_reason="$2"
@@ -761,6 +805,7 @@ def read_json(path):
 four_photo_data = read_json(four_photo_report)
 five_photo_data = read_json(five_photo_report)
 performance_data = read_json(performance_report)
+resource_contract = read_json(evidence_root / 'emulator-resource-contract.json')
 baseline_rows = performance_data.get('runs', []) if isinstance(performance_data, dict) else []
 cache_hit_rows = performance_data.get('cache_hits', []) if isinstance(performance_data, dict) else []
 cancellation = five_photo_data.get('cancelledPhotoReplacement', {}) if isinstance(five_photo_data, dict) else {}
@@ -827,6 +872,9 @@ result = {
     'test': 'com.yujian.ai.RecognitionRevealProductionRuntimeTest#realNightCatchHandoffDrivesTheNativeResultReveal',
     'classification': classification,
     'e2e_acceptance_mode': 'API36_FULL_ACCEPTANCE',
+    'API36_RESOURCE_CONTRACT_PASS': True,
+    'requested_vm_heap_mb': resource_contract.get('requested_vm_heap_mb'),
+    'effective_vm_heap_mb': resource_contract.get('effective_vm_heap_mb'),
     'single_photo_e2e_status': single_photo_status,
     'single_photo_e2e_reason': single_photo_reason,
     'five_photo_e2e_status': five_photo_status,
@@ -936,7 +984,10 @@ if [[ "$boot_ready" != true ]]; then
   exit 31
 fi
 emulator_boot_pass=true
-printf 'adb_state=device\nsys.boot_completed=1\napi_level=36\n' > "$evidence_dir/device-readiness.txt"
+guest_abi="$(adb shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r' || true)"
+guest_serial="$(adb get-serialno 2>/dev/null | tr -d '\r' || true)"
+printf 'adb_state=device\nsys.boot_completed=1\napi_level=36\nabi=%s\nserial=%s\n' \
+  "$guest_abi" "$guest_serial" > "$evidence_dir/device-readiness.txt"
 adb devices -l > "$evidence_dir/adb-devices-ready.txt"
 adb shell getprop > "$evidence_dir/device-properties.txt"
 
@@ -977,22 +1028,11 @@ if ! capture_memory_snapshot before_install; then
   exit 21
 fi
 
-# android-emulator-runner writes these AVD properties directly. Normalize
-# optional units and whitespace because AVD Manager versions vary in formatting.
-avd_ram_config_mb="$(awk -F= '{ key=$1; gsub(/[[:space:]]/, "", key); if (tolower(key) == "hw.ramsize") { value=$2; gsub(/[[:space:]]/, "", value); sub(/[mM]([bB])?$/, "", value); result=value } } END { print result }' "$evidence_dir/avd-config-and-memory.txt")"
-avd_heap_config_mb="$(awk -F= '{ key=$1; gsub(/[[:space:]]/, "", key); if (tolower(key) == "hw.heapsize") { value=$2; gsub(/[[:space:]]/, "", value); sub(/[mM]([bB])?$/, "", value); result=value } } END { print result }' "$evidence_dir/avd-config-and-memory.txt")"
-avd_cpu_arch="$(awk -F= '{ key=$1; gsub(/[[:space:]]/, "", key); if (tolower(key) == "hw.cpu.arch") { value=$2; gsub(/[[:space:]]/, "", value); result=value } } END { print result }' "$evidence_dir/avd-config-and-memory.txt")"
-avd_image_sysdir="$(awk -F= '{ key=$1; gsub(/[[:space:]]/, "", key); if (tolower(key) == "image.sysdir.1") { value=$2; sub(/\/+$/, "", value); result=value } } END { print result }' "$evidence_dir/avd-config-and-memory.txt")"
-if [[ "$avd_ram_config_mb" != "4096" || "$avd_heap_config_mb" != "512" ||
-      "$avd_cpu_arch" != "x86_64" || "$avd_image_sysdir" != *"system-images/android-36/google_apis/x86_64" ]]; then
-  failure_reason="AVD_CONFIGURATION_MISMATCH:hw.ramSize=${avd_ram_config_mb:-missing}:hw.heapSize=${avd_heap_config_mb:-missing}:hw.cpu.arch=${avd_cpu_arch:-missing}:image.sysdir.1=${avd_image_sysdir:-missing}:avd_home=${avd_home}"
-  printf '::error title=AVD configuration mismatch::expected hw.ramSize=4096M hw.heapSize=512M hw.cpu.arch=x86_64 image.sysdir.1=*system-images/android-36/google_apis/x86_64; observed hw.ramSize=%sM hw.heapSize=%sM hw.cpu.arch=%s image.sysdir.1=%s; HOME=%s; ANDROID_AVD_HOME=%s; active_avd=%s; config=%s\n' \
-    "${avd_ram_config_mb:-missing}" "${avd_heap_config_mb:-missing}" \
-    "${avd_cpu_arch:-missing}" "${avd_image_sysdir:-missing}" \
-    "${HOME:-unset}" "${ANDROID_AVD_HOME:-unset}" "$active_avd_name" "$active_avd_config"
-  printf 'AVD_MEMORY_CONFIG_MISMATCH %s\n' "$failure_reason"
-  grep -Ei '^[[:space:]]*(hw\.(ramSize|heapSize|cpu\.arch)|image\.sysdir\.1|vm\.heapSize)=' \
-    "$evidence_dir/avd-config-and-memory.txt" || true
+if [[ "$requested_vm_heap_mb" != "512" || "$effective_vm_heap_mb" != "576" ]]; then
+  failure_reason="RESOURCE_CONTRACT_HEAP_VALUE_MISMATCH:requested=${requested_vm_heap_mb:-missing}:effective=${effective_vm_heap_mb:-missing}"
+  printf '::error title=API36 resource contract mismatch::expected requested vm.heapSize=512MiB and effective vm.heapSize=576MiB; observed requested=%s effective=%s\n' \
+    "${requested_vm_heap_mb:-missing}" "${effective_vm_heap_mb:-missing}"
+  printf 'API36_RESOURCE_CONTRACT_VALUE_MISMATCH %s\n' "$failure_reason"
   exit 32
 fi
 

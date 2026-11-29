@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -21,7 +22,15 @@ def _sha256(path: pathlib.Path) -> str:
     return digest.hexdigest()
 
 
-def _copy_or_mark(root: pathlib.Path, destination: str, candidates: tuple[pathlib.Path, ...]) -> None:
+def _copy_or_mark(
+    root: pathlib.Path,
+    destination: str,
+    candidates: tuple[pathlib.Path, ...],
+    *,
+    source_sha: str | None,
+    test_stage: str,
+    failure_reason: str,
+) -> None:
     target = root / destination
     target.parent.mkdir(parents=True, exist_ok=True)
     source = next((path for path in candidates if path.is_file()), None)
@@ -29,18 +38,31 @@ def _copy_or_mark(root: pathlib.Path, destination: str, candidates: tuple[pathli
         if source.resolve() != target.resolve():
             shutil.copyfile(source, target)
     else:
+        record = {
+            "status": "NOT_CAPTURED",
+            "source_sha": source_sha or "NOT_RECORDED",
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "test_stage": test_stage,
+            "failure_reason": failure_reason or "EVIDENCE_NOT_CAPTURED",
+            "candidate_sources": [str(path) for path in candidates],
+        }
         if target.suffix == ".json":
-            content = json.dumps({"status": "NOT_CAPTURED", "candidate_sources": [str(path) for path in candidates]}, indent=2) + "\n"
+            content = json.dumps(record, indent=2) + "\n"
         elif target.suffix == ".xml":
-            content = '<?xml version="1.0" encoding="UTF-8"?><not-captured status="NOT_CAPTURED"/>\n'
+            from xml.sax.saxutils import quoteattr
+            attributes = " ".join(f"{key}={quoteattr(str(value))}" for key, value in record.items() if key != "candidate_sources")
+            content = f'<?xml version="1.0" encoding="UTF-8"?><not-captured {attributes}/>\n'
         elif target.suffix == ".csv":
-            content = "status\nNOT_CAPTURED\n"
+            content = "status,source_sha,timestamp_utc,test_stage,failure_reason\n" + ",".join(
+                str(record[key]).replace(",", ";") for key in
+                ("status", "source_sha", "timestamp_utc", "test_stage", "failure_reason")
+            ) + "\n"
         else:
-            content = "NOT_CAPTURED: " + ", ".join(str(path) for path in candidates) + "\n"
+            content = "\n".join(f"{key}={value}" for key, value in record.items()) + "\n"
         target.write_text(content, encoding="utf-8")
 
 
-def _materialize_v33_layout(
+def _materialize_v34_layout(
     root: pathlib.Path,
     source_sha: str | None,
     source_diff: pathlib.Path | None,
@@ -54,6 +76,8 @@ def _materialize_v33_layout(
         result = {}
     if source_sha is None:
         source_sha = result.get("source_sha") if isinstance(result, dict) else None
+    failure_reason = str(result.get("failure_reason", "EVIDENCE_NOT_CAPTURED")) if isinstance(result, dict) else "RUNTIME_RESULT_NOT_CAPTURED"
+    test_stage = str(result.get("test_stage", result.get("failure_phase", "API36_FULL_ACCEPTANCE"))) if isinstance(result, dict) else "API36_FULL_ACCEPTANCE"
     (root / "source_head.txt").write_text(f"{source_sha or 'NOT_RECORDED'}\n", encoding="utf-8")
     if source_diff is not None and source_diff.is_file():
         shutil.copyfile(source_diff, root / "source_diff.patch")
@@ -104,9 +128,25 @@ def _materialize_v33_layout(
         "ci/adb_devices.txt": (root / "adb-devices-ready.txt",),
         "ci/api36_full_acceptance.json": (result_path,),
         "ci/junit_results.xml": (root / "instrumentation_results.xml",),
+        "source-lock.json": (root / "source-lock.json",),
+        "avd-prelaunch-report.json": (root / "avd-prelaunch-report.json",),
+        "avd-config-before-launch.txt": (root / "avd-config-before-launch.txt",),
+        "avd-config-after-launch.ini": (root / "avd-config-after-launch.ini",),
+        "hardware-qemu-effective.ini": (root / "hardware-qemu-effective.ini",),
+        "emulator-version.txt": (root / "emulator-version.txt",),
+        "emulator-resource-contract.json": (root / "emulator-resource-contract.json",),
+        "emulator-resources.txt": (root / "emulator-resources.txt",),
+        "device-readiness.txt": (root / "device-readiness.txt",),
+        "device-properties.txt": (root / "device-properties.txt",),
+        "host-memory-preflight.txt": (root / "host-memory-preflight.txt",),
+        "host-memory-snapshots.txt": (root / "host-memory-snapshots.txt",),
+        "emulator-memory-snapshots.txt": (root / "emulator-memory-snapshots.txt",),
     }
     for destination, candidates in mappings.items():
-        _copy_or_mark(root, destination, candidates)
+        _copy_or_mark(
+            root, destination, candidates, source_sha=source_sha,
+            test_stage=test_stage, failure_reason=failure_reason,
+        )
 
     screenshot_dir = root / "instrumentation" / "screenshots"
     video_dir = root / "instrumentation" / "videos"
@@ -149,7 +189,10 @@ def _materialize_v33_layout(
         (apk_target / "model_sha256.txt").write_text("NOT_CAPTURED: model release contract unavailable\n", encoding="utf-8")
     if apk_dir is not None and (apk_dir / "signature_report.txt").is_file():
         shutil.copyfile(apk_dir / "signature_report.txt", apk_target / "signature_report.txt")
-    _copy_or_mark(root, "apk/signature_report.txt", (apk_target / "signature_report.txt",))
+    _copy_or_mark(
+        root, "apk/signature_report.txt", (apk_target / "signature_report.txt",),
+        source_sha=source_sha, test_stage=test_stage, failure_reason=failure_reason,
+    )
 
     reports = root / "reports"
     reports.mkdir(parents=True, exist_ok=True)
@@ -159,9 +202,20 @@ def _materialize_v33_layout(
         f"# Runtime root cause report\n\n- Source: `{source_sha or 'NOT_RECORDED'}`\n- Classification: `{classification}`\n- Observed failure: `{failure}`\n\nSee structured case logs and runtime traces for source evidence.\n",
         encoding="utf-8",
     )
+    resource = {}
+    try:
+        resource = json.loads((root / "emulator-resource-contract.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
     (reports / "fix_summary.md").write_text(
-        "# Fix summary\n\nStartup no longer waits for a full synthetic Encoder inference before publishing Runtime READY. "
-        "The acceptance verdict remains evidence-derived; this report does not claim full runtime success by itself.\n",
+        "# V3.4 execution summary\n\n"
+        f"- Source: `{source_sha or 'NOT_RECORDED'}`\n"
+        f"- Resource gate: `{resource.get('resource_gate', 'NOT_CAPTURED')}`\n"
+        f"- Requested VM heap: `{resource.get('requested_vm_heap_mb', 'NOT_CAPTURED')} MiB`\n"
+        f"- Effective VM heap: `{resource.get('effective_vm_heap_mb', 'NOT_CAPTURED')} MiB`\n"
+        f"- Acceptance classification: `{classification}`\n"
+        f"- Failure reason: `{failure}`\n\n"
+        "This summary records captured results and does not promote missing runtime evidence to PASS.\n",
         encoding="utf-8",
     )
     perf_path = root / "performance" / "encoder_real_photo_metrics.json"
@@ -202,7 +256,7 @@ def package_evidence(
     root: pathlib.Path,
     output: pathlib.Path,
     *,
-    v33: bool = False,
+    v34: bool = False,
     source_sha: str | None = None,
     source_diff: pathlib.Path | None = None,
     apk_dir: pathlib.Path | None = None,
@@ -215,8 +269,8 @@ def package_evidence(
     if output == root or root in output.parents:
         raise ValueError("evidence archive must be outside its source directory")
 
-    if v33:
-        _materialize_v33_layout(root, source_sha, source_diff, apk_dir, model_contract)
+    if v34:
+        _materialize_v34_layout(root, source_sha, source_diff, apk_dir, model_contract)
 
     sums_path = root / "evidence-sha256sums.txt"
     evidence_files = sorted(
@@ -230,7 +284,7 @@ def package_evidence(
         temporary.write("".join(rows))
         temporary_path = pathlib.Path(temporary.name)
     os.replace(temporary_path, sums_path)
-    if v33:
+    if v34:
         sha_sums = root / "SHA256SUMS"
         sha_sums.write_text(sums_path.read_text(encoding="utf-8"), encoding="utf-8")
 
@@ -266,7 +320,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=pathlib.Path)
     parser.add_argument("--output", required=True, type=pathlib.Path)
-    parser.add_argument("--v33", action="store_true", help="materialize the V3.3 evidence schema")
+    parser.add_argument("--v34", action="store_true", help="materialize the V3.4 evidence schema")
     parser.add_argument("--source-sha")
     parser.add_argument("--source-diff", type=pathlib.Path)
     parser.add_argument("--apk-dir", type=pathlib.Path)
@@ -275,7 +329,7 @@ def main() -> int:
     size, digest = package_evidence(
         args.root,
         args.output,
-        v33=args.v33,
+        v34=args.v34,
         source_sha=args.source_sha,
         source_diff=args.source_diff,
         apk_dir=args.apk_dir,

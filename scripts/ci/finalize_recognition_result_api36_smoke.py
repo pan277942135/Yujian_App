@@ -12,6 +12,11 @@ import sys
 import traceback
 from typing import Any
 
+try:
+    from .verify_api36_resource_contract import verify_report
+except ImportError:
+    from verify_api36_resource_contract import verify_report
+
 
 TEST_A = "com.yujian.ai.ClassifierRealTfliteTensorBindingTest#packagedClassifierRunsWithFrozenTensorBinding"
 TEST_B = "com.yujian.ai.RecognitionRevealProductionRuntimeTest#realNightCatchHandoffDrivesTheNativeResultReveal"
@@ -77,6 +82,9 @@ def _append_summary(summary_path: pathlib.Path, payload: dict[str, Any]) -> None
         ("BUILD_PASS", payload.get("BUILD_PASS", False)),
         ("KVM_READY", payload.get("KVM_READY", False)),
         ("EMULATOR_BOOT_PASS", payload.get("EMULATOR_BOOT_PASS", "NOT_CONFIRMED")),
+        ("API36_RESOURCE_CONTRACT_PASS", payload.get("API36_RESOURCE_CONTRACT_PASS", False)),
+        ("requested_vm_heap_mb", payload.get("requested_vm_heap_mb", "NOT_CONFIRMED")),
+        ("effective_vm_heap_mb", payload.get("effective_vm_heap_mb", "NOT_CONFIRMED")),
         ("AUTO_SMOKE_PASS", payload.get("AUTO_SMOKE_PASS", False)),
         ("DEVICE_QA_PENDING", payload.get("DEVICE_QA_PENDING", True)),
         ("classification", payload.get("classification", "UNKNOWN")),
@@ -99,7 +107,6 @@ def _append_summary(summary_path: pathlib.Path, payload: dict[str, Any]) -> None
         ("host_mem_available_kb", payload.get("host_mem_available_kb", "NOT_RECORDED")),
         ("host_swap_total_kb", payload.get("host_swap_total_kb", "NOT_RECORDED")),
         ("avd_ram_mb", payload.get("avd_ram_mb", "NOT_CONFIRMED")),
-        ("avd_vm_heap_mb", payload.get("avd_vm_heap_mb", "NOT_CONFIRMED")),
         ("e2e_acceptance_mode", payload.get("e2e_acceptance_mode", "LEGACY_API36_SMOKE")),
         ("single_photo_e2e_status", payload.get("single_photo_e2e_status", "NOT_RUN")),
         ("single_photo_e2e_reason", payload.get("single_photo_e2e_reason", "NOT_RECORDED")),
@@ -179,7 +186,7 @@ def _error_annotation(classification: str, reason: str, payload: dict[str, Any] 
         return value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 
     title = (
-        "API36 V3.3 full acceptance failed"
+        "API36 V3.4 full acceptance failed"
         if isinstance(payload, dict) and payload.get("e2e_acceptance_mode") == "API36_FULL_ACCEPTANCE"
         else "API36 production AUTO smoke failed"
     )
@@ -190,7 +197,7 @@ def _error_annotation(classification: str, reason: str, payload: dict[str, Any] 
     if not isinstance(payload, dict):
         return
     if isinstance(payload, dict) and payload.get("e2e_acceptance_mode") == "API36_FULL_ACCEPTANCE":
-        print(f"::error title=API36 V3.3 acceptance gates::{command_escape(','.join(payload.get('failed_acceptance_gates', [])))}")
+        print(f"::error title=API36 V3.4 acceptance gates::{command_escape(','.join(payload.get('failed_acceptance_gates', [])))}")
     cases = payload.get("instrumentation_cases")
     if not isinstance(cases, dict):
         cases = {}
@@ -233,6 +240,22 @@ def _enrich(payload: dict[str, Any], args: argparse.Namespace) -> None:
     payload.setdefault("AUTO_SMOKE_PASS", False)
     payload["DEVICE_QA_PENDING"] = True
 
+    resource_path = args.evidence_dir / "emulator-resource-contract.json"
+    resource_errors = ["RESOURCE_REPORT_MISSING"]
+    if resource_path.is_file():
+        try:
+            resource = _load_object(resource_path)
+            resource_errors = verify_report(resource_path, args.source_sha)
+            payload["requested_vm_heap_mb"] = resource.get("requested_vm_heap_mb")
+            payload["effective_vm_heap_mb"] = resource.get("effective_vm_heap_mb")
+            payload["emulator_resource_contract_sha256"] = _sha256(resource_path)
+            payload["emulator_resource_contract"] = resource
+        except Exception as exc:
+            resource_errors = [f"RESOURCE_REPORT_INVALID:{type(exc).__name__}:{exc}"]
+    payload["API36_RESOURCE_CONTRACT_PASS"] = not resource_errors
+    if resource_errors:
+        payload["resource_contract_failure_reason"] = ";".join(resource_errors)
+
     payload["runner_classification"] = payload.get("runner_classification", payload.get("classification", "UNKNOWN"))
     full_mode = payload.get("e2e_acceptance_mode") == "API36_FULL_ACCEPTANCE"
     payload["API36_SINGLE_PHOTO_E2E_PASS"] = payload.get("single_photo_e2e_status") == "PASS"
@@ -240,7 +263,7 @@ def _enrich(payload: dict[str, Any], args: argparse.Namespace) -> None:
     payload["API36_E2E_ACCEPTANCE_PASS"] = payload.get("API36_FULL_ACCEPTANCE_PASS") is True
 
     required_fields = (
-        "BUILD_PASS", "KVM_READY", "EMULATOR_BOOT_PASS",
+        "BUILD_PASS", "KVM_READY", "EMULATOR_BOOT_PASS", "API36_RESOURCE_CONTRACT_PASS",
         "CLASSIFIER_TFLITE_RUNTIME_PASS", "PRODUCTION_REVEAL_INSTRUMENTATION_PASS",
         "FOUR_FISH_MASK_REGRESSION_PASS", "FIVE_DISTINCT_PHOTO_WORKLOAD_PASS",
         "TEN_CACHE_MISS_PASS", "FIVE_CACHE_HIT_PASS", "THREE_COLD_START_PASS",
@@ -288,9 +311,9 @@ def _enrich(payload: dict[str, Any], args: argparse.Namespace) -> None:
         failed_gates.append("API36_RUNNER")
     failed_gates = list(dict.fromkeys(failed_gates))
 
-    infra_gate_failures = {"API36_FULL_ACCEPTANCE_MODE", "SOURCE_SHA", "BUILD", "KVM", "EMULATOR_BOOT", "API36_RUNNER"}
+    infra_gate_failures = {"API36_FULL_ACCEPTANCE_MODE", "SOURCE_SHA", "BUILD", "KVM", "EMULATOR_BOOT", "API36_RESOURCE_CONTRACT_PASS", "API36_RUNNER"}
     if not failed_gates:
-        payload["classification"] = "YUJIAN_API36_V3_3_FULL_PASS"
+        payload["classification"] = "YUJIAN_API36_V3_4_FULL_ACCEPTANCE_PASS"
         payload["API36_FULL_ACCEPTANCE_PASS"] = True
         payload["API36_E2E_ACCEPTANCE_PASS"] = True
         payload["AUTO_SMOKE_PASS"] = True
@@ -300,15 +323,15 @@ def _enrich(payload: dict[str, Any], args: argparse.Namespace) -> None:
         payload["API36_E2E_ACCEPTANCE_PASS"] = False
         payload["AUTO_SMOKE_PASS"] = False
         if infra_gate_failures.intersection(failed_gates):
-            final_status = "YUJIAN_API36_V3_3_INFRA_BLOCKED"
+            final_status = "YUJIAN_API36_V3_4_INFRA_BLOCKED"
         elif payload.get("runner_classification") in {"INFRA_BLOCKED", "MEMORY_DIAGNOSTIC_EVIDENCE_WRITE_FAILED"}:
-            final_status = "YUJIAN_API36_V3_3_INFRA_BLOCKED"
+            final_status = "YUJIAN_API36_V3_4_INFRA_BLOCKED"
         elif payload.get("runner_classification") in {"BUSINESS_LOGIC_FAILURE", "PERFORMANCE_BASELINE_FAILED", "RESOURCE_EXHAUSTED"}:
-            final_status = "YUJIAN_API36_V3_3_RUNTIME_FAILED"
+            final_status = "YUJIAN_API36_V3_4_RUNTIME_FAILED"
         elif payload.get("CLASSIFIER_TFLITE_RUNTIME_PASS") is True or payload.get("PRODUCTION_REVEAL_INSTRUMENTATION_PASS") is True:
-            final_status = "YUJIAN_API36_V3_3_PARTIAL_PASS"
+            final_status = "YUJIAN_API36_V3_4_PARTIAL_PASS"
         else:
-            final_status = "YUJIAN_API36_V3_3_RUNTIME_FAILED"
+            final_status = "YUJIAN_API36_V3_4_RUNTIME_FAILED"
         payload["classification"] = final_status
         prior_reason = payload.get("failure_reason") or "ACCEPTANCE_GATES_INCOMPLETE"
         payload["failure_reason"] = f"{prior_reason};FAILED_GATES={','.join(failed_gates)}"
@@ -332,8 +355,8 @@ def _enrich(payload: dict[str, Any], args: argparse.Namespace) -> None:
     avd_report = args.evidence_dir / "avd-config-before-launch.txt"
     if avd_report.is_file():
         avd_text = avd_report.read_text(encoding="utf-8", errors="replace")
-        for key, field in (("ramSize", "avd_ram_mb"), ("heapSize", "avd_vm_heap_mb")):
-            match = re.search(rf"^hw\.{key}=(\d+)(?:M)?$", avd_text, re.MULTILINE | re.IGNORECASE)
+        for expression, field in ((r"^hw\.ramSize=(\d+)(?:M)?$", "avd_ram_mb"), (r"^vm\.heapSize=(\d+)(?:M)?$", "requested_vm_heap_mb")):
+            match = re.search(expression, avd_text, re.MULTILINE | re.IGNORECASE)
             if match:
                 payload[field] = int(match.group(1))
 
@@ -356,7 +379,7 @@ def _finalize(args: argparse.Namespace) -> int:
             payload.update({
                 "source_sha": args.source_sha,
                 "runner_classification": payload.get("classification", "UNKNOWN"),
-                "classification": "YUJIAN_API36_V3_3_INFRA_BLOCKED",
+                "classification": "YUJIAN_API36_V3_4_INFRA_BLOCKED",
                 "e2e_acceptance_mode": "API36_FULL_ACCEPTANCE",
                 "failure_reason": reason,
                 "validation_reason": payload.get("validation_reason", "NOT_CONFIRMED"),
@@ -391,7 +414,7 @@ def _finalize(args: argparse.Namespace) -> int:
             _error_annotation("INFRA_BLOCKED", reason, payload)
             return 0
 
-    full_acceptance_pass = payload.get("classification") == "YUJIAN_API36_V3_3_FULL_PASS"
+    full_acceptance_pass = payload.get("classification") == "YUJIAN_API36_V3_4_FULL_ACCEPTANCE_PASS"
     if not full_acceptance_pass:
         _error_annotation(
             str(payload.get("classification", "UNKNOWN")),
@@ -399,7 +422,7 @@ def _finalize(args: argparse.Namespace) -> int:
             payload,
         )
     elif full_acceptance_pass:
-        print(f"YUJIAN_API36_V3_3_FULL_PASS source_sha={payload.get('source_sha')}")
+        print(f"YUJIAN_API36_V3_4_FULL_ACCEPTANCE_PASS source_sha={payload.get('source_sha')}")
     else:
         print(f"API36_PRODUCTION_AUTO_SMOKE=AUTO_SMOKE_PASS source_sha={payload['source_sha']}")
     return 0
