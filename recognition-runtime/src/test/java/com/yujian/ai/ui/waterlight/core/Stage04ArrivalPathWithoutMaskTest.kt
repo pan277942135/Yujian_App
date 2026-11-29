@@ -636,9 +636,9 @@ class Stage04ArrivalPathWithoutMaskTest {
         val detectorBox = NormalizedFishBox(.30f, .20f, .70f, .80f)
         controller.beginNewSession(identity, debugBuild = false, nowMs = 1_000L)
         assertTrue(controller.markPhotoFirstFramePresented(identity, 1_000L))
+        controller.onPhotoTransformAvailable(true, identity, geometryVersion)
         controller.onOrbAnchorAvailable(true, identity)
         controller.onDetectorTargetAvailable(true, identity)
-        controller.onPhotoTransformAvailable(true, identity, geometryVersion)
 
         assertEquals(RecognitionSceneStage.ORB_WAKE, controller.currentSceneStage(1_000L))
         assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.currentSceneStage(1_350L))

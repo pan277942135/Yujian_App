@@ -129,10 +129,87 @@ def _emulator_binary_path() -> Path:
 def _emulator_version_output(binary: Path | None = None) -> str:
     binary = binary or _emulator_binary_path()
     result = subprocess.run(
-        [str(binary), "-version"], check=True, capture_output=True,
+        [str(binary), "-version"], check=False, capture_output=True,
         text=True, timeout=20,
     )
-    return result.stdout + result.stderr
+    output = result.stdout + result.stderr
+    if result.returncode != 0:
+        raise AvdPreparationError(
+            f"emulator version probe exited {result.returncode}; "
+            f"stdout={result.stdout.strip()!r}; stderr={result.stderr.strip()!r}"
+        )
+    return output
+
+
+def _completed_probe(argv: list[str], *, timeout: int = 20) -> dict[str, object]:
+    try:
+        result = subprocess.run(
+            argv, check=False, capture_output=True, text=True, timeout=timeout,
+        )
+        return {
+            "argv": argv,
+            "return_code": result.returncode,
+            "stdout": result.stdout,
+            "stderr": result.stderr,
+            "timed_out": False,
+            "timeout_seconds": timeout,
+        }
+    except subprocess.TimeoutExpired as error:
+        stdout = error.stdout or ""
+        stderr = error.stderr or ""
+        if isinstance(stdout, bytes):
+            stdout = stdout.decode("utf-8", errors="replace")
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode("utf-8", errors="replace")
+        return {
+            "argv": argv,
+            "return_code": None,
+            "stdout": stdout,
+            "stderr": stderr,
+            "timed_out": True,
+            "timeout_seconds": timeout,
+        }
+    except OSError as error:
+        return {
+            "argv": argv,
+            "return_code": None,
+            "stdout": "",
+            "stderr": f"{type(error).__name__}: {error}",
+            "timed_out": False,
+            "timeout_seconds": timeout,
+            "launch_error": f"{type(error).__name__}: {error}",
+        }
+
+
+def _emulator_probe(binary: Path) -> dict[str, object]:
+    binary = Path(binary)
+    resolved = binary.resolve(strict=True)
+    env_names = ("PATH", "LD_LIBRARY_PATH", "ANDROID_HOME", "ANDROID_SDK_ROOT")
+    environment = {name: os.environ.get(name) for name in env_names}
+    env_json = json.dumps(environment, sort_keys=True, separators=(",", ":"))
+    probe: dict[str, object] = {
+        "executable": str(resolved),
+        "is_file": resolved.is_file(),
+        "is_executable": os.access(resolved, os.X_OK),
+        "binary_sha256": _sha256(resolved),
+        "environment": environment,
+        "environment_fingerprint_sha256": hashlib.sha256(env_json.encode()).hexdigest(),
+        "version": _completed_probe([str(resolved), "-version"]),
+        "shell_version": _completed_probe([
+            "bash", "-c", 'exec "$@"', "emulator-version-shell", str(resolved), "-version",
+        ]),
+        "file": _completed_probe(["file", "-L", str(resolved)]),
+        "ldd": _completed_probe(["ldd", str(resolved)]),
+        "actual_launch": {"status": "NOT_YET_OBSERVED"},
+    }
+    return probe
+
+
+def _write_json(path: Path, payload: dict[str, object]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    temporary.replace(path)
 
 
 def normalize_generated_config(text: str) -> tuple[str, dict[str, dict[str, object]]]:
@@ -286,12 +363,39 @@ def prepare_avd(
         raise AvdPreparationError(f"AVD config missing: {config_path}")
 
     evidence_dir.mkdir(parents=True, exist_ok=True)
+    report_path = evidence_dir / "avd-prelaunch-report.json"
+    report: dict[str, object] = {
+        "contract_version": "API36_RESOURCE_CONTRACT_V3_4",
+        "source_sha": source_sha,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "test_stage": "AVD_PRELAUNCH",
+        "status": "PRELAUNCH_IN_PROGRESS",
+        "failure_phase": "AVD_CONFIG_CAPTURE",
+        "resource_gate": "NOT_YET_RUN",
+        "runner": "NOT_COLLECTED",
+        "emulator_version": "NOT_OBSERVED",
+        "emulator_build_id": "NOT_OBSERVED",
+        "emulator_binary": "NOT_OBSERVED",
+        "api_level": 36,
+        "abi": "x86_64",
+        "cpu_cores": 4,
+        "requested_ram_mb": 4096,
+        "requested_vm_heap_mb": 512,
+        "avd_dir": str(avd_dir),
+        "hardware_qemu_ini_exists_before_launch": False,
+        "effective_vm_heap_mb": None,
+    }
+    _write_json(report_path, report)
+
     generated_config_snapshot = evidence_dir / "avd-config-generated.txt"
     generated_config_snapshot.write_bytes(config_path.read_bytes())
+    report["generated_config_sha256"] = _sha256(generated_config_snapshot)
 
     # A forced fresh AVD must not arrive with a generated post-launch profile.
     # Preserve the bytes and fail closed; never delete it to manufacture a pass.
     if hardware_path.exists():
+        report["failure_phase"] = "FRESH_AVD_PROFILE_VALIDATION"
+        _write_json(report_path, report)
         if hardware_path.is_symlink() or not hardware_path.is_file():
             raise AvdPreparationError(
                 f"unexpected non-regular hardware-qemu.ini before launch: {hardware_path}"
@@ -300,70 +404,96 @@ def prepare_avd(
             "hardware-qemu.ini already exists before fresh AVD launch; preserved in place"
         )
 
+    report["failure_phase"] = "REQUESTED_CONFIG_NORMALIZATION"
+    _write_json(report_path, report)
     config_values, requested_config_normalizations = _validate_and_update_config(config_path)
     vm_heap_normalization = requested_config_normalizations["vm.heapSize"]
     vm_heap_request_action = str(vm_heap_normalization["action"])
     vm_heap_prior_values = vm_heap_normalization["prior_values"]
     vm_heap_request_prior_value = ",".join(vm_heap_prior_values) if vm_heap_prior_values else None
-    emulator_binary = (
-        Path(emulator_binary_path)
-        if emulator_binary_path is not None
-        else (_emulator_binary_path() if emulator_version_output is None else None)
-    )
-    version_text = (
-        emulator_version_output
-        if emulator_version_output is not None
-        else _emulator_version_output(emulator_binary)
-    )
-    emulator = _validate_emulator_version(version_text)
-    os_info = os_release if os_release is not None else _os_release()
-    runner = f"ubuntu-{os_info.get('VERSION_ID', 'unknown')}" if os_info.get("ID") == "ubuntu" else "unknown"
-    if runner != "ubuntu-24.04":
-        raise AvdPreparationError(f"runner={runner} expected ubuntu-24.04")
-
-    evidence_dir.mkdir(parents=True, exist_ok=True)
     config_snapshot = evidence_dir / "avd-config-before-launch.txt"
     config_snapshot.write_bytes(config_path.read_bytes())
-    version_path = evidence_dir / "emulator-version.txt"
-    version_path.write_text(version_text.rstrip() + "\n", encoding="utf-8")
-
     normalized_values: dict[str, object] = {}
     for key, values in config_values.items():
         if key in EXPECTED_CONFIG:
             normalized_values[key] = _mb(values[0])
         elif key in {"hw.cpu.arch", "image.sysdir.1"}:
             normalized_values[key] = values[0]
-    report: dict[str, object] = {
-        "contract_version": "API36_RESOURCE_CONTRACT_V3_4",
-        "source_sha": source_sha,
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "test_stage": "AVD_PRELAUNCH",
+    report.update({
+        "requested_config_normalizations": requested_config_normalizations,
+        "vm_heap_request_action": vm_heap_request_action,
+        "vm_heap_request_prior_value": vm_heap_request_prior_value,
+        "unsupported_hw_heap_size_present": False,
+        "config_sha256": _sha256(config_path),
+        "config_snapshot": config_snapshot.name,
+        "config_values": normalized_values,
+    })
+    report["failure_phase"] = "EMULATOR_BINARY_DISCOVERY"
+    _write_json(report_path, report)
+
+    emulator_binary = (
+        Path(emulator_binary_path)
+        if emulator_binary_path is not None
+        else (_emulator_binary_path() if emulator_version_output is None else None)
+    )
+    probe: dict[str, object] | None = None
+    if emulator_version_output is not None:
+        version_text = emulator_version_output
+        version_probe = {
+            "argv": [str(emulator_binary) if emulator_binary else "INJECTED_TEST_VALUE", "-version"],
+            "return_code": 0,
+            "stdout": version_text,
+            "stderr": "",
+            "timed_out": False,
+            "timeout_seconds": 0,
+            "injected_test_value": True,
+        }
+    else:
+        assert emulator_binary is not None
+        probe = _emulator_probe(emulator_binary)
+        version_probe = probe["version"]
+        assert isinstance(version_probe, dict)
+        _write_json(evidence_dir / "emulator-version-probe.json", probe)
+        report["emulator_probe"] = probe
+        report["emulator_binary"] = str(probe["executable"])
+        report["emulator_binary_sha256"] = probe["binary_sha256"]
+        report["failure_phase"] = "EMULATOR_VERSION_PROBE"
+        _write_json(report_path, report)
+        version_text = str(version_probe.get("stdout", "")) + str(version_probe.get("stderr", ""))
+        if version_probe.get("return_code") != 0 or version_probe.get("timed_out"):
+            report["failure_reason"] = (
+                "emulator -version probe did not exit successfully; "
+                f"return_code={version_probe.get('return_code')} "
+                f"timed_out={version_probe.get('timed_out')} "
+                f"stderr={str(version_probe.get('stderr', '')).strip()}"
+            )
+            report["status"] = "PRELAUNCH_PROBE_FAILED"
+            report["resource_gate"] = "INFRA_BLOCKED"
+            _write_json(report_path, report)
+            raise AvdPreparationError(str(report["failure_reason"]))
+
+    version_path = evidence_dir / "emulator-version.txt"
+    version_path.write_text(version_text.rstrip() + "\n", encoding="utf-8")
+    emulator = _validate_emulator_version(version_text)
+    os_info = os_release if os_release is not None else _os_release()
+    runner = f"ubuntu-{os_info.get('VERSION_ID', 'unknown')}" if os_info.get("ID") == "ubuntu" else "unknown"
+    if runner != "ubuntu-24.04":
+        report["failure_phase"] = "RUNNER_VERSION_VALIDATION"
+        _write_json(report_path, report)
+        raise AvdPreparationError(f"runner={runner} expected ubuntu-24.04")
+
+    report.update({
         "status": "PRELAUNCH_CONFIG_PASS",
+        "failure_phase": None,
+        "failure_reason": None,
         "runner": runner,
         "emulator_version": emulator["version"],
         "emulator_build_id": emulator["build_id"],
         "emulator_binary": str(emulator_binary) if emulator_binary else "INJECTED_TEST_VALUE",
-        "api_level": 36,
-        "abi": "x86_64",
-        "cpu_cores": 4,
-        "requested_ram_mb": 4096,
-        "requested_vm_heap_mb": 512,
-        "generated_config_sha256": _sha256(generated_config_snapshot),
-        "vm_heap_request_action": vm_heap_request_action,
-        "vm_heap_request_prior_value": vm_heap_request_prior_value,
-        "requested_config_normalizations": requested_config_normalizations,
-        "unsupported_hw_heap_size_present": False,
-        "avd_dir": str(avd_dir),
-        "config_sha256": _sha256(config_path),
-        "config_snapshot": config_snapshot.name,
         "emulator_version_log": version_path.name,
-        "config_values": normalized_values,
         "hardware_qemu_ini_exists_before_launch": False,
-        "effective_vm_heap_mb": None,
-        "resource_gate": "NOT_YET_RUN",
-    }
-    report_path = evidence_dir / "avd-prelaunch-report.json"
-    report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    })
+    _write_json(report_path, report)
     return report
 
 
@@ -384,18 +514,24 @@ def main() -> int:
         return 0
     except (AvdPreparationError, OSError, subprocess.SubprocessError) as error:
         EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
-        failure = {
+        report_path = EVIDENCE_DIR / "avd-prelaunch-report.json"
+        try:
+            failure = json.loads(report_path.read_text(encoding="utf-8"))
+            if not isinstance(failure, dict):
+                failure = {}
+        except (OSError, json.JSONDecodeError):
+            failure = {}
+        failure.update({
             "contract_version": "API36_RESOURCE_CONTRACT_V3_4",
             "source_sha": source_sha,
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "timestamp_utc": failure.get("timestamp_utc") or datetime.now(timezone.utc).isoformat(),
             "test_stage": "AVD_PRELAUNCH",
             "status": "API36_AVD_PRELAUNCH_FAIL",
             "resource_gate": "INFRA_BLOCKED",
+            "failure_phase": failure.get("failure_phase") or "AVD_PRELAUNCH",
             "failure_reason": f"{type(error).__name__}: {error}",
-        }
-        (EVIDENCE_DIR / "avd-prelaunch-report.json").write_text(
-            json.dumps(failure, indent=2) + "\n", encoding="utf-8"
-        )
+        })
+        _write_json(report_path, failure)
         print(f"API36_AVD_PRELAUNCH_FAIL={failure['failure_reason']}", file=sys.stderr)
         return 1
 

@@ -13,6 +13,7 @@ class GateSnapshotTest {
             RecognitionSceneStage.PHOTO_STABLE to 0L, RecognitionSceneStage.ORB_WAKE to 10L,
         ))
         controller.reset(0L)
+        controller.onPhotoTransformAvailable(true, geometryVersion = 9L)
         assertEquals(RecognitionSceneStage.ORB_WAKE, controller.currentSceneStage(0L))
         assertEquals(RecognitionSceneStage.ORB_WAKE, controller.currentSceneStage(11L))
         val snapshot = controller.gateSnapshot(11L)

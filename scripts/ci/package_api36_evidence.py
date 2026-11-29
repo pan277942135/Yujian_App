@@ -135,6 +135,8 @@ def _materialize_v34_layout(
         "avd-config-after-launch.ini": (root / "avd-config-after-launch.ini",),
         "hardware-qemu-effective.ini": (root / "hardware-qemu-effective.ini",),
         "emulator-version.txt": (root / "emulator-version.txt",),
+        "emulator-version-probe.json": (root / "emulator-version-probe.json",),
+        "emulator-host-processes.json": (root / "emulator-host-processes.json",),
         "emulator-resource-contract.json": (root / "emulator-resource-contract.json",),
         "emulator-resources.txt": (root / "emulator-resources.txt",),
         "guest-proc-swaps.txt": (root / "guest-proc-swaps.txt",),

@@ -23,6 +23,21 @@ config, config_normalizations = normalize_generated_config(config)
 effective = "hw.ramSize=4096\nvm.heapSize=576M\n"
 config_sha = hashlib.sha256(config.encode()).hexdigest()
 hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
+binary = "/opt/android-sdk/emulator/emulator"
+binary_sha = "b" * 64
+probe = {
+    "executable": binary,
+    "binary_sha256": binary_sha,
+    "version": {"argv": [binary, "-version"], "return_code": 0},
+}
+actual_launch = {
+    "status": "OBSERVED",
+    "avd_name": "Fake_API_36",
+    "processes": [{
+        "binary_sha256_matches_prelaunch": True,
+        "has_expected_avd_argument": True,
+    }],
+}
 (root / "avd-config-generated.txt").write_text(config)
 (root / "avd-config-before-launch.txt").write_text(config)
 (root / "avd-config-after-launch.ini").write_text(config)
@@ -34,9 +49,12 @@ hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
     "requested_config_normalizations": config_normalizations,
     "config_sha256": config_sha, "hardware_qemu_ini_exists_before_launch": False,
     "emulator_version": "37.3.10.0", "emulator_build_id": "16970787",
-    "emulator_binary": "/opt/android-sdk/emulator/emulator",
+    "emulator_binary": binary, "emulator_binary_sha256": binary_sha,
+    "emulator_probe": probe,
 }))
 (root / "emulator-version.txt").write_text("Android emulator version 37.3.10.0 (build_id 16970787)\n")
+(root / "emulator-version-probe.json").write_text(json.dumps(probe))
+(root / "emulator-host-processes.json").write_text(json.dumps(actual_launch))
 (root / "device-properties.txt").write_text(
     "[dalvik.vm.heapsize]: [576m]\n[ro.build.version.sdk]: [36]\n"
     "[ro.product.cpu.abi]: [x86_64]\n"
@@ -53,7 +71,9 @@ hardware_sha = hashlib.sha256(effective.encode()).hexdigest()
     "timestamp_utc": "2026-11-29T00:00:00+00:00", "test_stage": "POST_BOOT_RESOURCE_GATE",
     "status": "PASS", "resource_gate": "PASS", "failures": [],
     "runner": "ubuntu-24.04", "kvm_ready": True, "emulator_version": "37.3.10.0",
-    "emulator_build_id": "16970787", "emulator_binary": "/opt/android-sdk/emulator/emulator",
+    "emulator_build_id": "16970787", "emulator_binary": binary,
+    "emulator_binary_sha256": binary_sha, "emulator_probe": probe,
+    "actual_launch": actual_launch,
     "api_level": 36, "abi": "x86_64", "cpu_cores": 4,
     "requested_ram_mb": 4096, "effective_ram_mb": 4096,
     "requested_vm_heap_mb": 512, "effective_vm_heap_mb": 576,
@@ -355,7 +375,8 @@ single_evidence="$test_root/mode-missing-evidence"
 mkdir -p "$single_evidence"
 for resource_file in \
   avd-config-generated.txt avd-config-before-launch.txt avd-config-after-launch.ini hardware-qemu-effective.ini \
-  avd-prelaunch-report.json emulator-version.txt device-properties.txt device-readiness.txt \
+  avd-prelaunch-report.json emulator-version.txt emulator-version-probe.json emulator-host-processes.json \
+  device-properties.txt device-readiness.txt \
   guest-proc-meminfo.txt guest-proc-cpuinfo.txt guest-proc-swaps.txt \
   kvm-preflight.txt emulator-resource-contract.json; do
   cp "$test_root/evidence/$resource_file" "$single_evidence/$resource_file"

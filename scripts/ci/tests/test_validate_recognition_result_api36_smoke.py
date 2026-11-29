@@ -21,6 +21,21 @@ from scripts.ci.prepare_api36_emulator_avd import normalize_generated_config
 
 
 SOURCE_SHA = "a" * 40
+EMULATOR_BINARY = "/opt/android-sdk/emulator/emulator"
+EMULATOR_SHA = "b" * 64
+EMULATOR_PROBE = {
+    "executable": EMULATOR_BINARY,
+    "binary_sha256": EMULATOR_SHA,
+    "version": {"argv": [EMULATOR_BINARY, "-version"], "return_code": 0},
+}
+ACTUAL_LAUNCH = {
+    "status": "OBSERVED",
+    "avd_name": "test",
+    "processes": [{
+        "binary_sha256_matches_prelaunch": True,
+        "has_expected_avd_argument": True,
+    }],
+}
 
 
 def instrumentation_case(test, method):
@@ -85,13 +100,21 @@ def write_resource_contract(evidence_dir):
         "vm_heap_request_prior_value": "512",
         "requested_config_normalizations": config_normalizations,
         "config_sha256": config_sha,
+        "emulator_probe": EMULATOR_PROBE,
+        "emulator_binary_sha256": EMULATOR_SHA,
         "emulator_version": "37.3.10.0",
         "emulator_build_id": "16970787",
-        "emulator_binary": "/opt/android-sdk/emulator/emulator",
+        "emulator_binary": EMULATOR_BINARY,
         "hardware_qemu_ini_exists_before_launch": False,
     }), encoding="utf-8")
     (evidence_dir / "emulator-version.txt").write_text(
         "Android emulator version 37.3.10.0 (build_id 16970787)\n", encoding="utf-8"
+    )
+    (evidence_dir / "emulator-version-probe.json").write_text(
+        json.dumps(EMULATOR_PROBE), encoding="utf-8"
+    )
+    (evidence_dir / "emulator-host-processes.json").write_text(
+        json.dumps(ACTUAL_LAUNCH), encoding="utf-8"
     )
     (evidence_dir / "device-properties.txt").write_text(
         "[dalvik.vm.heapsize]: [576m]\n[ro.build.version.sdk]: [36]\n"
@@ -141,7 +164,10 @@ def write_resource_contract(evidence_dir):
         "postlaunch_config_sha256": config_sha,
         "hardware_qemu_ini_sha256": hardware_sha,
         "guest_proc_swaps_status": "READABLE",
-        "emulator_binary": "/opt/android-sdk/emulator/emulator",
+        "emulator_binary": EMULATOR_BINARY,
+        "emulator_binary_sha256": EMULATOR_SHA,
+        "emulator_probe": EMULATOR_PROBE,
+        "actual_launch": ACTUAL_LAUNCH,
     }), encoding="utf-8")
 
 

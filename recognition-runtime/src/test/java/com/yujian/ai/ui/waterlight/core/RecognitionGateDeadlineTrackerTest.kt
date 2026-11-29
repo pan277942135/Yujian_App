@@ -104,8 +104,15 @@ class RecognitionGateDeadlineTrackerTest {
         ))
         val first = tracker.snapshot(100).firstFailure
         assertEquals("GATE_IDENTITY_MISMATCH", first?.failureCategory)
-        tracker.markFailed(RecognitionGateId.RESULT_HOST_GEOMETRY, "later-error", event(3, "failure"), 101)
+        val revealSpec = RecognitionGateDeadlinePolicyV1.spec(RecognitionGateId.REVEAL_DECISION)
+        tracker.armOnce(
+            RecognitionGateId.REVEAL_DECISION,
+            101,
+            startEvent = event(3, revealSpec.startEvent),
+        )
+        tracker.markFailed(RecognitionGateId.REVEAL_DECISION, "later-error", event(4, "failure"), 102)
         assertEquals(first, tracker.snapshot(101).firstFailure)
+        assertEquals(2, tracker.failureRecordsSnapshot().size)
     }
 
     @Test fun missingParentFailsClosedWithExplicitNotArmedState() {
@@ -118,6 +125,51 @@ class RecognitionGateDeadlineTrackerTest {
         )
         assertEquals("GATE_PARENT_NOT_SATISFIED", child.failureCode)
         assertEquals(RecognitionGateId.PROCESSING_GEOMETRY, tracker.snapshot(10).firstFailure?.gateId)
+    }
+
+    @Test fun armDispositionDefersWithoutCreatingBlockedChildAndTracksParentLifecycle() {
+        val tracker = RecognitionGateDeadlineTracker("a1")
+        assertEquals(
+            RecognitionGateArmDisposition.PARENT_PENDING,
+            tracker.armDisposition(RecognitionGateId.PROCESSING_GEOMETRY),
+        )
+        assertEquals(
+            RecognitionGateParentState.PARENT_NOT_ARMED,
+            tracker.parentStatesSnapshot(RecognitionGateId.PROCESSING_GEOMETRY)
+                .getValue(RecognitionGateId.PHOTO_FIRST_FRAME),
+        )
+        assertFalse(tracker.snapshot(0).gates.containsKey(RecognitionGateId.PROCESSING_GEOMETRY))
+
+        tracker.armOnce(RecognitionGateId.PHOTO_FIRST_FRAME, 1)
+        assertEquals(
+            RecognitionGateArmDisposition.PARENT_PENDING,
+            tracker.armDisposition(RecognitionGateId.PROCESSING_GEOMETRY),
+        )
+        assertEquals(
+            RecognitionGateParentState.PARENT_WAITING,
+            tracker.parentStatesSnapshot(RecognitionGateId.PROCESSING_GEOMETRY)
+                .getValue(RecognitionGateId.PHOTO_FIRST_FRAME),
+        )
+        assertTrue(tracker.markSatisfied(RecognitionGateId.PHOTO_FIRST_FRAME, event(2, "PHOTO_FRAME_COMMITTED"), 2))
+        assertEquals(
+            RecognitionGateArmDisposition.READY,
+            tracker.armDisposition(RecognitionGateId.PROCESSING_GEOMETRY),
+        )
+        assertEquals(
+            emptyMap<RecognitionGateId, RecognitionGateParentState>(),
+            tracker.parentStatesSnapshot(RecognitionGateId.PHOTO_FIRST_FRAME),
+        )
+    }
+
+    @Test fun failedParentDispositionIsTerminalWithoutCreatingChildRun() {
+        val tracker = RecognitionGateDeadlineTracker("a1")
+        tracker.armOnce(RecognitionGateId.PHOTO_FIRST_FRAME, 0)
+        assertTrue(tracker.markFailed(RecognitionGateId.PHOTO_FIRST_FRAME, "FRAME_FAILED", event(2, "failed"), 1))
+        assertEquals(
+            RecognitionGateArmDisposition.UPSTREAM_FAILED,
+            tracker.armDisposition(RecognitionGateId.PROCESSING_GEOMETRY),
+        )
+        assertFalse(tracker.snapshot(1).gates.containsKey(RecognitionGateId.PROCESSING_GEOMETRY))
     }
 
     @Test fun waitingRetryingFailedExpiredAndCancelledParentsNeverAuthorizeChildren() {
@@ -223,6 +275,46 @@ class RecognitionGateDeadlineTrackerTest {
         val error = runCatching { RecognitionGateDeadlinePolicyV1.validateDependencyGraph(cycle) }.exceptionOrNull()
         assertNotNull(error)
         assertEquals(null, RecognitionGateDeadlinePolicyV1.specOrNull("UNKNOWN_GATE"))
+    }
+
+    @Test fun firstAcceptedReceiptPinsPreviouslyUnknownViewportAndGeometryIdentity() {
+        val tracker = RecognitionGateDeadlineTracker("a1")
+        val initial = RecognitionGateIdentity("a1", recognitionSessionId = "session-1", photoId = "photo-1")
+        tracker.armOnce(RecognitionGateId.PHOTO_FIRST_FRAME, 0, startEvent = event(1, "PHOTO_STABLE_FIRST_FRAME_REQUEST"))
+        assertTrue(tracker.markSatisfied(RecognitionGateId.PHOTO_FIRST_FRAME, event(2, "PHOTO_FRAME_COMMITTED"), 1))
+        val spec = RecognitionGateDeadlinePolicyV1.spec(RecognitionGateId.PROCESSING_GEOMETRY)
+        tracker.armOnce(
+            RecognitionGateId.PROCESSING_GEOMETRY,
+            nowUptimeMs = 10,
+            identity = initial,
+            startEvent = RecognitionGateEvent(spec.startEvent, 3, initial),
+        )
+        val firstIdentity = initial.copy(
+            photoIdentityHash = "photo-sha",
+            geometryVersion = 7,
+            viewportIdentity = "viewport-a",
+        )
+        assertTrue(tracker.markRetrying(
+            RecognitionGateId.PROCESSING_GEOMETRY,
+            RecognitionGateRetryReason.TEMPORARY_GEOMETRY_UNAVAILABLE,
+            RecognitionGateEvent("${spec.startEvent}:RETRY", 4, firstIdentity),
+            11,
+        ))
+        val acceptedIdentity = tracker.snapshot(11).gates
+            .getValue(RecognitionGateId.PROCESSING_GEOMETRY).identity
+        assertEquals(7L, acceptedIdentity.geometryVersion)
+        assertEquals("viewport-a", acceptedIdentity.viewportIdentity)
+        assertFalse(tracker.markRetrying(
+            RecognitionGateId.PROCESSING_GEOMETRY,
+            RecognitionGateRetryReason.TEMPORARY_GEOMETRY_UNAVAILABLE,
+            RecognitionGateEvent(
+                "${spec.startEvent}:RETRY",
+                5,
+                firstIdentity.copy(viewportIdentity = "viewport-b"),
+            ),
+            12,
+        ))
+        assertEquals("GATE_IDENTITY_MISMATCH", tracker.snapshot(12).firstFailure?.failureCode)
     }
 
     @Test fun producerReceiptIsTypedValidatedAndDuplicateDeliveryIsIdempotent() {

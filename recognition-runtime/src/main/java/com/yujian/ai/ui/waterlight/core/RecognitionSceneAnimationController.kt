@@ -14,6 +14,7 @@ import com.yujian.ai.ui.recognition.reveal.RECOGNITION_RESULT_HANDOFF_EVENT_CONS
 import com.yujian.ai.ui.recognition.reveal.ResultHandoffSubstage
 import com.yujian.ai.ui.recognition.reveal.RecognitionRevealDecisionState
 import com.yujian.ai.ui.recognition.reveal.RecognitionRevealDecisionGate
+import java.security.MessageDigest
 
 enum class EnergyEventRejectionReason {
     EVENT_CONTRACT_INVALID,
@@ -64,6 +65,7 @@ class RecognitionSceneAnimationController(
 
     private var identity: RecognitionSceneIdentity? = null
     private var photoFirstFrameCommitted = false
+    private var photoFirstFrameReceiptAccepted = false
     private var firstFrameCommittedTimestampMs: Long? = null
     private var sceneStartedAtMs = UNSET
     private var sceneElapsedBeforePauseMs = 0L
@@ -93,6 +95,7 @@ class RecognitionSceneAnimationController(
     private var stageEventObserver: ((RecognitionSceneStageEvent) -> Unit)? = null
     private var gateProducerObserver: ((RecognitionGateProducerEvent) -> Boolean)? = null
     private var stageAdvanceAuthorizer: ((RecognitionSceneStage, Long) -> Boolean)? = null
+    private var stageAdvanceBlockReasonProvider: ((RecognitionSceneStage, Long) -> String?)? = null
     private var lastObservedGeometryVersion = 0L
     var resultSceneStable: Boolean = false
         private set
@@ -112,12 +115,15 @@ class RecognitionSceneAnimationController(
     fun setStageAdvanceAuthorizer(authorizer: ((RecognitionSceneStage, Long) -> Boolean)?) {
         stageAdvanceAuthorizer = authorizer
     }
+    fun setStageAdvanceBlockReasonProvider(provider: ((RecognitionSceneStage, Long) -> String?)?) {
+        stageAdvanceBlockReasonProvider = provider
+    }
 
     /** A blocking Gate failure terminates the current production attempt; it never advances it. */
-    fun onGateFailure(gateId: RecognitionGateId?, failureCode: String, nowMs: Long) {
-        if (failureCode.isBlank() || failed) return
+    fun onGateFailure(gateId: RecognitionGateId?, failureCode: String, nowMs: Long): Boolean {
+        if (failureCode.isBlank() || failed) return false
         val spec = gateId?.let(RecognitionGateDeadlinePolicyV1.specs::get)
-        if (spec?.action == RecognitionGateFailureAction.EVIDENCE_ONLY) return
+        if (spec?.action == RecognitionGateFailureAction.EVIDENCE_ONLY) return false
         failed = true
         emitStageEvent(
             action = RecognitionSceneStageEventAction.BLOCKED,
@@ -126,6 +132,7 @@ class RecognitionSceneAnimationController(
             progress = stageProgress(nowMs),
             waitingReason = failureCode,
         )
+        return true
     }
     fun firstFrameCommittedTimestampMs(): Long? = firstFrameCommittedTimestampMs
     fun resultGeometryVersionsSnapshot(): Set<Long> = resultGeometryVersions.toSet()
@@ -152,6 +159,11 @@ class RecognitionSceneAnimationController(
     private var perimeterArrivalPathGeometry: WaterLightPathGeometry? = null
     private var photoTransformReady = false
     private var activePhotoGeometryVersion: Long? = null
+    private var activePhotoViewportIdentity: String? = null
+    private var cachedPhotoGeometry: CachedPhotoGeometry? = null
+    private var cachedOrbAnchor: CachedOrbAnchor? = null
+    private var acceptedPhotoGeometryContentHash: String? = null
+    private var acceptedOrbAnchorContentHash: String? = null
     private var activeMaskSha256: String? = null
     private var activeMaskVersion: Long? = null
     private var activeMaskGeometryVersion: Long? = null
@@ -177,6 +189,27 @@ class RecognitionSceneAnimationController(
     private var resultGeometryState = SceneGeometryState.PENDING
     private var residueRenderReceipt: RecognitionResidueRenderReceipt? = null
     private var failed = false
+
+    private data class CachedPhotoGeometry(
+        val identity: RecognitionSceneIdentity,
+        val geometryVersion: Long,
+        val measuredAtUptimeMs: Long,
+        val sourceEventId: String,
+        val viewportIdentity: String,
+    )
+
+    private data class CachedOrbAnchor(
+        val identity: RecognitionSceneIdentity,
+        val geometryVersion: Long,
+        val centerX: Float,
+        val centerY: Float,
+        val radiusPx: Float,
+        val viewportIdentity: String,
+        val measuredAtUptimeMs: Long,
+        val sourceEventId: String,
+        val contentHash: String,
+    )
+
     var lastRejectedEnergyEvent: EnergyEventRejectionDiagnostic? = null
         private set
 
@@ -222,6 +255,7 @@ class RecognitionSceneAnimationController(
         this.identity = identity
         resetClockState(nowMs)
         photoFirstFrameCommitted = false
+        photoFirstFrameReceiptAccepted = false
         firstFrameCommittedTimestampMs = null
         sceneStartedAtMs = UNSET
         sceneElapsedBeforePauseMs = 0L
@@ -239,6 +273,7 @@ class RecognitionSceneAnimationController(
         identity = null
         resetClockState(nowMs)
         photoFirstFrameCommitted = true
+        photoFirstFrameReceiptAccepted = false
         firstFrameCommittedTimestampMs = nowMs
         sceneStartedAtMs = nowMs
         sceneClockStartedAtMs = nowMs.takeIf { !paused }
@@ -250,6 +285,7 @@ class RecognitionSceneAnimationController(
         identity = null
         resetClockState(0L)
         photoFirstFrameCommitted = false
+        photoFirstFrameReceiptAccepted = false
         firstFrameCommittedTimestampMs = null
         sceneStartedAtMs = UNSET
         stageStartedAtMs = UNSET
@@ -271,14 +307,6 @@ class RecognitionSceneAnimationController(
         previewStartedAtMs = nowMs.takeIf { mode == ScenePlaybackMode.MANUAL && !paused }
         if (!paused) sceneClockStartedAtMs = nowMs
         bumpEventSequence()
-        emitGateProducerReceipt(
-            RecognitionGateId.PHOTO_FIRST_FRAME,
-            sourceEvent = "PHOTO_FRAME_COMMITTED",
-            stage = RecognitionSceneStage.PHOTO_STABLE,
-            kfId = "KF02",
-            contentHash = currentIdentity.photoSha256,
-            nowMs = nowMs,
-        )
         emitStageEvent(
             action = RecognitionSceneStageEventAction.ENTERED,
             stage = RecognitionSceneStage.PHOTO_STABLE,
@@ -286,8 +314,19 @@ class RecognitionSceneAnimationController(
             progress = 0f,
             waitingReason = null,
         )
+        photoFirstFrameReceiptAccepted = emitGateProducerReceipt(
+            RecognitionGateId.PHOTO_FIRST_FRAME,
+            sourceEvent = "PHOTO_FRAME_COMMITTED",
+            stage = RecognitionSceneStage.PHOTO_STABLE,
+            kfId = "KF02",
+            contentHash = currentIdentity.photoSha256,
+            nowMs = nowMs,
+        )
         return true
     }
+
+    /** True only after the production Gate tracker accepts the real frame-commit receipt. */
+    fun photoFirstFrameReceiptAccepted(): Boolean = photoFirstFrameReceiptAccepted
 
     /** Compatibility alias for older deterministic fixtures; production calls the commit API. */
     @Deprecated("Use markPhotoFirstFrameCommitted; draw submission is not physical presentation")
@@ -349,6 +388,10 @@ class RecognitionSceneAnimationController(
         ready: Boolean,
         currentIdentity: RecognitionSceneIdentity? = null,
         geometryVersion: Long? = null,
+        measuredAtUptimeMs: Long = lastNowMs,
+        submittedAtUptimeMs: Long = lastNowMs,
+        viewportIdentity: String? = null,
+        sourceEventId: String? = null,
     ) {
         if (!isCurrent(currentIdentity)) return
         // Geometry versions use the positive fingerprint namespace; zero is unmeasured.
@@ -356,6 +399,11 @@ class RecognitionSceneAnimationController(
         val nextReady = ready && (geometryVersion == null || acceptedVersion != null)
         if (!nextReady) {
             photoTransformReady = false
+            cachedPhotoGeometry = null
+            cachedOrbAnchor = null
+            acceptedPhotoGeometryContentHash = null
+            acceptedOrbAnchorContentHash = null
+            activePhotoViewportIdentity = null
             orbOnlyReturnPathSnapshot = null
             perimeterArrivalPathReady = false
             perimeterArrivalPathId = null
@@ -368,8 +416,20 @@ class RecognitionSceneAnimationController(
             }
             return
         }
-        if (activePhotoGeometryVersion != acceptedVersion) {
+        val normalizedViewportIdentity = viewportIdentity?.takeIf(String::isNotBlank)
+        val geometryChanged = activePhotoGeometryVersion != acceptedVersion ||
+            activePhotoViewportIdentity != normalizedViewportIdentity
+        if (geometryChanged) {
+            val priorAnchor = cachedOrbAnchor
             activePhotoGeometryVersion = acceptedVersion
+            activePhotoViewportIdentity = normalizedViewportIdentity
+            acceptedPhotoGeometryContentHash = null
+            acceptedOrbAnchorContentHash = null
+            cachedOrbAnchor = priorAnchor?.takeIf {
+                it.geometryVersion == acceptedVersion &&
+                    (normalizedViewportIdentity == null || it.viewportIdentity == normalizedViewportIdentity)
+            }
+            orbAnchorReady = false
             orbOnlyReturnPathSnapshot = null
             perimeterArrivalPathReady = false
             perimeterArrivalPathId = null
@@ -379,28 +439,131 @@ class RecognitionSceneAnimationController(
             invalidateMaskContactPath()
         }
         photoTransformReady = true
-        emitGateProducerReceipt(
-            RecognitionGateId.PROCESSING_GEOMETRY,
-            sourceEvent = "PHOTO_TRANSFORM_READY",
-            stage = currentStage,
-            kfId = "KF02",
-            geometryVersion = acceptedVersion,
-            nowMs = lastNowMs,
+        val active = identity ?: return
+        val geometryMeasurement = CachedPhotoGeometry(
+            identity = active,
+            geometryVersion = acceptedVersion ?: 0L,
+            measuredAtUptimeMs = measuredAtUptimeMs.coerceAtLeast(0L),
+            sourceEventId = sourceEventId?.takeIf(String::isNotBlank)
+                ?: "PHOTO_TRANSFORM_MEASURED:${acceptedVersion ?: 0L}",
+            viewportIdentity = normalizedViewportIdentity.orEmpty(),
         )
+        cachedPhotoGeometry = geometryMeasurement
+        // Layout may arrive before Android commits the first photo frame. Keep the measurement,
+        // but never ARM or submit its receipt until PHOTO_FIRST_FRAME has been accepted.
+        if (photoFirstFrameReceiptAccepted && acceptedVersion != null && normalizedViewportIdentity != null) {
+            val geometryHash = sha256(
+                "${active.sessionId}|${active.attemptId}|${active.imageId}|${active.photoSha256.orEmpty()}|" +
+                    "$acceptedVersion|$normalizedViewportIdentity",
+            )
+            if (acceptedPhotoGeometryContentHash != geometryHash) {
+                val accepted = emitGateProducerReceipt(
+                    RecognitionGateId.PROCESSING_GEOMETRY,
+                    sourceEvent = "${geometryMeasurement.sourceEventId}:MEASURED_AT:${geometryMeasurement.measuredAtUptimeMs}",
+                    stage = currentStage,
+                    kfId = "KF02",
+                    geometryVersion = acceptedVersion,
+                    contentHash = geometryHash,
+                    viewportIdentity = normalizedViewportIdentity,
+                    nowMs = submittedAtUptimeMs.coerceAtLeast(0L),
+                )
+                if (accepted) acceptedPhotoGeometryContentHash = geometryHash
+            }
+        }
+        submitCachedOrbAnchorReceipt(submittedAtUptimeMs)
     }
 
-    fun onOrbAnchorAvailable(ready: Boolean, currentIdentity: RecognitionSceneIdentity? = null) {
-        if (isCurrent(currentIdentity)) {
-            orbAnchorReady = ready
-            if (ready && currentStage == RecognitionSceneStage.ORB_WAKE) emitGateProducerReceipt(
-                RecognitionGateId.ORB_ANCHOR,
-                sourceEvent = "ORB_ANCHOR_LAYOUT_READY",
-                stage = currentStage,
-                kfId = "KF03",
-                geometryVersion = activePhotoGeometryVersion,
-                nowMs = lastNowMs,
-            )
+    fun onOrbAnchorAvailable(
+        ready: Boolean,
+        currentIdentity: RecognitionSceneIdentity? = null,
+        geometryVersion: Long? = activePhotoGeometryVersion,
+        centerX: Float = Float.NaN,
+        centerY: Float = Float.NaN,
+        radiusPx: Float = Float.NaN,
+        viewportIdentity: String? = null,
+        measuredAtUptimeMs: Long = lastNowMs,
+        submittedAtUptimeMs: Long = lastNowMs,
+        sourceEventId: String? = null,
+    ): Boolean {
+        if (!isCurrent(currentIdentity)) return false
+        if (!ready) {
+            cachedOrbAnchor = null
+            orbAnchorReady = false
+            return false
         }
+        // Legacy deterministic fixtures have no production Gate observer. The real App always
+        // installs one and therefore must provide a complete, geometry-bound measurement.
+        if (gateProducerObserver == null) {
+            orbAnchorReady = true
+            return true
+        }
+        val active = identity ?: return false
+        val normalizedViewport = viewportIdentity?.takeIf(String::isNotBlank) ?: return false
+        if (geometryVersion == null || geometryVersion <= 0L ||
+            (activePhotoGeometryVersion != null && geometryVersion != activePhotoGeometryVersion) ||
+            (activePhotoViewportIdentity != null && activePhotoViewportIdentity != normalizedViewport) ||
+            !centerX.isFinite() || !centerY.isFinite() || !radiusPx.isFinite() || radiusPx <= 0f
+        ) {
+            cachedOrbAnchor = null
+            orbAnchorReady = false
+            return false
+        }
+        val measuredAt = measuredAtUptimeMs.coerceAtLeast(0L)
+        val origin = sourceEventId?.takeIf(String::isNotBlank)
+            ?: "ORB_ANCHOR_LAYOUT_MEASURED:${active.attemptId}:$geometryVersion:$measuredAt"
+        val contentHash = sha256(
+            "${active.sessionId}|${active.attemptId}|${active.imageId}|${active.photoSha256.orEmpty()}|" +
+                "$geometryVersion|${centerX.toRawBits()}|${centerY.toRawBits()}|${radiusPx.toRawBits()}|" +
+                normalizedViewport,
+        )
+        cachedOrbAnchor = CachedOrbAnchor(
+            identity = active,
+            geometryVersion = geometryVersion,
+            centerX = centerX,
+            centerY = centerY,
+            radiusPx = radiusPx,
+            viewportIdentity = normalizedViewport,
+            measuredAtUptimeMs = measuredAt,
+            sourceEventId = origin,
+            contentHash = contentHash,
+        )
+        return submitCachedOrbAnchorReceipt(submittedAtUptimeMs)
+    }
+
+    private fun submitCachedOrbAnchorReceipt(nowUptimeMs: Long): Boolean {
+        if (currentStage != RecognitionSceneStage.ORB_WAKE || !photoTransformReady) return false
+        if (gateProducerObserver == null) return orbAnchorReady
+        val active = identity ?: return false
+        val geometry = cachedPhotoGeometry ?: return false
+        val anchor = cachedOrbAnchor ?: return false
+        if (geometry.identity != active || anchor.identity != active ||
+            geometry.geometryVersion <= 0L || geometry.geometryVersion != activePhotoGeometryVersion ||
+            anchor.geometryVersion != geometry.geometryVersion ||
+            geometry.viewportIdentity.isBlank() || anchor.viewportIdentity != geometry.viewportIdentity ||
+            geometry.viewportIdentity != activePhotoViewportIdentity ||
+            !anchor.centerX.isFinite() || !anchor.centerY.isFinite() ||
+            !anchor.radiusPx.isFinite() || anchor.radiusPx <= 0f
+        ) {
+            orbAnchorReady = false
+            return false
+        }
+        if (acceptedOrbAnchorContentHash == anchor.contentHash) {
+            orbAnchorReady = true
+            return true
+        }
+        val accepted = emitGateProducerReceipt(
+            RecognitionGateId.ORB_ANCHOR,
+            sourceEvent = "${anchor.sourceEventId}:MEASURED_AT:${anchor.measuredAtUptimeMs}",
+            stage = RecognitionSceneStage.ORB_WAKE,
+            kfId = "KF03",
+            geometryVersion = anchor.geometryVersion,
+            contentHash = anchor.contentHash,
+            viewportIdentity = anchor.viewportIdentity,
+            nowMs = nowUptimeMs.coerceAtLeast(0L),
+        )
+        if (accepted) acceptedOrbAnchorContentHash = anchor.contentHash
+        orbAnchorReady = accepted
+        return accepted
     }
 
     fun onReleasePathAvailable(ready: Boolean, currentIdentity: RecognitionSceneIdentity? = null) {
@@ -1346,7 +1509,7 @@ class RecognitionSceneAnimationController(
         val required = if (diagnosticAuto) maxOf(DIAGNOSTIC_STEP_DURATION_MS, minimum(currentStage)) else minimum(currentStage)
         if (elapsed < required) return currentStage
         if (!canAdvance(currentStage, successfulRevealAllowed)) {
-            val nextWaitReason = modelGates.waitingReason ?: "WAITING_FOR_STAGE_EVENT_OR_MODEL_GATE"
+            val nextWaitReason = waitingReason() ?: modelGates.waitingReason ?: "WAITING_FOR_STAGE_EVENT_OR_MODEL_GATE"
             if (stageGateWaitStartedAtMs == null || stageGateWaitReason != nextWaitReason) {
                 stageGateWaitStartedAtMs = nowMs
                 stageGateWaitReason = nextWaitReason
@@ -1361,7 +1524,9 @@ class RecognitionSceneAnimationController(
             return currentStage
         }
         if (!isStageAdvanceAuthorized(currentStage, nowMs)) {
-            val nextWaitReason = "WAITING_FOR_STAGE_ADVANCE_AUTHORIZATION"
+            val nextWaitReason = stageAdvanceBlockReasonProvider?.invoke(currentStage, nowMs)
+                ?.takeIf(String::isNotBlank)
+                ?: "WAITING_FOR_STAGE_ADVANCE_AUTHORIZATION"
             if (stageGateWaitStartedAtMs == null || stageGateWaitReason != nextWaitReason) {
                 stageGateWaitStartedAtMs = nowMs
                 stageGateWaitReason = nextWaitReason
@@ -1400,6 +1565,7 @@ class RecognitionSceneAnimationController(
             progress = 0f,
             waitingReason = null,
         )
+        if (next == RecognitionSceneStage.ORB_WAKE) submitCachedOrbAnchorReceipt(nowMs)
         return currentStage
     }
 
@@ -1486,8 +1652,14 @@ class RecognitionSceneAnimationController(
         val missing = mutableListOf<String>()
         fun requireGate(name: String, ready: Boolean) { if (!ready) missing += name }
         when (currentStage) {
-            RecognitionSceneStage.PHOTO_STABLE -> requireGate("photoFirstFrameCommitted", photoFirstFrameCommitted)
-            RecognitionSceneStage.ORB_WAKE -> requireGate("orbAnchorReady", orbAnchorReady)
+            RecognitionSceneStage.PHOTO_STABLE -> {
+                requireGate("photoFirstFrameCommitted", photoFirstFrameCommitted)
+                requireGate("photoTransformReady", photoTransformReady)
+            }
+            RecognitionSceneStage.ORB_WAKE -> {
+                requireGate("photoTransformReady", photoTransformReady)
+                requireGate("orbAnchorReady", orbAnchorReady)
+            }
             RecognitionSceneStage.ORB_RELEASE -> {
                 requireGate("releasePathReady", releasePathReady); requireGate("orbAnchorReady", orbAnchorReady)
                 requireGate("photoTransformReady", photoTransformReady)
@@ -1720,8 +1892,8 @@ class RecognitionSceneAnimationController(
     }
 
     private fun canAdvance(stage: RecognitionSceneStage, successfulRevealAllowed: Boolean): Boolean = when (stage) {
-        RecognitionSceneStage.PHOTO_STABLE -> photoFirstFrameCommitted
-        RecognitionSceneStage.ORB_WAKE -> orbAnchorReady
+        RecognitionSceneStage.PHOTO_STABLE -> photoFirstFrameCommitted && photoTransformReady
+        RecognitionSceneStage.ORB_WAKE -> photoTransformReady && orbAnchorReady
         RecognitionSceneStage.ORB_RELEASE -> releasePathReady && orbAnchorReady && photoTransformReady
         RecognitionSceneStage.PERIMETER_ARRIVAL -> detectorReady && photoTransformReady &&
             perimeterArrivalPathReady && perimeterArrivalPresented
@@ -1858,7 +2030,14 @@ class RecognitionSceneAnimationController(
         if (stageElapsedBeforePauseMs >= minimum(currentStage) || stageElapsedMs(lastNowMs) >= minimum(currentStage)) {
             if (!canAdvance(currentStage, successfulRevealAllowed = classifierReady && revealDecisionReady)) {
                 return when (currentStage) {
-                    RecognitionSceneStage.ORB_WAKE -> "WAITING_FOR_ORB_ANCHOR"
+                    RecognitionSceneStage.PHOTO_STABLE -> if (!photoTransformReady) {
+                        "WAITING_FOR_PROCESSING_GEOMETRY"
+                    } else "WAITING_FOR_PHOTO_FIRST_FRAME_AND_GEOMETRY_GATES"
+                    RecognitionSceneStage.ORB_WAKE -> when {
+                        !photoTransformReady -> "WAITING_FOR_PROCESSING_GEOMETRY"
+                        !orbAnchorReady -> "WAITING_FOR_ORB_ANCHOR"
+                        else -> "WAITING_FOR_GEOMETRY_AND_ORB_ANCHOR_GATES"
+                    }
                     RecognitionSceneStage.ORB_RELEASE -> when {
                         !photoTransformReady -> "WAITING_FOR_PHOTO_TRANSFORM"
                         !releasePathReady -> "WAITING_FOR_RENDERED_RELEASE_EVENT"
@@ -1974,6 +2153,7 @@ class RecognitionSceneAnimationController(
         stageTimeline.clear()
         stageGateWaitStartedAtMs = null
         stageGateWaitReason = null
+        photoFirstFrameReceiptAccepted = false
         lastObservedGeometryVersion = 0L
         resultSceneStable = false
         resultSceneOwnerTransferReceiptId = null
@@ -1993,6 +2173,11 @@ class RecognitionSceneAnimationController(
         perimeterArrivalGeometryVersion = null
         photoTransformReady = false
         activePhotoGeometryVersion = null
+        activePhotoViewportIdentity = null
+        cachedPhotoGeometry = null
+        acceptedPhotoGeometryContentHash = null
+        acceptedOrbAnchorContentHash = null
+        cachedOrbAnchor = null
         activeMaskSha256 = null
         activeMaskVersion = null
         activeMaskGeometryVersion = null
@@ -2026,6 +2211,10 @@ class RecognitionSceneAnimationController(
         eventSequence += 1L
     }
 
+    private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(value.toByteArray(Charsets.UTF_8))
+        .joinToString("") { byte -> "%02x".format(byte) }
+
     private fun emitGateProducerReceipt(
         gateId: RecognitionGateId,
         sourceEvent: String,
@@ -2033,6 +2222,7 @@ class RecognitionSceneAnimationController(
         kfId: String? = null,
         geometryVersion: Long? = null,
         contentHash: String? = null,
+        viewportIdentity: String? = null,
         snapshotId: String? = null,
         snapshotContentHash: String? = null,
         nowMs: Long = lastNowMs,
@@ -2058,6 +2248,7 @@ class RecognitionSceneAnimationController(
                 kfId = kfId,
                 geometryVersion = geometryVersion,
                 contentHash = contentHash,
+                viewportIdentity = viewportIdentity,
                 monotonicTimestampMs = nowMs.coerceAtLeast(0L),
                 resultStatus = resultStatus,
             ),

@@ -10,6 +10,7 @@ from scripts.ci.check_api36_emulator_resources import (
     parse_mem_total_kb,
     parse_memory_mb,
     read_requested_avd_profile,
+    validate_resource_contract,
 )
 
 
@@ -85,6 +86,32 @@ image.sysdir.1=system-images/android-36/google_apis/x86_64/
         facts, failures = evaluate_avd_layers(CONFIG, None)
         self.assertIsNone(facts["effective_vm_heap_mb"])
         self.assertIn("EFFECTIVE_HARDWARE_QEMU_INI_NOT_FOUND", failures)
+
+    def test_uncollected_upstream_profiles_are_classified_without_fake_mismatch(self):
+        _, failures = evaluate_avd_layers(
+            {}, None, requested_collected=False, effective_collected=False
+        )
+        self.assertIn("NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH_CONFIG", failures)
+        self.assertIn("NOT_COLLECTED_UPSTREAM_FAILURE:EFFECTIVE_HARDWARE_QEMU_INI", failures)
+        self.assertFalse(any("REQUESTED_" in item or "MISMATCH" in item for item in failures))
+
+    def test_incomplete_failed_report_classifies_missing_fields_but_stays_fail_closed(self):
+        errors = validate_resource_contract({
+            "contract_version": "API36_RESOURCE_CONTRACT_V3_4",
+            "source_sha": "a" * 40,
+            "timestamp_utc": "now",
+            "test_stage": "POST_BOOT_RESOURCE_GATE",
+            "status": "INFRA_BLOCKED",
+            "resource_gate": "FAIL",
+            "failures": ["VERSION_PROBE_FAILED"],
+            "requested_config_normalizations": None,
+            "guest_proc_swaps_status": "NOT_CAPTURED",
+            "actual_launch": {"status": "NOT_OBSERVED"},
+        }, "a" * 40)
+        self.assertIn("RESOURCE_GATE_NOT_PASS", errors)
+        self.assertIn("RESOURCE_NOT_COLLECTED_UPSTREAM_FAILURE:requested_config_normalizations", errors)
+        self.assertIn("RESOURCE_NOT_COLLECTED_UPSTREAM_FAILURE:actual_launch.processes", errors)
+        self.assertFalse(any("FIELD_MISMATCH:api_level" in item for item in errors))
 
     def test_duplicate_config_values_fail(self):
         duplicated = ini("""hw.cpu.ncore=4

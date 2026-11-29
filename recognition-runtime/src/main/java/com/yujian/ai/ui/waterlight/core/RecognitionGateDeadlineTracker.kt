@@ -9,6 +9,7 @@ data class RecognitionGateIdentity(
     val geometryVersion: Long? = null,
     val recognitionSessionId: String? = null,
     val photoId: String? = null,
+    val viewportIdentity: String? = null,
 )
 
 /** Immutable producer-authored success evidence accepted by the Gate control plane. */
@@ -32,6 +33,7 @@ data class RecognitionGateReceipt(
     val contentHash: String? = null,
     val monotonicTimestampMs: Long,
     val resultStatus: String,
+    val viewportIdentity: String? = null,
 ) {
     fun identity(): RecognitionGateIdentity = RecognitionGateIdentity(
         attemptId = attemptId,
@@ -41,6 +43,7 @@ data class RecognitionGateReceipt(
         geometryVersion = geometryVersion,
         recognitionSessionId = recognitionSessionId,
         photoId = photoId,
+        viewportIdentity = viewportIdentity,
     )
 }
 
@@ -62,6 +65,7 @@ data class RecognitionGateProducerEvent(
     val contentHash: String? = null,
     val monotonicTimestampMs: Long,
     val resultStatus: String = "ACCEPTED",
+    val viewportIdentity: String? = null,
 )
 
 data class RecognitionGateEvent(
@@ -71,6 +75,10 @@ data class RecognitionGateEvent(
 )
 
 enum class RecognitionGateRunStatus { WAITING, RETRYING, SATISFIED, FAILED, EXPIRED, CANCELLED, BLOCKED }
+enum class RecognitionGateArmDisposition { READY, PARENT_PENDING, UPSTREAM_FAILED }
+
+fun RecognitionGateRunStatus.isActiveForGateArm(): Boolean =
+    this == RecognitionGateRunStatus.WAITING || this == RecognitionGateRunStatus.RETRYING
 
 enum class RecognitionGateParentState {
     PARENT_NOT_REGISTERED, PARENT_NOT_ARMED, PARENT_WAITING, PARENT_RETRYING,
@@ -123,7 +131,7 @@ class RecognitionGateDeadlineTracker(
 ) {
     private data class GateRun(
         val spec: RecognitionGateDeadlineSpec,
-        val identity: RecognitionGateIdentity,
+        var identity: RecognitionGateIdentity,
         val startedAt: Long,
         val deadline: Long,
         var status: RecognitionGateRunStatus = RecognitionGateRunStatus.WAITING,
@@ -144,6 +152,42 @@ class RecognitionGateDeadlineTracker(
     private var blockedWaitTotalMs = 0L
     private var blockedUnionStartedAt: Long? = null
     private var firstFailure: RecognitionFirstFailureRecord? = null
+    private val failureRecords = mutableListOf<RecognitionFirstFailureRecord>()
+
+    /** Read-only admission check so production callers can defer ARM without poisoning a child. */
+    @Synchronized
+    fun armDisposition(gateId: RecognitionGateId): RecognitionGateArmDisposition {
+        val spec = policy.spec(gateId)
+        val required = spec.dependsOn.map(::parentState)
+        if (required.any { it != RecognitionGateParentState.PARENT_SATISFIED }) {
+            return if (required.any(::isTerminalParentFailure)) {
+                RecognitionGateArmDisposition.UPSTREAM_FAILED
+            } else {
+                RecognitionGateArmDisposition.PARENT_PENDING
+            }
+        }
+        val alternativesReady = spec.anyOfDependencies.all { group ->
+            group.any { parentState(it) == RecognitionGateParentState.PARENT_SATISFIED }
+        }
+        if (!alternativesReady) {
+            val allAlternativesFailed = spec.anyOfDependencies.any { group ->
+                group.all { isTerminalParentFailure(parentState(it)) }
+            }
+            return if (allAlternativesFailed) RecognitionGateArmDisposition.UPSTREAM_FAILED
+            else RecognitionGateArmDisposition.PARENT_PENDING
+        }
+        return RecognitionGateArmDisposition.READY
+    }
+
+    @Synchronized
+    fun parentStatesSnapshot(gateId: RecognitionGateId): Map<RecognitionGateId, RecognitionGateParentState> {
+        val spec = policy.spec(gateId)
+        return (spec.dependsOn + spec.anyOfDependencies.flatten()).toSet().associateWith(::parentState)
+    }
+
+    /** All root failures remain available; FIRST_FAILURE remains the immutable first entry. */
+    @Synchronized
+    fun failureRecordsSnapshot(): List<RecognitionFirstFailureRecord> = failureRecords.toList()
 
     @Synchronized
     fun armOnce(
@@ -206,7 +250,7 @@ class RecognitionGateDeadlineTracker(
             )
             runs[gateId] = run
             latestSequence = maxOf(latestSequence, startEvent.eventSequence)
-            firstFailure = firstFailure ?: RecognitionFirstFailureRecord(
+            recordFailure(RecognitionFirstFailureRecord(
                 activeAttemptId,
                 gateId,
                 if (terminalParents.isNotEmpty()) "BLOCKED_BY_UPSTREAM_FAILURE" else "GATE_PARENT_NOT_SATISFIED",
@@ -216,7 +260,7 @@ class RecognitionGateDeadlineTracker(
                 "required parent receipts satisfied",
                 "parent states=$parentStates",
                 downstreamOf(gateId),
-            )
+            ))
             blockDescendants(gateId)
             return snapshotOf(gateId, run)
         }
@@ -270,6 +314,19 @@ class RecognitionGateDeadlineTracker(
             "receipt before arm",
         )
         val spec = run.spec
+        if (receipt.attemptId != activeAttemptId || !samePinnedIdentity(run.identity, receipt.identity())) {
+            failRun(
+                receipt.gateId,
+                run,
+                "GATE_IDENTITY_MISMATCH",
+                "GATE_IDENTITY_MISMATCH",
+                receipt.eventSequence,
+                nowUptimeMs,
+                run.identity.toString(),
+                receipt.identity().toString(),
+            )
+            return false
+        }
         val event = RecognitionGateEvent(spec.successEvent, receipt.eventSequence, receipt.identity())
         if (receipt.receiptId.isBlank() || receipt.receiptType != "PRODUCTION_SUCCESS" ||
             receipt.producerId != spec.producerId || receipt.producerVersion != spec.producerVersion ||
@@ -277,8 +334,7 @@ class RecognitionGateDeadlineTracker(
             receipt.sourceEventId.isBlank() || receipt.stageId.isBlank() ||
             receipt.resultStatus !in spec.acceptedReceiptStatuses ||
             receipt.monotonicTimestampMs < run.startedAt || receipt.monotonicTimestampMs > run.deadline ||
-            receipt.monotonicTimestampMs > nowUptimeMs || receipt.attemptId != activeAttemptId ||
-            !samePinnedIdentity(run.identity, receipt.identity())
+            receipt.monotonicTimestampMs > nowUptimeMs
         ) {
             failRun(receipt.gateId, run, "GATE_RECEIPT_INVALID", "GATE_RECEIPT_INVALID",
                 receipt.eventSequence, nowUptimeMs, "current producer receipt before original deadline", receipt.toString())
@@ -361,10 +417,10 @@ class RecognitionGateDeadlineTracker(
         val sequence = nextSequence()
         run.lastSequence = sequence
         latestSequence = sequence
-        firstFailure = firstFailure ?: RecognitionFirstFailureRecord(
+        recordFailure(RecognitionFirstFailureRecord(
             activeAttemptId, gateId, "GATE_CANCELLED", failureCode, sequence, nowUptimeMs,
             "active Gate", "cancelled", downstreamOf(gateId),
-        )
+        ))
         blockDescendants(gateId)
         accountBlockedUnion(nowUptimeMs)
         return true
@@ -419,6 +475,41 @@ class RecognitionGateDeadlineTracker(
     fun isSatisfied(gateId: RecognitionGateId): Boolean =
         runs[gateId]?.status == RecognitionGateRunStatus.SATISFIED
 
+    /** A measured identity change invalidates the prior receipt; it never re-arms that Gate. */
+    @Synchronized
+    fun invalidateSatisfiedGate(
+        gateId: RecognitionGateId,
+        failureCode: String,
+        nowUptimeMs: Long,
+        expected: String,
+        actual: String,
+    ): Boolean {
+        accountBlockedUnion(nowUptimeMs)
+        val run = runs[gateId] ?: return false
+        if (run.status != RecognitionGateRunStatus.SATISFIED || failureCode.isBlank()) return false
+        val sequence = nextSequence()
+        run.status = RecognitionGateRunStatus.FAILED
+        run.failureCode = failureCode
+        run.lastSequence = sequence
+        latestSequence = sequence
+        recordFailure(
+            RecognitionFirstFailureRecord(
+                activeAttemptId,
+                gateId,
+                "GATE_IDENTITY_MISMATCH",
+                failureCode,
+                sequence,
+                nowUptimeMs,
+                expected,
+                actual,
+                downstreamOf(gateId),
+            ),
+        )
+        blockDescendants(gateId)
+        accountBlockedUnion(nowUptimeMs)
+        return true
+    }
+
     @Synchronized
     fun authorizeAdvance(requiredGates: Set<RecognitionGateId>): Boolean =
         requiredGates.all { runs[it]?.status == RecognitionGateRunStatus.SATISFIED }
@@ -459,6 +550,7 @@ class RecognitionGateDeadlineTracker(
         blockedWaitTotalMs = 0L
         blockedUnionStartedAt = null
         firstFailure = null
+        failureRecords.clear()
         budgetExceeded = false
         return true
     }
@@ -493,6 +585,22 @@ class RecognitionGateDeadlineTracker(
         }
     }
 
+    private fun isTerminalParentFailure(state: RecognitionGateParentState): Boolean = state in setOf(
+        RecognitionGateParentState.PARENT_FAILED,
+        RecognitionGateParentState.PARENT_EXPIRED,
+        RecognitionGateParentState.PARENT_CANCELLED,
+        RecognitionGateParentState.PARENT_BLOCKED,
+    )
+
+    private fun recordFailure(record: RecognitionFirstFailureRecord) {
+        if (failureRecords.none {
+                it.attemptId == record.attemptId && it.gateId == record.gateId &&
+                    it.eventSequence == record.eventSequence && it.failureCode == record.failureCode
+            }
+        ) failureRecords += record
+        if (firstFailure == null) firstFailure = record
+    }
+
     private fun validateReceipt(
         run: GateRun,
         event: RecognitionGateEvent,
@@ -515,6 +623,7 @@ class RecognitionGateDeadlineTracker(
                 now, expectedName, event.name)
             return false
         }
+        run.identity = pinIdentity(run.identity, event.identity)
         return true
     }
 
@@ -525,7 +634,21 @@ class RecognitionGateDeadlineTracker(
             (expected.snapshotContentHash == null || expected.snapshotContentHash == actual.snapshotContentHash) &&
             (expected.geometryVersion == null || expected.geometryVersion == actual.geometryVersion) &&
             (expected.recognitionSessionId == null || expected.recognitionSessionId == actual.recognitionSessionId) &&
-            (expected.photoId == null || expected.photoId == actual.photoId)
+            (expected.photoId == null || expected.photoId == actual.photoId) &&
+            (expected.viewportIdentity == null || expected.viewportIdentity == actual.viewportIdentity)
+
+    private fun pinIdentity(
+        expected: RecognitionGateIdentity,
+        actual: RecognitionGateIdentity,
+    ): RecognitionGateIdentity = expected.copy(
+        photoIdentityHash = expected.photoIdentityHash ?: actual.photoIdentityHash,
+        snapshotId = expected.snapshotId ?: actual.snapshotId,
+        snapshotContentHash = expected.snapshotContentHash ?: actual.snapshotContentHash,
+        geometryVersion = expected.geometryVersion ?: actual.geometryVersion,
+        recognitionSessionId = expected.recognitionSessionId ?: actual.recognitionSessionId,
+        photoId = expected.photoId ?: actual.photoId,
+        viewportIdentity = expected.viewportIdentity ?: actual.viewportIdentity,
+    )
 
     private fun orderFailure(gateId: RecognitionGateId, event: RecognitionGateEvent, now: Long, expected: String, actual: String): Boolean {
         failGlobal(gateId, "GATE_EVENT_ORDER_INVALID", "GATE_EVENT_ORDER_INVALID", event.eventSequence, now, expected, actual)
@@ -550,9 +673,9 @@ class RecognitionGateDeadlineTracker(
         latestSequence = maxOf(latestSequence, sequence)
         val descendants = downstreamOf(gateId)
         if (run.spec.action != RecognitionGateFailureAction.EVIDENCE_ONLY) {
-            firstFailure = firstFailure ?: RecognitionFirstFailureRecord(
+            recordFailure(RecognitionFirstFailureRecord(
                 activeAttemptId, gateId, category, code, sequence, now, expected, actual, descendants,
-            )
+            ))
             blockDescendants(gateId)
         }
     }
@@ -567,10 +690,10 @@ class RecognitionGateDeadlineTracker(
         actual: String,
     ) {
         latestSequence = maxOf(latestSequence, sequence)
-        firstFailure = firstFailure ?: RecognitionFirstFailureRecord(
+        recordFailure(RecognitionFirstFailureRecord(
             activeAttemptId, gateId, category, code, sequence, now, expected, actual,
             gateId?.let(::downstreamOf) ?: emptySet(),
-        )
+        ))
         if (gateId != null) runs[gateId]?.let { run ->
             run.status = RecognitionGateRunStatus.FAILED
             run.failureCode = code

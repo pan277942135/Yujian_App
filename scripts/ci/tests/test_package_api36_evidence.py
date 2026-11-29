@@ -97,6 +97,7 @@ class PackageApi36EvidenceTest(unittest.TestCase):
                 "source-lock.json", "avd-prelaunch-report.json", "avd-config-generated.txt",
                 "avd-config-before-launch.txt",
                 "avd-config-after-launch.ini", "hardware-qemu-effective.ini", "emulator-version.txt",
+                "emulator-version-probe.json", "emulator-host-processes.json",
                 "emulator-resource-contract.json", "emulator-resources.txt", "guest-proc-swaps.txt",
                 "device-readiness.txt",
                 "device-properties.txt", "host-memory-preflight.txt", "host-memory-snapshots.txt",

@@ -93,6 +93,7 @@ class RecognitionSceneFrameTest {
         assertEquals(0L, playback.sceneElapsedMs(31_000L))
         assertFalse(playback.canControl())
 
+        playback.onPhotoTransformAvailable(true, identity, geometryVersion = 9L)
         assertTrue(playback.markPhotoFirstFramePresented(identity, 40_000L))
         assertEquals(RecognitionSceneStage.ORB_WAKE, playback.currentSceneStage(40_000L))
         assertEquals(RecognitionSceneStage.ORB_WAKE, playback.currentSceneStage(70_000L))
@@ -109,8 +110,8 @@ class RecognitionSceneFrameTest {
         val playback = SceneMotionCoordinator()
         playback.beginNewSession(identity, debugBuild = false, nowMs = 0L)
         playback.markPhotoFirstFramePresented(identity, 0L)
-        playback.onOrbAnchorAvailable(true, identity)
         playback.onPhotoTransformAvailable(true, identity, geometryVersion = 9L)
+        playback.onOrbAnchorAvailable(true, identity)
         assertEquals(RecognitionSceneStage.ORB_WAKE, playback.currentSceneStage(0L))
         assertEquals(RecognitionSceneStage.ORB_RELEASE, playback.currentSceneStage(350L))
         assertEquals(RecognitionSceneStage.ORB_RELEASE, playback.currentSceneStage(949L))
@@ -147,8 +148,8 @@ class RecognitionSceneFrameTest {
         val playback = SceneMotionCoordinator()
         playback.beginNewSession(identity, debugBuild = false, nowMs = 0L)
         playback.markPhotoFirstFramePresented(identity, 0L)
-        playback.onOrbAnchorAvailable(true, identity)
         playback.onPhotoTransformAvailable(true, identity, geometryVersion = 9L)
+        playback.onOrbAnchorAvailable(true, identity)
         assertEquals(RecognitionSceneStage.ORB_WAKE, playback.currentSceneStage(0L))
         assertEquals(RecognitionSceneStage.ORB_RELEASE, playback.currentSceneStage(350L))
 

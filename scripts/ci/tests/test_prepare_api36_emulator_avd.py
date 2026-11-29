@@ -1,4 +1,6 @@
 import json
+from contextlib import redirect_stderr
+import io
 import os
 from pathlib import Path
 import re
@@ -9,6 +11,7 @@ from unittest.mock import patch
 from scripts.ci.prepare_api36_emulator_avd import (
     AvdPreparationError,
     _emulator_binary_path,
+    main as prepare_main,
     prepare_avd,
 )
 
@@ -81,6 +84,84 @@ class Api36AvdPreparationTest(unittest.TestCase):
             }, clear=False):
                 with self.assertRaisesRegex(AvdPreparationError, "Emulator Runner binary missing"):
                     _emulator_binary_path()
+
+    def test_nonzero_version_probe_preserves_config_and_raw_process_diagnostics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            avd = root / "test.avd"
+            evidence = root / "evidence"
+            avd.mkdir()
+            (avd / "config.ini").write_text(CONFIG, encoding="utf-8")
+            binary = root / "emulator"
+            binary.write_text(
+                "#!/bin/sh\nprintf 'probe stdout version text\\n'\n"
+                "printf 'probe stderr missing dependency\\n' >&2\nexit 127\n",
+                encoding="utf-8",
+            )
+            binary.chmod(0o755)
+
+            with self.assertRaisesRegex(AvdPreparationError, "return_code=127"):
+                prepare_avd(
+                    avd,
+                    evidence,
+                    source_sha=SOURCE_SHA,
+                    emulator_binary_path=str(binary),
+                    os_release={"ID": "ubuntu", "VERSION_ID": "24.04"},
+                )
+
+            report = json.loads((evidence / "avd-prelaunch-report.json").read_text())
+            probe = json.loads((evidence / "emulator-version-probe.json").read_text())
+            self.assertEqual("PRELAUNCH_PROBE_FAILED", report["status"])
+            self.assertEqual("EMULATOR_VERSION_PROBE", report["failure_phase"])
+            self.assertTrue(report["config_sha256"])
+            self.assertTrue(report["generated_config_sha256"])
+            self.assertEqual("ADDED_REQUEST", report["vm_heap_request_action"])
+            self.assertIn("requested_config_normalizations", report)
+            self.assertEqual(127, probe["version"]["return_code"])
+            self.assertIn("probe stdout version text", probe["version"]["stdout"])
+            self.assertIn("probe stderr missing dependency", probe["version"]["stderr"])
+            self.assertEqual(str(binary.resolve()), probe["executable"])
+            self.assertTrue(probe["binary_sha256"])
+            self.assertTrue(probe["environment_fingerprint_sha256"])
+            self.assertEqual(127, probe["shell_version"]["return_code"])
+            self.assertTrue((evidence / "avd-config-before-launch.txt").is_file())
+
+    def test_cli_failure_merges_error_without_discarding_partial_preflight_evidence(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            avd_home = root / "avd-home"
+            avd = avd_home / "test.avd"
+            avd.mkdir(parents=True)
+            (avd / "config.ini").write_text(CONFIG, encoding="utf-8")
+            sdk = root / "sdk"
+            binary = sdk / "emulator" / "emulator"
+            binary.parent.mkdir(parents=True)
+            binary.write_text(
+                "#!/bin/sh\nprintf 'python probe stdout\\n'\n"
+                "printf 'python probe stderr\\n' >&2\nexit 127\n",
+                encoding="utf-8",
+            )
+            binary.chmod(0o755)
+            evidence = root / "evidence"
+            stderr = io.StringIO()
+            with patch("scripts.ci.prepare_api36_emulator_avd.EVIDENCE_DIR", evidence), \
+                    patch.dict(os.environ, {
+                        "ANDROID_AVD_HOME": str(avd_home),
+                        "YUJIAN_API36_AVD_NAME": "test",
+                        "SOURCE_SHA": SOURCE_SHA,
+                        "ANDROID_HOME": str(sdk),
+                    }, clear=False), redirect_stderr(stderr):
+                self.assertEqual(1, prepare_main())
+
+            report = json.loads((evidence / "avd-prelaunch-report.json").read_text())
+            probe = json.loads((evidence / "emulator-version-probe.json").read_text())
+            self.assertEqual("API36_AVD_PRELAUNCH_FAIL", report["status"])
+            self.assertEqual("EMULATOR_VERSION_PROBE", report["failure_phase"])
+            self.assertTrue(report["config_sha256"])
+            self.assertIn("requested_config_normalizations", report)
+            self.assertEqual(127, probe["version"]["return_code"])
+            self.assertIn("python probe stderr", probe["version"]["stderr"])
+            self.assertIn("return_code=127", stderr.getvalue())
 
     def test_adds_requested_vm_heap_and_records_exact_fresh_avd_inputs(self):
         with tempfile.TemporaryDirectory() as directory:

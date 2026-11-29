@@ -52,6 +52,9 @@ def parse_mem_total_kb(meminfo: str) -> int | None:
 def evaluate_avd_layers(
     config: dict[str, list[str]],
     effective: dict[str, list[str]] | None,
+    *,
+    requested_collected: bool = True,
+    effective_collected: bool = True,
 ) -> tuple[dict[str, object], list[str]]:
     """Validate requested config and actual generated QEMU config separately."""
     errors: list[str] = []
@@ -64,12 +67,15 @@ def evaluate_avd_layers(
         "effective_vm_heap_observed": False,
     }
 
-    for key in ("hw.cpu.ncore", "hw.ramSize", "vm.heapSize", "hw.cpu.arch", "image.sysdir.1"):
-        values = config.get(key, [])
-        if len(values) > 1:
-            errors.append(f"PRELAUNCH_CONFIG_DUPLICATE:{key}")
-    if config.get("hw.heapSize"):
-        errors.append("UNSUPPORTED_HW_HEAP_SIZE_PRESENT")
+    if requested_collected:
+        for key in ("hw.cpu.ncore", "hw.ramSize", "vm.heapSize", "hw.cpu.arch", "image.sysdir.1"):
+            values = config.get(key, [])
+            if len(values) > 1:
+                errors.append(f"PRELAUNCH_CONFIG_DUPLICATE:{key}")
+        if config.get("hw.heapSize"):
+            errors.append("UNSUPPORTED_HW_HEAP_SIZE_PRESENT")
+    else:
+        errors.append("NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH_CONFIG")
 
     def config_single(key: str) -> str | None:
         values = config.get(key, [])
@@ -78,34 +84,38 @@ def evaluate_avd_layers(
             return None
         return values[0]
 
-    cpu = config_single("hw.cpu.ncore")
-    if cpu is not None and cpu != "4":
-        errors.append(f"REQUESTED_CPU_MISMATCH:{cpu}:expected=4")
-    ram = config_single("hw.ramSize")
-    if ram is not None:
-        try:
-            facts["requested_ram_mb"] = parse_memory_mb(ram)
-        except ValueError:
-            errors.append("REQUESTED_RAM_INVALID")
-        if facts["requested_ram_mb"] != 4096:
-            errors.append(f"REQUESTED_RAM_MISMATCH:{facts['requested_ram_mb']}:expected=4096")
-    requested_heap = config_single("vm.heapSize")
-    if requested_heap is not None:
-        try:
-            facts["requested_vm_heap_mb"] = parse_memory_mb(requested_heap)
-        except ValueError:
-            errors.append("REQUESTED_VM_HEAP_INVALID")
-        if facts["requested_vm_heap_mb"] != 512:
-            errors.append(f"REQUESTED_VM_HEAP_MISMATCH:{facts['requested_vm_heap_mb']}:expected=512")
-    arch = config_single("hw.cpu.arch")
-    if arch is not None and arch.lower() != "x86_64":
-        errors.append(f"REQUESTED_ABI_MISMATCH:{arch}:expected=x86_64")
-    image = config_single("image.sysdir.1")
-    if image is not None and not image.replace("\\", "/").rstrip("/").endswith(
-        "system-images/android-36/google_apis/x86_64"
-    ):
-        errors.append(f"REQUESTED_SYSTEM_IMAGE_MISMATCH:{image}")
+    if requested_collected:
+        cpu = config_single("hw.cpu.ncore")
+        if cpu is not None and cpu != "4":
+            errors.append(f"REQUESTED_CPU_MISMATCH:{cpu}:expected=4")
+        ram = config_single("hw.ramSize")
+        if ram is not None:
+            try:
+                facts["requested_ram_mb"] = parse_memory_mb(ram)
+            except ValueError:
+                errors.append("REQUESTED_RAM_INVALID")
+            if facts["requested_ram_mb"] != 4096:
+                errors.append(f"REQUESTED_RAM_MISMATCH:{facts['requested_ram_mb']}:expected=4096")
+        requested_heap = config_single("vm.heapSize")
+        if requested_heap is not None:
+            try:
+                facts["requested_vm_heap_mb"] = parse_memory_mb(requested_heap)
+            except ValueError:
+                errors.append("REQUESTED_VM_HEAP_INVALID")
+            if facts["requested_vm_heap_mb"] != 512:
+                errors.append(f"REQUESTED_VM_HEAP_MISMATCH:{facts['requested_vm_heap_mb']}:expected=512")
+        arch = config_single("hw.cpu.arch")
+        if arch is not None and arch.lower() != "x86_64":
+            errors.append(f"REQUESTED_ABI_MISMATCH:{arch}:expected=x86_64")
+        image = config_single("image.sysdir.1")
+        if image is not None and not image.replace("\\", "/").rstrip("/").endswith(
+            "system-images/android-36/google_apis/x86_64"
+        ):
+            errors.append(f"REQUESTED_SYSTEM_IMAGE_MISMATCH:{image}")
 
+    if not effective_collected:
+        errors.append("NOT_COLLECTED_UPSTREAM_FAILURE:EFFECTIVE_HARDWARE_QEMU_INI")
+        return facts, errors
     if effective is None:
         errors.append("EFFECTIVE_HARDWARE_QEMU_INI_NOT_FOUND")
         return facts, errors
@@ -144,6 +154,16 @@ def evaluate_avd_layers(
 def validate_resource_contract(report: dict[str, object], expected_source_sha: str) -> list[str]:
     """Enforce the exact V3.4 report contract, including its provenance."""
     errors: list[str] = []
+    upstream_incomplete = report.get("status") != "PASS" or report.get("resource_gate") != "PASS"
+
+    def missing(field: str, value: object) -> bool:
+        if value is not None and value not in ("", "NOT_OBSERVED", "NOT_CAPTURED", "unknown"):
+            return False
+        if upstream_incomplete:
+            errors.append(f"RESOURCE_NOT_COLLECTED_UPSTREAM_FAILURE:{field}")
+        else:
+            errors.append(f"RESOURCE_REPORT_REQUIRED_FIELD_MISSING:{field}")
+        return True
     if report.get("contract_version") != "API36_RESOURCE_CONTRACT_V3_4":
         errors.append("RESOURCE_CONTRACT_VERSION_MISMATCH")
     if not EXPECTED_SOURCE.fullmatch(expected_source_sha or ""):
@@ -176,26 +196,69 @@ def validate_resource_contract(report: dict[str, object], expected_source_sha: s
         "guest_dalvik_vm_heapsize_mb": 576,
     }
     for key, value in expected.items():
-        if report.get(key) != value:
+        actual = report.get(key)
+        if missing(key, actual):
+            continue
+        if actual != value:
             errors.append(f"RESOURCE_REPORT_FIELD_MISMATCH:{key}:expected={value}:actual={report.get(key)}")
     guest_mem_total = report.get("guest_mem_total_kb")
-    if not isinstance(guest_mem_total, int) or not 3840 * 1024 <= guest_mem_total <= 4096 * 1024:
+    if missing("guest_mem_total_kb", guest_mem_total):
+        pass
+    elif not isinstance(guest_mem_total, int) or not 3840 * 1024 <= guest_mem_total <= 4096 * 1024:
         errors.append(f"RESOURCE_REPORT_GUEST_RAM_OUT_OF_RANGE:{guest_mem_total}")
-    if report.get("boot_completed") != "1":
+    if missing("boot_completed", report.get("boot_completed")):
+        pass
+    elif report.get("boot_completed") != "1":
         errors.append(f"RESOURCE_REPORT_GUEST_BOOT_NOT_COMPLETE:{report.get('boot_completed')}")
     for key in (
         "config_sha256", "postlaunch_config_sha256", "generated_config_sha256",
-        "hardware_qemu_ini_sha256",
+        "hardware_qemu_ini_sha256", "emulator_binary_sha256",
     ):
-        if not isinstance(report.get(key), str) or not re.fullmatch(r"[0-9a-f]{64}", report[key]):
+        value = report.get(key)
+        if missing(key, value):
+            continue
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
             errors.append(f"RESOURCE_REPORT_HASH_MISSING_OR_INVALID:{key}")
     if report.get("effective_vm_heap_observed") is not True:
         errors.append("EFFECTIVE_VM_HEAP_NOT_OBSERVED")
     if report.get("guest_proc_swaps_status") not in {"READABLE", "UNAVAILABLE"}:
-        errors.append("RESOURCE_REPORT_GUEST_SWAPS_STATUS_INVALID")
+        if missing("guest_proc_swaps_status", report.get("guest_proc_swaps_status")):
+            pass
+        else:
+            errors.append("RESOURCE_REPORT_GUEST_SWAPS_STATUS_INVALID")
     emulator_binary = report.get("emulator_binary")
-    if not isinstance(emulator_binary, str) or not emulator_binary or emulator_binary == "NOT_OBSERVED":
-        errors.append("RESOURCE_REPORT_EMULATOR_BINARY_NOT_OBSERVED")
+    if missing("emulator_binary", emulator_binary):
+        pass
+    elif not isinstance(emulator_binary, str):
+        errors.append("RESOURCE_REPORT_EMULATOR_BINARY_INVALID")
+    emulator_probe = report.get("emulator_probe")
+    if not isinstance(emulator_probe, dict):
+        missing("emulator_probe", emulator_probe)
+    else:
+        version_probe = emulator_probe.get("version")
+        if not isinstance(version_probe, dict) or version_probe.get("return_code") != 0:
+            errors.append("RESOURCE_EMULATOR_VERSION_PROBE_NOT_PASS")
+        if emulator_probe.get("binary_sha256") != report.get("emulator_binary_sha256"):
+            errors.append("RESOURCE_EMULATOR_VERSION_PROBE_BINARY_SHA256_MISMATCH")
+        if emulator_probe.get("executable") != emulator_binary:
+            errors.append("RESOURCE_EMULATOR_VERSION_PROBE_BINARY_PATH_MISMATCH")
+    actual_launch = report.get("actual_launch")
+    if not isinstance(actual_launch, dict):
+        missing("actual_launch", actual_launch)
+    elif actual_launch.get("status") != "OBSERVED":
+        if missing("actual_launch.processes", actual_launch.get("status")):
+            pass
+        else:
+            errors.append("RESOURCE_ACTUAL_EMULATOR_PROCESS_NOT_OBSERVED")
+    else:
+        processes = actual_launch.get("processes")
+        if not isinstance(processes, list) or not any(
+            isinstance(item, dict)
+            and item.get("binary_sha256_matches_prelaunch") is True
+            and item.get("has_expected_avd_argument") is True
+            for item in processes
+        ):
+            errors.append("RESOURCE_ACTUAL_EMULATOR_PROCESS_IDENTITY_MISMATCH")
     if report.get("vm_heap_request_action") not in {
         "ADDED_REQUEST", "RETAINED_512_REQUEST", "REPLACED_AOSP_DEFAULT_228_WITH_512",
     }:
@@ -205,7 +268,7 @@ def validate_resource_contract(report: dict[str, object], expected_source_sha: s
         errors.append("RESOURCE_REPORT_VM_HEAP_REQUEST_PRIOR_VALUE_INVALID")
     normalizations = report.get("requested_config_normalizations")
     if not isinstance(normalizations, dict):
-        errors.append("RESOURCE_REPORT_CONFIG_NORMALIZATIONS_MISSING")
+        missing("requested_config_normalizations", normalizations)
     else:
         expected_requested = {
             "hw.cpu.ncore": "4",
@@ -216,12 +279,18 @@ def validate_resource_contract(report: dict[str, object], expected_source_sha: s
         for key, requested_value in expected_requested.items():
             entry = normalizations.get(key)
             if not isinstance(entry, dict) or entry.get("requested_value") != requested_value:
-                errors.append(f"RESOURCE_REPORT_CONFIG_NORMALIZATION_MISMATCH:{key}")
+                if entry is None and upstream_incomplete:
+                    errors.append(f"RESOURCE_NOT_COLLECTED_UPSTREAM_FAILURE:requested_config_normalizations.{key}")
+                else:
+                    errors.append(f"RESOURCE_REPORT_CONFIG_NORMALIZATION_MISMATCH:{key}")
             elif not isinstance(entry.get("prior_values"), list):
                 errors.append(f"RESOURCE_REPORT_CONFIG_NORMALIZATION_PRIOR_VALUES_INVALID:{key}")
         image = normalizations.get("image.sysdir.1")
         if not isinstance(image, dict) or not isinstance(image.get("prior_values"), list):
-            errors.append("RESOURCE_REPORT_CONFIG_NORMALIZATION_MISMATCH:image.sysdir.1")
+            if image is None and upstream_incomplete:
+                errors.append("RESOURCE_NOT_COLLECTED_UPSTREAM_FAILURE:requested_config_normalizations.image.sysdir.1")
+            else:
+                errors.append("RESOURCE_REPORT_CONFIG_NORMALIZATION_MISMATCH:image.sysdir.1")
         elif not str(image.get("requested_value", "")).replace("\\", "/").rstrip("/").endswith(
             "system-images/android-36/google_apis/x86_64"
         ):
@@ -297,6 +366,62 @@ def capture_guest_swaps(serial: str) -> tuple[str, str, str | None]:
         )
 
 
+def capture_host_emulator_processes(
+    expected_binary: str | None,
+    expected_sha256: str | None,
+    avd_name: str,
+) -> dict[str, object]:
+    """Record the live host Emulator process identity without inferring its version."""
+    result = subprocess.run(
+        ["ps", "-eo", "pid=,args="], check=False, capture_output=True,
+        text=True, timeout=15,
+    )
+    observed: list[dict[str, object]] = []
+    for line in result.stdout.splitlines():
+        match = re.match(r"\s*(\d+)\s+(.*)", line)
+        if not match:
+            continue
+        pid, command = int(match.group(1)), match.group(2)
+        if "emulator" not in command.lower() or "-port" not in command:
+            continue
+        proc_exe = Path(f"/proc/{pid}/exe")
+        try:
+            executable = str(proc_exe.resolve(strict=True))
+            binary_sha = _hash_file(proc_exe)
+        except OSError:
+            executable = "UNAVAILABLE"
+            binary_sha = None
+        try:
+            expected_resolved = str(Path(expected_binary).resolve(strict=True)) if expected_binary else None
+        except OSError:
+            expected_resolved = None
+        args = command.split()
+        has_avd = any(
+            args[index + 1] == avd_name
+            for index, value in enumerate(args[:-1])
+            if value in {"-avd", "--avd"}
+        ) or f"@{avd_name}" in args
+        observed.append({
+            "pid": pid,
+            "argv_text": command,
+            "executable": executable,
+            "binary_sha256": binary_sha,
+            "has_expected_avd_argument": has_avd,
+            "binary_sha256_matches_prelaunch": bool(expected_sha256 and binary_sha == expected_sha256),
+            "executable_path_matches_prelaunch": bool(expected_resolved and executable == expected_resolved),
+        })
+    return {
+        "ps_return_code": result.returncode,
+        "ps_stderr": result.stderr,
+        "avd_name": avd_name,
+        "expected_binary": expected_binary,
+        "expected_binary_sha256": expected_sha256,
+        "processes": observed,
+        "status": "OBSERVED" if observed else "NOT_OBSERVED",
+        "version_build_id": "NOT_OBSERVED_FROM_RUNTIME_PROCESS",
+    }
+
+
 def _collect() -> tuple[dict[str, object], list[str], list[str]]:
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
     source_sha = os.environ.get("SOURCE_SHA") or os.environ.get("GITHUB_SHA", "")
@@ -312,6 +437,7 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         "emulator_version": "NOT_OBSERVED",
         "emulator_build_id": "NOT_OBSERVED",
         "emulator_binary": "NOT_OBSERVED",
+        "emulator_binary_sha256": None,
         "api_level": None,
         "abi": None,
         "cpu_cores": None,
@@ -333,6 +459,7 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         "hardware_qemu_ini_sha256": None,
         "guest_proc_swaps_status": "NOT_CAPTURED",
         "guest_proc_swaps_error": None,
+        "evidence_classifications": [],
         "failures": [],
     }
     errors: list[str] = []
@@ -360,8 +487,29 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         prelaunch_path = EVIDENCE_DIR / "avd-prelaunch-report.json"
         if not config_path.is_file():
             raise ValueError("AVD config.ini is missing")
-        if not hardware_path.is_file():
-            errors.append("EFFECTIVE_HARDWARE_QEMU_INI_NOT_FOUND")
+        prelaunch: dict[str, object] = {}
+        if prelaunch_path.is_file():
+            try:
+                loaded_prelaunch = json.loads(prelaunch_path.read_text(encoding="utf-8"))
+                if isinstance(loaded_prelaunch, dict):
+                    prelaunch = loaded_prelaunch
+                else:
+                    errors.append("PRELAUNCH_REPORT_NOT_OBJECT")
+            except json.JSONDecodeError as error:
+                errors.append(f"PRELAUNCH_REPORT_INVALID:{error}")
+        else:
+            errors.append("PRELAUNCH_REPORT_MISSING")
+            report["evidence_classifications"].append(
+                "NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH_REPORT"
+            )
+        if prelaunch.get("status") != "PRELAUNCH_CONFIG_PASS":
+            errors.append("PRELAUNCH_CONFIG_NOT_PASS")
+            phase = prelaunch.get("failure_phase") or "UNKNOWN_PHASE"
+            report["evidence_classifications"].append(
+                f"UPSTREAM_PRELAUNCH_FAILURE:{phase}"
+            )
+            if prelaunch.get("failure_reason"):
+                errors.append(f"PRELAUNCH_FAILURE_REASON:{prelaunch['failure_reason']}")
 
         # config.ini can be rewritten by the Emulator during startup (including
         # vm.heapSize normalization). The immutable pre-launch snapshot is the
@@ -373,13 +521,24 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
             parse_ini_text(hardware_path.read_text(encoding="utf-8"))
             if hardware_path.is_file() else None
         )
-        facts, layer_errors = evaluate_avd_layers(config_values, effective_values)
+        facts, layer_errors = evaluate_avd_layers(
+            config_values,
+            effective_values,
+            requested_collected=requested_config_sha256 is not None,
+            effective_collected=hardware_path.is_file(),
+        )
         report.update(facts)
         errors.extend(layer_errors)
+        report["evidence_classifications"].extend(
+            item for item in layer_errors
+            if item.startswith("NOT_COLLECTED_UPSTREAM_FAILURE:")
+        )
         if requested_config_sha256 is not None:
             report["config_sha256"] = requested_config_sha256
         else:
-            errors.append("PRELAUNCH_CONFIG_SNAPSHOT_MISSING")
+            classification = "NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH_CONFIG_SNAPSHOT"
+            errors.append(classification)
+            report["evidence_classifications"].append(classification)
         report["postlaunch_config_sha256"] = _hash_file(config_path)
         shutil_path = EVIDENCE_DIR / "avd-config-after-launch.ini"
         shutil_path.write_bytes(config_path.read_bytes())
@@ -390,26 +549,60 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
             report["hardware_qemu_ini_sha256"] = _hash_file(hardware_path)
             (EVIDENCE_DIR / "hardware-qemu-effective.ini").write_bytes(hardware_path.read_bytes())
 
-        if prelaunch_path.is_file():
-            prelaunch = json.loads(prelaunch_path.read_text(encoding="utf-8"))
+        if prelaunch:
             report["prelaunch_report_sha256"] = _hash_file(prelaunch_path)
             if prelaunch.get("source_sha") != source_sha:
                 errors.append("PRELAUNCH_SOURCE_SHA_MISMATCH")
-            if prelaunch.get("status") != "PRELAUNCH_CONFIG_PASS":
-                errors.append("PRELAUNCH_CONFIG_NOT_PASS")
-                if prelaunch.get("failure_reason"):
-                    errors.append(f"PRELAUNCH_FAILURE_REASON:{prelaunch['failure_reason']}")
-            if prelaunch.get("config_sha256") != report["config_sha256"]:
-                errors.append("PRELAUNCH_CONFIG_SHA256_MISMATCH")
             report["emulator_version"] = prelaunch.get("emulator_version", "NOT_OBSERVED")
             report["emulator_build_id"] = str(prelaunch.get("emulator_build_id", "NOT_OBSERVED"))
             report["emulator_binary"] = prelaunch.get("emulator_binary", "NOT_OBSERVED")
+            report["emulator_binary_sha256"] = prelaunch.get("emulator_binary_sha256")
             report["generated_config_sha256"] = prelaunch.get("generated_config_sha256")
             report["vm_heap_request_action"] = prelaunch.get("vm_heap_request_action", "NOT_OBSERVED")
             report["vm_heap_request_prior_value"] = prelaunch.get("vm_heap_request_prior_value")
             report["requested_config_normalizations"] = prelaunch.get("requested_config_normalizations")
+            report["emulator_probe"] = prelaunch.get("emulator_probe")
+            prelaunch_config_sha = prelaunch.get("config_sha256")
+            if prelaunch_config_sha is None:
+                classification = "NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH.config_sha256"
+                report["evidence_classifications"].append(classification)
+                errors.append(classification)
+            elif report.get("config_sha256") is None:
+                classification = "NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH_CONFIG_SNAPSHOT"
+                report["evidence_classifications"].append(classification)
+                errors.append(classification)
+            elif prelaunch_config_sha != report["config_sha256"]:
+                errors.append("PRELAUNCH_CONFIG_SHA256_MISMATCH")
+            probe = prelaunch.get("emulator_probe")
+            expected_binary = (
+                probe.get("executable") if isinstance(probe, dict) else prelaunch.get("emulator_binary")
+            )
+            expected_binary_sha = prelaunch.get("emulator_binary_sha256")
+            runtime_identity = capture_host_emulator_processes(
+                expected_binary if isinstance(expected_binary, str) else None,
+                expected_binary_sha if isinstance(expected_binary_sha, str) else None,
+                avd_name,
+            )
+            report["actual_launch"] = runtime_identity
+            _write_text(
+                EVIDENCE_DIR / "emulator-host-processes.json",
+                json.dumps(runtime_identity, indent=2, sort_keys=True),
+            )
+            if runtime_identity["status"] != "OBSERVED":
+                errors.append("ACTUAL_EMULATOR_PROCESS_NOT_OBSERVED")
+            elif expected_binary_sha and not any(
+                item["binary_sha256_matches_prelaunch"] and item["has_expected_avd_argument"]
+                for item in runtime_identity["processes"]
+            ):
+                errors.append("ACTUAL_EMULATOR_PROCESS_IDENTITY_MISMATCH")
+            if not expected_binary_sha:
+                classification = "NOT_COLLECTED_UPSTREAM_FAILURE:EMULATOR_BINARY_SHA256"
+                report["evidence_classifications"].append(classification)
+                errors.append(classification)
         else:
-            errors.append("PRELAUNCH_REPORT_MISSING")
+            classification = "NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH_REPORT_CONTENTS"
+            report["evidence_classifications"].append(classification)
+            errors.append(classification)
         if report["emulator_version"] not in ("NOT_OBSERVED", EXPECTED_EMULATOR_VERSION):
             errors.append("EMULATOR_VERSION_MISMATCH")
         if report["emulator_build_id"] not in ("NOT_OBSERVED", EXPECTED_EMULATOR_BUILD_ID):
@@ -423,7 +616,12 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         ):
             errors.append("PRELAUNCH_EMULATOR_BUILD_ID_NOT_OBSERVED")
         if generated_path.is_file():
-            if _hash_file(generated_path) != report["generated_config_sha256"]:
+            generated_hash = report.get("generated_config_sha256")
+            if generated_hash is None:
+                classification = "NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH.generated_config_sha256"
+                report["evidence_classifications"].append(classification)
+                errors.append(classification)
+            elif _hash_file(generated_path) != generated_hash:
                 errors.append("GENERATED_AVD_CONFIG_SHA256_MISMATCH")
             try:
                 _, expected_normalizations = normalize_generated_config(
@@ -433,15 +631,24 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
                 expected_heap_action = heap_normalization["action"]
                 heap_prior_values = heap_normalization["prior_values"]
                 expected_previous_heap = ",".join(heap_prior_values) if heap_prior_values else None
-                if report["requested_config_normalizations"] != expected_normalizations:
+                observed_normalizations = report.get("requested_config_normalizations")
+                if observed_normalizations is None:
+                    classification = "NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH.requested_config_normalizations"
+                    report["evidence_classifications"].append(classification)
+                    errors.append(classification)
+                elif observed_normalizations != expected_normalizations:
                     errors.append("GENERATED_AVD_CONFIG_NORMALIZATIONS_MISMATCH")
             except AvdPreparationError as error:
                 errors.append(f"GENERATED_AVD_CONFIG_NORMALIZATION_INVALID:{error}")
                 expected_heap_action = "INVALID"
                 expected_previous_heap = "INVALID"
-            if report["vm_heap_request_action"] != expected_heap_action:
+            if report["vm_heap_request_action"] == "NOT_OBSERVED":
+                classification = "NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH.vm_heap_request_action"
+                report["evidence_classifications"].append(classification)
+                errors.append(classification)
+            elif report["vm_heap_request_action"] != expected_heap_action:
                 errors.append("GENERATED_AVD_VM_HEAP_ACTION_MISMATCH")
-            if report["vm_heap_request_prior_value"] != expected_previous_heap:
+            elif report["vm_heap_request_prior_value"] != expected_previous_heap:
                 errors.append("GENERATED_AVD_VM_HEAP_PRIOR_VALUE_MISMATCH")
 
         kvm_path = EVIDENCE_DIR / "kvm-preflight.txt"

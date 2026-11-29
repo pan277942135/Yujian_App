@@ -20,6 +20,21 @@ EFFECTIVE = """hw.ramSize=4096
 vm.heapSize=576M
 """
 POSTLAUNCH_CONFIG = CONFIG.replace("vm.heapSize=512", "vm.heapSize=228")
+EMULATOR_SHA = "b" * 64
+EMULATOR_PROBE = {
+    "executable": "/opt/android-sdk/emulator/emulator",
+    "binary_sha256": EMULATOR_SHA,
+    "version": {"argv": ["/opt/android-sdk/emulator/emulator", "-version"], "return_code": 0},
+}
+ACTUAL_LAUNCH = {
+    "status": "OBSERVED",
+    "avd_name": "test",
+    "processes": [{
+        "pid": 123,
+        "binary_sha256_matches_prelaunch": True,
+        "has_expected_avd_argument": True,
+    }],
+}
 
 
 def passing_report():
@@ -35,6 +50,9 @@ def passing_report():
         "emulator_version": "37.3.10.0",
         "emulator_build_id": "16970787",
         "emulator_binary": "/opt/android-sdk/emulator/emulator",
+        "emulator_binary_sha256": EMULATOR_SHA,
+        "emulator_probe": EMULATOR_PROBE,
+        "actual_launch": ACTUAL_LAUNCH,
         "api_level": 36,
         "abi": "x86_64",
         "cpu_cores": 4,
@@ -70,6 +88,12 @@ def write_passing_evidence(directory: Path, report=None):
     (directory / "emulator-version.txt").write_text(
         "Android emulator version 37.3.10.0 (build_id 16970787)\n", encoding="utf-8"
     )
+    (directory / "emulator-version-probe.json").write_text(
+        json.dumps(EMULATOR_PROBE), encoding="utf-8"
+    )
+    (directory / "emulator-host-processes.json").write_text(
+        json.dumps(ACTUAL_LAUNCH), encoding="utf-8"
+    )
     (directory / "device-properties.txt").write_text(
         "[dalvik.vm.heapsize]: [576m]\n[ro.build.version.sdk]: [36]\n"
         "[ro.product.cpu.abi]: [x86_64]\n", encoding="utf-8"
@@ -96,6 +120,8 @@ def write_passing_evidence(directory: Path, report=None):
         "emulator_version": "37.3.10.0",
         "emulator_build_id": "16970787",
         "emulator_binary": report["emulator_binary"],
+        "emulator_binary_sha256": report["emulator_binary_sha256"],
+        "emulator_probe": EMULATOR_PROBE,
         "hardware_qemu_ini_exists_before_launch": False,
     }), encoding="utf-8")
     (directory / "emulator-resource-contract.json").write_text(json.dumps(report), encoding="utf-8")

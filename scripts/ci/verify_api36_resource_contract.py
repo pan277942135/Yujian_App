@@ -53,6 +53,8 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
         "config_after_launch": evidence_dir / "avd-config-after-launch.ini",
         "effective_hardware": evidence_dir / "hardware-qemu-effective.ini",
         "emulator_version": evidence_dir / "emulator-version.txt",
+        "emulator_version_probe": evidence_dir / "emulator-version-probe.json",
+        "emulator_host_processes": evidence_dir / "emulator-host-processes.json",
         "device_properties": evidence_dir / "device-properties.txt",
         "device_readiness": evidence_dir / "device-readiness.txt",
         "guest_meminfo": evidence_dir / "guest-proc-meminfo.txt",
@@ -65,14 +67,17 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
             failures.append(f"RESOURCE_EVIDENCE_FILE_MISSING:{artifact.name}")
 
     if all(artifact.is_file() for artifact in evidence.values()):
-        if _sha256(evidence["generated_config"]) != payload.get("generated_config_sha256"):
-            failures.append("RESOURCE_GENERATED_CONFIG_ARTIFACT_SHA256_MISMATCH")
-        if _sha256(evidence["config_before_launch"]) != payload.get("config_sha256"):
-            failures.append("RESOURCE_PRELAUNCH_CONFIG_ARTIFACT_SHA256_MISMATCH")
-        if _sha256(evidence["config_after_launch"]) != payload.get("postlaunch_config_sha256"):
-            failures.append("RESOURCE_POSTLAUNCH_CONFIG_ARTIFACT_SHA256_MISMATCH")
-        if _sha256(evidence["effective_hardware"]) != payload.get("hardware_qemu_ini_sha256"):
-            failures.append("RESOURCE_EFFECTIVE_HARDWARE_SHA256_MISMATCH")
+        def compare_artifact_hash(path_key: str, report_key: str, mismatch: str) -> None:
+            expected_hash = payload.get(report_key)
+            if expected_hash is None:
+                failures.append(f"RESOURCE_NOT_COLLECTED_UPSTREAM_FAILURE:{report_key}")
+            elif _sha256(evidence[path_key]) != expected_hash:
+                failures.append(mismatch)
+
+        compare_artifact_hash("generated_config", "generated_config_sha256", "RESOURCE_GENERATED_CONFIG_ARTIFACT_SHA256_MISMATCH")
+        compare_artifact_hash("config_before_launch", "config_sha256", "RESOURCE_PRELAUNCH_CONFIG_ARTIFACT_SHA256_MISMATCH")
+        compare_artifact_hash("config_after_launch", "postlaunch_config_sha256", "RESOURCE_POSTLAUNCH_CONFIG_ARTIFACT_SHA256_MISMATCH")
+        compare_artifact_hash("effective_hardware", "hardware_qemu_ini_sha256", "RESOURCE_EFFECTIVE_HARDWARE_SHA256_MISMATCH")
 
         prelaunch = {}
         try:
@@ -81,24 +86,37 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
                 failures.append("RESOURCE_PRELAUNCH_SOURCE_SHA_MISMATCH")
             if prelaunch.get("status") != "PRELAUNCH_CONFIG_PASS":
                 failures.append("RESOURCE_PRELAUNCH_STATUS_NOT_PASS")
-            if prelaunch.get("config_sha256") != payload.get("config_sha256"):
-                failures.append("RESOURCE_PRELAUNCH_CONFIG_SHA256_MISMATCH")
-            if prelaunch.get("generated_config_sha256") != payload.get("generated_config_sha256"):
-                failures.append("RESOURCE_GENERATED_CONFIG_SHA256_MISMATCH")
-            if prelaunch.get("vm_heap_request_action") != payload.get("vm_heap_request_action"):
-                failures.append("RESOURCE_VM_HEAP_REQUEST_ACTION_MISMATCH")
-            if prelaunch.get("vm_heap_request_prior_value") != payload.get("vm_heap_request_prior_value"):
-                failures.append("RESOURCE_VM_HEAP_REQUEST_PRIOR_VALUE_MISMATCH")
-            if prelaunch.get("requested_config_normalizations") != payload.get("requested_config_normalizations"):
-                failures.append("RESOURCE_CONFIG_NORMALIZATIONS_MISMATCH")
+            for prelaunch_key, payload_key, mismatch in (
+                ("config_sha256", "config_sha256", "RESOURCE_PRELAUNCH_CONFIG_SHA256_MISMATCH"),
+                ("generated_config_sha256", "generated_config_sha256", "RESOURCE_GENERATED_CONFIG_SHA256_MISMATCH"),
+                ("vm_heap_request_action", "vm_heap_request_action", "RESOURCE_VM_HEAP_REQUEST_ACTION_MISMATCH"),
+                ("vm_heap_request_prior_value", "vm_heap_request_prior_value", "RESOURCE_VM_HEAP_REQUEST_PRIOR_VALUE_MISMATCH"),
+                ("requested_config_normalizations", "requested_config_normalizations", "RESOURCE_CONFIG_NORMALIZATIONS_MISMATCH"),
+            ):
+                observed = prelaunch.get(prelaunch_key)
+                expected_value = payload.get(payload_key)
+                if observed is None or expected_value is None:
+                    failures.append(f"RESOURCE_NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH.{prelaunch_key}")
+                elif observed != expected_value:
+                    failures.append(mismatch)
             if prelaunch.get("emulator_version") != payload.get("emulator_version"):
                 failures.append("RESOURCE_PRELAUNCH_EMULATOR_VERSION_MISMATCH")
             if str(prelaunch.get("emulator_build_id")) != str(payload.get("emulator_build_id")):
                 failures.append("RESOURCE_PRELAUNCH_EMULATOR_BUILD_ID_MISMATCH")
             if prelaunch.get("emulator_binary") != payload.get("emulator_binary"):
                 failures.append("RESOURCE_PRELAUNCH_EMULATOR_BINARY_MISMATCH")
+            if prelaunch.get("emulator_binary_sha256") != payload.get("emulator_binary_sha256"):
+                failures.append("RESOURCE_PRELAUNCH_EMULATOR_BINARY_SHA256_MISMATCH")
             if prelaunch.get("hardware_qemu_ini_exists_before_launch") is not False:
                 failures.append("RESOURCE_PRELAUNCH_PROFILE_ALREADY_EXISTED")
+            if prelaunch.get("emulator_probe") != json.loads(
+                evidence["emulator_version_probe"].read_text(encoding="utf-8")
+            ):
+                failures.append("RESOURCE_EMULATOR_VERSION_PROBE_ARTIFACT_MISMATCH")
+            if payload.get("actual_launch") != json.loads(
+                evidence["emulator_host_processes"].read_text(encoding="utf-8")
+            ):
+                failures.append("RESOURCE_ACTUAL_LAUNCH_ARTIFACT_MISMATCH")
         except (OSError, json.JSONDecodeError, AttributeError):
             failures.append("RESOURCE_PRELAUNCH_REPORT_INVALID")
 
@@ -114,9 +132,15 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
         if expected_before_text != before_text:
             failures.append("RESOURCE_NORMALIZED_CONFIG_DOES_NOT_MATCH_GENERATED_CONFIG")
         if expected_normalizations is not None:
-            if payload.get("requested_config_normalizations") != expected_normalizations:
+            payload_normalizations = payload.get("requested_config_normalizations")
+            if payload_normalizations is None:
+                failures.append("RESOURCE_NOT_COLLECTED_UPSTREAM_FAILURE:requested_config_normalizations")
+            elif payload_normalizations != expected_normalizations:
                 failures.append("RESOURCE_ARTIFACT_CONFIG_NORMALIZATIONS_MISMATCH")
-            if prelaunch.get("requested_config_normalizations") != expected_normalizations:
+            prelaunch_normalizations = prelaunch.get("requested_config_normalizations")
+            if prelaunch_normalizations is None:
+                failures.append("RESOURCE_NOT_COLLECTED_UPSTREAM_FAILURE:PRELAUNCH.requested_config_normalizations")
+            elif prelaunch_normalizations != expected_normalizations:
                 failures.append("RESOURCE_PRELAUNCH_CONFIG_NORMALIZATIONS_MISMATCH")
             heap_normalization = expected_normalizations["vm.heapSize"]
             expected_action = heap_normalization["action"]
@@ -125,9 +149,11 @@ def verify_report(path: Path, expected_source_sha: str) -> list[str]:
         else:
             expected_action = "INVALID"
             previous_value = "INVALID"
-        if payload.get("vm_heap_request_action") != expected_action:
+        if payload.get("vm_heap_request_action") is None:
+            failures.append("RESOURCE_NOT_COLLECTED_UPSTREAM_FAILURE:vm_heap_request_action")
+        elif payload.get("vm_heap_request_action") != expected_action:
             failures.append("RESOURCE_ARTIFACT_VM_HEAP_REQUEST_ACTION_MISMATCH")
-        if payload.get("vm_heap_request_prior_value") != previous_value:
+        if payload.get("vm_heap_request_action") is not None and payload.get("vm_heap_request_prior_value") != previous_value:
             failures.append("RESOURCE_ARTIFACT_VM_HEAP_REQUEST_PRIOR_VALUE_MISMATCH")
         effective_values = parse_ini_text(
             evidence["effective_hardware"].read_text(encoding="utf-8", errors="replace")

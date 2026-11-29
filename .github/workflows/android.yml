@@ -311,6 +311,9 @@ jobs:
 
       - name: Validate fail-closed API36 smoke parser
         run: |
+          python3 -m unittest discover -s scripts/ci/tests -p 'test_prepare_api36_emulator_avd.py' -v
+          python3 -m unittest discover -s scripts/ci/tests -p 'test_check_api36_emulator_resources.py' -v
+          python3 -m unittest discover -s scripts/ci/tests -p 'test_verify_api36_resource_contract.py' -v
           python3 -m unittest discover -s scripts/ci/tests -p 'test_validate_recognition_result_api36_smoke.py' -v
           python3 -m unittest discover -s scripts/ci/tests -p 'test_api36_instrumentation_case.py' -v
           python3 -m unittest discover -s scripts/ci/tests -p 'test_package_api36_evidence.py' -v
@@ -738,6 +741,7 @@ jobs:
           pre-emulator-launch-script: |
             python3 scripts/ci/prepare_api36_emulator_avd.py
           script: |
+            set -euo pipefail
             python3 scripts/ci/check_api36_emulator_resources.py
             bash scripts/ci/run_recognition_result_api36_smoke.sh
 

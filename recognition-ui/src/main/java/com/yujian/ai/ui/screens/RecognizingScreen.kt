@@ -455,6 +455,8 @@ fun RecognitionProcessingScene(
     var deliveryInProgress by remember(sceneKey) { mutableStateOf(false) }
     var photoFrameCommittedAtMs by remember(sceneKey) { mutableStateOf<Long?>(null) }
     var photoGeometryVersion by remember(sceneKey) { mutableLongStateOf(0L) }
+    var photoGeometryMeasuredAtMs by remember(sceneKey) { mutableLongStateOf(0L) }
+    var photoGeometrySourceEventId by remember(sceneKey) { mutableStateOf<String?>(null) }
     var visualNowMs by remember(sceneKey) { mutableStateOf(0L) }
     // The controller injected by YujianApp owns playback, stage identity, gates and
     // the monotonic scene clock. Recognition and Result only sample this instance.
@@ -468,6 +470,11 @@ fun RecognitionProcessingScene(
             photoContentVersion = image?.photoIdentity?.photoContentVersion ?: 0L,
             photoIdentity = image?.photoIdentity,
         )
+    }
+    fun viewportIdentity(bounds: RecognitionRevealWindowRect): String? {
+        if (!bounds.isValid()) return null
+        return listOf(bounds.left, bounds.top, bounds.right, bounds.bottom)
+            .joinToString(":") { it.toRawBits().toUInt().toString(16) }
     }
     val latestPhotoPresentedAtMs by rememberUpdatedState(photoFrameCommittedAtMs)
     val currentFinishedResult = rememberUpdatedState(finishedResult)
@@ -584,7 +591,8 @@ fun RecognitionProcessingScene(
     LaunchedEffect(
         sceneKey, photoFrameCommittedAtMs, assessment?.primary?.box, finishedResult, subjectResult.status,
         subjectResult.maskSha256, subjectBitmap?.generationId, trustedSubjectMask, contour,
-        processingPhotoSnapshotForReveal, photoGeometryVersion,
+        processingPhotoSnapshotForReveal, photoGeometryVersion, photoGeometryMeasuredAtMs,
+        photoGeometrySourceEventId, waterLightFrame.geometryVersion,
     ) {
         val detectorReady = assessment?.primary?.box?.let { box ->
             listOf(box.x1, box.y1, box.x2, box.y2).all(Float::isFinite) && box.x1 < box.x2 && box.y1 < box.y2
@@ -592,9 +600,17 @@ fun RecognitionProcessingScene(
         val classifierReady = finishedResult?.ready == true && finishedResult?.assessment?.primary != null
         val slimSamTerminal = subjectResult.status == SubjectStatus.READY || subjectResult.status == SubjectStatus.FAILED
         val contourValid = trustedSubjectMask && contour.isNotEmpty()
+        val viewport = processingPhotoSnapshotForReveal?.viewportBoundsInWindow?.let(::viewportIdentity)
+        val activeGeometryVersion = maxOf(waterLightFrame.geometryVersion, photoGeometryVersion)
         controller.onDetectorTargetAvailable(detectorReady, sceneIdentity)
         controller.onPhotoTransformAvailable(
-            photoGeometryVersion > 0L, sceneIdentity, geometryVersion = photoGeometryVersion,
+            activeGeometryVersion > 0L,
+            currentIdentity = sceneIdentity,
+            geometryVersion = activeGeometryVersion,
+            measuredAtUptimeMs = photoGeometryMeasuredAtMs,
+            submittedAtUptimeMs = SystemClock.uptimeMillis(),
+            viewportIdentity = viewport,
+            sourceEventId = photoGeometrySourceEventId,
         )
         controller.updateModelJoin(
             detectorReady = detectorReady,
@@ -2301,7 +2317,17 @@ fun RecognitionProcessingScene(
             onFishFocusTransform = onFishFocusTransform,
             onPhotoGeometryChanged = {
                 photoGeometryVersion = it
-                controller.onPhotoTransformAvailable(it != 0L, sceneIdentity, geometryVersion = it)
+                photoGeometryMeasuredAtMs = SystemClock.uptimeMillis()
+                photoGeometrySourceEventId = "PHOTO_TRANSFORM_MEASURED:${sceneIdentity.attemptId}:$it:$photoGeometryMeasuredAtMs"
+                val activeGeometryVersion = maxOf(waterLightFrame.geometryVersion, it)
+                controller.onPhotoTransformAvailable(
+                    activeGeometryVersion > 0L,
+                    sceneIdentity,
+                    geometryVersion = activeGeometryVersion,
+                    measuredAtUptimeMs = photoGeometryMeasuredAtMs,
+                    submittedAtUptimeMs = SystemClock.uptimeMillis(),
+                    sourceEventId = photoGeometrySourceEventId,
+                )
             },
             modifier = Modifier.fillMaxSize(),
             processingClockStarted = photoFrameCommittedAtMs != null || deterministicMotion,
@@ -2351,10 +2377,8 @@ fun RecognitionProcessingScene(
             onGoldRenderComplete = { receipt -> controller.onFishGoldRenderComplete(receipt, sceneIdentity) },
             onContourRenderComplete = { receipt -> controller.onContourRenderComplete(receipt, sceneIdentity) },
             onProcessingPhotoSnapshot = { transform, bounds, photoBounds, cornerRadiusPx, actualOrbCenter, orbCoreDiameterPx, contactPointSource, contactMaskSha256, contactMaskVersion, contactGeometryVersion ->
-                controller.onOrbAnchorAvailable(
-                    actualOrbCenter.x.isFinite() && actualOrbCenter.y.isFinite() && orbCoreDiameterPx.isFinite() && orbCoreDiameterPx > 1f,
-                    sceneIdentity,
-                )
+                val anchorMeasuredAtMs = SystemClock.uptimeMillis()
+                val viewport = viewportIdentity(bounds)
                 val processingSnapshot = RecognitionProcessingPhotoSnapshot(
                         imageId = image.imageId,
                         viewportBoundsInWindow = bounds,
@@ -2377,6 +2401,19 @@ fun RecognitionProcessingScene(
                     )
                 processingPhotoSnapshotForReveal = processingSnapshot
                 onProcessingPhotoSnapshot(processingSnapshot)
+                controller.onOrbAnchorAvailable(
+                    ready = actualOrbCenter.x.isFinite() && actualOrbCenter.y.isFinite() &&
+                        orbCoreDiameterPx.isFinite() && orbCoreDiameterPx > 1f,
+                    currentIdentity = sceneIdentity,
+                    geometryVersion = processingSnapshot.geometryVersion,
+                    centerX = bounds.left + actualOrbCenter.x,
+                    centerY = bounds.top + actualOrbCenter.y,
+                    radiusPx = orbCoreDiameterPx / 2f,
+                    viewportIdentity = viewport,
+                    measuredAtUptimeMs = anchorMeasuredAtMs,
+                    submittedAtUptimeMs = SystemClock.uptimeMillis(),
+                    sourceEventId = "ORB_ANCHOR_LAYOUT_MEASURED:${sceneIdentity.attemptId}:${processingSnapshot.geometryVersion}:$anchorMeasuredAtMs",
+                )
             },
             onPhotoFrameCommitted = { committedAtMs ->
                 if (photoFrameCommittedAtMs == null) {
@@ -2386,8 +2423,15 @@ fun RecognitionProcessingScene(
                             "attempt=${recognitionAttemptId.orEmpty()} image=${image.imageId} uptime_ms=$committedAtMs",
                     )
                     photoFrameCommittedAtMs = committedAtMs
-                    photoFrameCommittedCallback.value?.invoke(committedAtMs)
-                    controller.markPhotoFirstFrameCommitted(sceneIdentity, committedAtMs)
+                    val marked = controller.markPhotoFirstFrameCommitted(sceneIdentity, committedAtMs)
+                    if (marked && controller.photoFirstFrameReceiptAccepted()) {
+                        photoFrameCommittedCallback.value?.invoke(committedAtMs)
+                    } else if (marked) {
+                        recognitionEvidenceRecorder?.recordGateDiagnostic(
+                            "PHOTO_FIRST_FRAME_RECEIPT_NOT_ACCEPTED",
+                            mapOf("attemptId" to sceneIdentity.attemptId, "photoId" to sceneIdentity.imageId),
+                        )
+                    }
                     if (diagnosticUiAvailable && displayMode == RecognitionProgressDisplayMode.STEP_DIAGNOSTIC) playbackRevision++
                 }
             },
