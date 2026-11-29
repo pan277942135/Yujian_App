@@ -13,6 +13,11 @@ import re
 import subprocess
 import sys
 
+try:
+    from .prepare_api36_emulator_avd import AvdPreparationError, normalize_generated_config
+except ImportError:  # Executed as a standalone script by the smoke runner.
+    from prepare_api36_emulator_avd import AvdPreparationError, normalize_generated_config
+
 
 EVIDENCE_DIR = Path("evidence/runtime/recognition-result-api36")
 EXPECTED_SOURCE = re.compile(r"^[0-9a-f]{40}$")
@@ -420,25 +425,20 @@ def _collect() -> tuple[dict[str, object], list[str], list[str]]:
         if generated_path.is_file():
             if _hash_file(generated_path) != report["generated_config_sha256"]:
                 errors.append("GENERATED_AVD_CONFIG_SHA256_MISMATCH")
-            generated_values = parse_ini_text(generated_path.read_text(encoding="utf-8"))
-            generated_heaps = generated_values.get("vm.heapSize", [])
-            if not generated_heaps:
-                expected_heap_action = "ADDED_REQUEST"
-                expected_previous_heap = None
-            elif len(generated_heaps) == 1:
-                previous_heap = parse_memory_mb(generated_heaps[0])
-                if previous_heap == 512:
-                    expected_heap_action = "RETAINED_512_REQUEST"
-                    expected_previous_heap = generated_heaps[0]
-                elif previous_heap == 228:
-                    expected_heap_action = "REPLACED_AOSP_DEFAULT_228_WITH_512"
-                    expected_previous_heap = generated_heaps[0]
-                else:
-                    expected_heap_action = "CONFLICTING_REQUEST"
-                    expected_previous_heap = generated_heaps[0]
-            else:
-                expected_heap_action = "CONFLICTING_REQUEST"
-                expected_previous_heap = ",".join(generated_heaps)
+            try:
+                _, expected_normalizations = normalize_generated_config(
+                    generated_path.read_text(encoding="utf-8")
+                )
+                heap_normalization = expected_normalizations["vm.heapSize"]
+                expected_heap_action = heap_normalization["action"]
+                heap_prior_values = heap_normalization["prior_values"]
+                expected_previous_heap = ",".join(heap_prior_values) if heap_prior_values else None
+                if report["requested_config_normalizations"] != expected_normalizations:
+                    errors.append("GENERATED_AVD_CONFIG_NORMALIZATIONS_MISMATCH")
+            except AvdPreparationError as error:
+                errors.append(f"GENERATED_AVD_CONFIG_NORMALIZATION_INVALID:{error}")
+                expected_heap_action = "INVALID"
+                expected_previous_heap = "INVALID"
             if report["vm_heap_request_action"] != expected_heap_action:
                 errors.append("GENERATED_AVD_VM_HEAP_ACTION_MISMATCH")
             if report["vm_heap_request_prior_value"] != expected_previous_heap:

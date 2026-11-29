@@ -153,10 +153,33 @@ image.sysdir.1=system-images/android-36/google_apis/x86_64/
             self.assertEqual(["228"], actions["vm.heapSize"]["prior_values"])
             self.assertEqual(actions["vm.heapSize"]["action"], report["vm_heap_request_action"])
 
-    def test_rejects_duplicate_runner_overrides_instead_of_guessing_precedence(self):
+    def test_rejects_conflicting_duplicate_cpu_values(self):
+        conflicting = CONFIG.replace("hw.cpu.ncore=4", "hw.cpu.ncore=2") + "hw.cpu.ncore=4\n"
         with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaisesRegex(AvdPreparationError, "duplicate config hw.cpu.ncore"):
-                prepare(Path(directory), CONFIG + "hw.cpu.ncore=4\n")
+            with self.assertRaisesRegex(AvdPreparationError, "conflicting duplicate config hw.cpu.ncore"):
+                prepare(Path(directory), conflicting)
+
+    def test_collapses_only_identical_pixel_profile_duplicates_and_records_them(self):
+        profile = """hw.cpu.ncore=2
+hw.cpu.ncore=2
+hw.ramSize=1536M
+hw.ramSize=1536
+vm.heapSize=228
+vm.heapSize=228M
+hw.cpu.arch=x86_64
+hw.cpu.arch=X86_64
+image.sysdir.1=system-images/android-36/google_apis/x86_64/
+image.sysdir.1=system-images/android-36/google_apis/x86_64
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            avd, evidence, report = prepare(Path(directory), profile)
+            generated = (evidence / "avd-config-generated.txt").read_text(encoding="utf-8")
+            normalized = (avd / "config.ini").read_text(encoding="utf-8")
+            self.assertEqual(profile, generated)
+            for key in ("hw.cpu.ncore", "hw.ramSize", "vm.heapSize", "hw.cpu.arch", "image.sysdir.1"):
+                self.assertEqual(1, len([line for line in normalized.splitlines() if line.startswith(key + "=")]))
+                self.assertTrue(report["requested_config_normalizations"][key]["duplicate_values_collapsed"])
+            self.assertEqual(4, report["config_values"]["hw.cpu.ncore"])
 
     def test_never_deletes_or_rewrites_a_preexisting_effective_profile(self):
         with tempfile.TemporaryDirectory() as directory:

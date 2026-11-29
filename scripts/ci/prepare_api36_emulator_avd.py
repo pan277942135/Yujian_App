@@ -140,8 +140,8 @@ def normalize_generated_config(text: str) -> tuple[str, dict[str, dict[str, obje
 
     android-emulator-runner appends its ``cores`` and ``ram-size`` inputs to
     config.ini. The workflow intentionally leaves those inputs unset and passes
-    runtime flags instead, so this function can normalize the AVD profile's
-    single defaults without accepting a duplicate/ambiguous configuration.
+    runtime flags instead. Identical profile duplicates are collapsed with
+    their original values recorded; conflicting entries remain a hard error.
     """
     lines = text.splitlines()
     values = _parse_ini_text(text)
@@ -153,30 +153,36 @@ def normalize_generated_config(text: str) -> tuple[str, dict[str, dict[str, obje
     actions: dict[str, dict[str, object]] = {}
     for key, expected in EXPECTED_CONFIG.items():
         found = values.get(key, [])
-        if len(found) > 1:
-            raise AvdPreparationError(f"duplicate config {key}: {found}")
-
         prior = found[0] if found else None
+        duplicate_values_collapsed = len(found) > 1
         if key == "hw.cpu.ncore":
+            parsed = []
+            for value in found:
+                if not re.fullmatch(r"\d+", value) or int(value) < 1 or int(value) > 64:
+                    raise AvdPreparationError(f"invalid config {key}={value!r}")
+                parsed.append(int(value))
+            if parsed and len(set(parsed)) != 1:
+                raise AvdPreparationError(f"conflicting duplicate config {key}: {found}")
             if prior is None:
                 action = "ADDED_FROZEN_REQUEST"
             else:
-                if not re.fullmatch(r"\d+", prior) or int(prior) < 1 or int(prior) > 64:
-                    raise AvdPreparationError(f"invalid config {key}={prior!r}")
                 action = "RETAINED_FROZEN_REQUEST" if prior == expected else "NORMALIZED_PROFILE_DEFAULT_TO_FROZEN_REQUEST"
         elif key == "hw.ramSize":
+            parsed = [_mb(value) for value in found]
+            if parsed and (min(parsed) <= 0 or len(set(parsed)) != 1):
+                raise AvdPreparationError(f"conflicting duplicate config {key}: {found}")
             if prior is None:
                 action = "ADDED_FROZEN_REQUEST"
             else:
-                prior_mb = _mb(prior)
-                if prior_mb <= 0:
-                    raise AvdPreparationError(f"invalid config {key}={prior!r}")
-                action = "RETAINED_FROZEN_REQUEST" if prior_mb == _mb(expected) else "NORMALIZED_PROFILE_DEFAULT_TO_FROZEN_REQUEST"
+                action = "RETAINED_FROZEN_REQUEST" if parsed[0] == _mb(expected) else "NORMALIZED_PROFILE_DEFAULT_TO_FROZEN_REQUEST"
         else:
+            parsed = [_mb(value) for value in found]
+            if parsed and len(set(parsed)) != 1:
+                raise AvdPreparationError(f"conflicting duplicate config {key}: {found}")
             if prior is None:
                 action = "ADDED_REQUEST"
             else:
-                prior_mb = _mb(prior)
+                prior_mb = parsed[0]
                 if prior_mb == 512:
                     action = "RETAINED_512_REQUEST"
                 elif prior_mb == AOSP_DEFAULT_VM_HEAP_MB:
@@ -189,41 +195,54 @@ def normalize_generated_config(text: str) -> tuple[str, dict[str, dict[str, obje
             "action": action,
             "prior_values": found,
             "requested_value": expected,
+            "duplicate_values_collapsed": duplicate_values_collapsed,
         }
 
     for key, expected in {
         "hw.cpu.arch": "x86_64",
     }.items():
         found = values.get(key, [])
-        if len(found) != 1 or found[0].lower() != expected:
+        if not found or any(value.lower() != expected for value in found):
             raise AvdPreparationError(
-                f"config {key}={found or 'MISSING'} expected exactly one {expected}"
+                f"config {key}={found or 'MISSING'} expected {expected}"
             )
         actions[key] = {
-            "action": "VALIDATED_SINGLE_MATCHING_VALUE",
+            "action": "DEDUPLICATED_IDENTICAL_VALUES" if len(found) > 1 else "VALIDATED_SINGLE_MATCHING_VALUE",
             "prior_values": found,
             "requested_value": expected,
+            "duplicate_values_collapsed": len(found) > 1,
         }
 
     image_values = values.get("image.sysdir.1", [])
-    if len(image_values) != 1 or not image_values[0].replace("\\", "/").rstrip("/").endswith(EXPECTED_IMAGE_SUFFIX):
+    normalized_images = [value.replace("\\", "/").rstrip("/") for value in image_values]
+    if (
+        not image_values
+        or len(set(normalized_images)) != 1
+        or not normalized_images[0].endswith(EXPECTED_IMAGE_SUFFIX)
+    ):
         raise AvdPreparationError(
-            f"config image.sysdir.1={image_values or 'MISSING'} expected API36/google_apis/x86_64"
+            f"config image.sysdir.1={image_values or 'MISSING'} expected one API36/google_apis/x86_64 image path"
         )
     actions["image.sysdir.1"] = {
-        "action": "VALIDATED_SINGLE_MATCHING_VALUE",
+        "action": "DEDUPLICATED_IDENTICAL_VALUES" if len(image_values) > 1 else "VALIDATED_SINGLE_MATCHING_VALUE",
         "prior_values": image_values,
         "requested_value": image_values[0],
+        "duplicate_values_collapsed": len(image_values) > 1,
     }
 
-    mutable_keys = set(EXPECTED_CONFIG)
+    mutable_keys = set(EXPECTED_CONFIG) | {"hw.cpu.arch", "image.sysdir.1"}
     preserved = []
     for line in lines:
         key, separator, _ = line.partition("=")
         if separator and key.strip() in mutable_keys:
             continue
         preserved.append(line)
-    updated = "\n".join([*preserved, *(f"{key}={value}" for key, value in EXPECTED_CONFIG.items())]) + "\n"
+    normalized_config_entries = [
+        "hw.cpu.arch=x86_64",
+        f"image.sysdir.1={image_values[0]}",
+        *(f"{key}={value}" for key, value in EXPECTED_CONFIG.items()),
+    ]
+    updated = "\n".join([*preserved, *normalized_config_entries]) + "\n"
     return updated, actions
 
 
