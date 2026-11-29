@@ -111,11 +111,12 @@ current_work:
   phase: P6
   task_id: YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2
   exact_head: "3616382fe718360a794fcfdd668259c983116fa9"
-  status: "VALIDATING"
-  stage: "PHOTO_GATE_FIX_LOCALLY_VALIDATED_HOSTED_EXACT_HEAD_PENDING"
+  status: "BLOCKED"
+  stage: "PHOTO_GATE_FIX_LOCALLY_VALIDATED_PUSH_PENDING_CANONICAL_FAILURE_STOP_RETAINED"
   requested_task_id: YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2
   requested_task_title: PHOTO_FIRST_FRAME Gate order, PROCESSING_GEOMETRY/ORB_ANCHOR closure, AUTO reveal, and exact-head API36 five-cycle acceptance
   blockers:
+  - "Canonical Work remains BLOCKED by exhausted failure 45cd7ad706826f20c96e (three attempts); the heap symptom is not retried in this independent PFF task."
   - "No local Android SDK/ADB/Emulator/KVM: :app compile and local APK build are not run; hosted exact-head CI must verify them."
   - "No HUAWEI CMS-AL20 is connected: physical GPU pixel checks and five-round device acceptance remain NOT_RUN."
   - "Hosted API36 full acceptance has not run for this source; push and inspect exact-head workflow before classifying runtime results."
@@ -154,6 +155,14 @@ blockers:
   affected_gate: Exact-head API36 AUTO and device runtime evidence.
   unblock_condition: Run the final exact-head AndroidTest APK on hosted API36 and verify both real instrumentation cases and
     complete results.
+  independent_work_may_continue: true
+- id: API36-HEAP-EXHAUSTED-001
+  severity: P0
+  area: API36_AVD_RESOURCE_GATE
+  status: OPEN
+  condition: Existing failure-ledger issue 45cd7ad706826f20c96e has three failed source attempts for EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512; the canonical Work remains BLOCKED and this symptom was not retried.
+  affected_gate: Exact-head API36 resource contract.
+  unblock_condition: Resolve through separately authorized, distinct root-cause evidence and preserve the original three-attempt ledger.
   independent_work_may_continue: true
 - id: PHYSICAL-HUAWEI-GPU-001
   severity: P0
@@ -240,8 +249,8 @@ completion_rules:
 - 'Keep PR #346 Open/Draft; never merge or mark ready for review in this Work.'
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-29T08:39:06Z'
-  note: Product source 3616382fe718360a794fcfdd668259c983116fa9 fixes PHOTO_FIRST_FRAME/PROCESSING_GEOMETRY/ORB_ANCHOR Gate order, unified PHOTO_STABLE/ORB_WAKE authorization, receipt-bound readiness, and API36 emulator preflight diagnostics. Local recognition-runtime tests passed 101/101 (G01-G26); seven API36 Python suites passed 99/99; synthetic fail-closed runner harness passed. Local Android build/API36 are not run because this workspace has no SDK/ADB/Emulator/KVM. Hosted exact-head run and physical HUAWEI GPU/five-round acceptance remain pending.
+  last_updated_at: '2026-11-29T08:42:27Z'
+  note: Product source 3616382fe718360a794fcfdd668259c983116fa9 fixes PHOTO_FIRST_FRAME/PROCESSING_GEOMETRY/ORB_ANCHOR Gate order, unified PHOTO_STABLE/ORB_WAKE authorization, receipt-bound readiness, and API36 emulator preflight diagnostics. Local recognition-runtime tests passed 101/101 (G01-G26); seven API36 Python suites passed 99/99; synthetic fail-closed runner harness passed. Local Android build/API36 are not run because this workspace has no SDK/ADB/Emulator/KVM. Canonical Work remains BLOCKED by exhausted failure 45cd7ad706826f20c96e; this Work did not retry it. Independent PFF fixes are locally verified. Hosted exact-head run and physical HUAWEI GPU/five-round acceptance remain pending.
 agent_recovery:
   resume_order:
   - Keep the historical Registry OPEN_GAP unchanged; Admission PASS is recorded on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411

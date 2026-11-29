@@ -5,28 +5,30 @@
   "blockers": [
     "Hosted exact-head Build/API36 run has not started; push the implementation and required checkpoint, then verify the resulting run.",
     "Local :app compile and APK build are blocked: no Android SDK is installed in this workspace; hosted CI is required.",
-    "No HUAWEI CMS-AL20 is connected; physical GPU pixel acceptance and five-round device evidence remain pending."
+    "No HUAWEI CMS-AL20 is connected; physical GPU pixel acceptance and five-round device evidence remain pending.",
+    "Canonical task remains BLOCKED because failure 45cd7ad706826f20c96e (API36_AVD_RESOURCE_GATE / EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512) has three recorded failures and remains unclosed. This Work did not retry that symptom; PFF ordering and emulator-probe diagnostics are separately authorized fixes with their own ledger entries."
   ],
   "branch": "fix/26kf-path-boundary-and-fish-gate-v1",
-  "checkpoint_updated_at": "2026-11-29T08:39:06Z",
+  "checkpoint_updated_at": "2026-11-29T08:42:27Z",
   "control_plane_revision": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
   "current_work": {
     "blockers": [
       "Hosted exact-head Build/API36 run has not started; push the implementation and required checkpoint, then verify the resulting run.",
       "Local :app compile and APK build are blocked: no Android SDK is installed in this workspace; hosted CI is required.",
-      "No HUAWEI CMS-AL20 is connected; physical GPU pixel acceptance and five-round device evidence remain pending."
+      "No HUAWEI CMS-AL20 is connected; physical GPU pixel acceptance and five-round device evidence remain pending.",
+      "Canonical task remains BLOCKED because failure 45cd7ad706826f20c96e (API36_AVD_RESOURCE_GATE / EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512) has three recorded failures and remains unclosed. This Work did not retry that symptom; PFF ordering and emulator-probe diagnostics are separately authorized fixes with their own ledger entries."
     ],
     "canonical_task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",
-    "current_validated_tree_note": "Implementation commit 3616382fe718360a794fcfdd668259c983116fa9 fixes the premature PROCESSING_GEOMETRY ARM and aligns PHOTO_STABLE/ORB_WAKE authorization with real Gate receipts. Local validation: recognition-runtime JVM 101/101 PASS (G01-G26); API36 Python suites 99/99 PASS; fail-closed shell harness PASS. Local :app compilation and API36 runtime are BLOCKED because this workspace has no Android SDK/ADB/Emulator/KVM. Hosted exact-head API36 and physical HUAWEI/GPU five-cycle evidence remain NOT_RUN.",
-    "delivery_guard_status": "PHOTO_FIRST_FRAME_GATE_ORDER_FIX_HAS_LOCAL_TARGETED_TEST_EVIDENCE; API36 VERSION-PROBE FAILURE DIAGNOSTICS FIXED LOCALLY; REAL API36/PHYSICAL DEVICE ACCEPTANCE PENDING",
+    "current_validated_tree_note": "Implementation commit 3616382fe718360a794fcfdd668259c983116fa9 fixes the premature PROCESSING_GEOMETRY ARM and aligns PHOTO_STABLE/ORB_WAKE authorization with real Gate receipts. Local validation: recognition-runtime JVM 101/101 PASS (G01-G26); API36 Python suites 99/99 PASS; fail-closed shell harness PASS. Local :app compilation and API36 runtime are BLOCKED because this workspace has no Android SDK/ADB/Emulator/KVM. Hosted exact-head API36 and physical HUAWEI/GPU five-cycle evidence remain NOT_RUN. Canonical Work status remains BLOCKED: failure 45cd7ad706826f20c96e has three attempts and stays unclosed; this change did not retry it. Independent PFF and preflight diagnostics are locally verified.",
+    "delivery_guard_status": "BLOCKED_BY_EXISTING_EXHAUSTED_HEAP_FAILURE_45CD; PFF/API36-probe local fixes are separately evidenced; no attempt was made on the exhausted heap symptom.",
     "exact_head": "3616382fe718360a794fcfdd668259c983116fa9",
     "id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2",
     "next_action": "Commit the branch-local state/evidence checkpoint, push the existing PR branch by ordinary fast-forward, then inspect exact-head API36 build, resource gate, instrumentation, APK and evidence artifacts.",
     "phase": "P6",
     "requested_task_id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2",
     "requested_task_title": "PHOTO_FIRST_FRAME Gate order, PROCESSING_GEOMETRY/ORB_ANCHOR closure, AUTO reveal and exact-head API36 acceptance",
-    "stage": "PHOTO_GATE_FIX_COMMITTED_LOCAL_TESTS_PASS_HOSTED_EXACT_HEAD_PENDING",
-    "status": "VALIDATING"
+    "stage": "PHOTO_GATE_FIX_LOCALLY_VALIDATED_PUSH_PENDING_CANONICAL_FAILURE_STOP_RETAINED",
+    "status": "BLOCKED"
   },
   "dependencies": [
     "P5-02"
@@ -1138,7 +1140,7 @@
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
       },
       "ff579d670e95e0abe45f": {
-        "closed": false,
+        "closed": true,
         "failures": [
           {
             "evidence": "User-authorized V3.4 records vm.heapSize requested=512 MB and effective=576 MB with normalization_reason=AOSP_RAM_BASED_MINIMUM. Run #4256 at c8 passed build, KVM and config.ini preflight; it failed only because the resource gate treated the observed normalized 576 MB as a mismatch. This is distinct from the prior stale-profile hypothesis and does not retry that repair.",
@@ -1146,6 +1148,10 @@
             "source_sha": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5"
           }
         ],
+        "fix_evidence": {
+          "evidence": "Source 3616382fe718360a794fcfdd668259c983116fa9 preserves the frozen request/effective distinction: tests report requested 512 MB and AOSP-normalized effective 576 MB; check_api36_emulator_resources tests explicitly accept 576 and reject other effective values. Seven API36 suites pass 99/99. This is local contract verification only; hosted resource Gate remains pending.",
+          "source_sha": "3616382fe718360a794fcfdd668259c983116fa9"
+        },
         "gate_id": "API36_AVD_RESOURCE_GATE",
         "symptom_key": "EFFECTIVE_HEAP_AOSP_NORMALIZATION_MISCLASSIFIED",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
@@ -1160,12 +1166,12 @@
   "requested_task_title": "PHOTO_FIRST_FRAME Gate order, PROCESSING_GEOMETRY/ORB_ANCHOR closure, AUTO reveal and exact-head API36 acceptance",
   "schema_version": "1.0",
   "source_sha": "3616382fe718360a794fcfdd668259c983116fa9",
-  "stage": "PHOTO_GATE_FIX_COMMITTED_LOCAL_TESTS_PASS_HOSTED_EXACT_HEAD_PENDING",
+  "stage": "PHOTO_GATE_FIX_LOCALLY_VALIDATED_PUSH_PENDING_CANONICAL_FAILURE_STOP_RETAINED",
   "state_update": {
-    "last_updated_at": "2026-11-29T08:39:06Z",
-    "note": "Implementation commit 3616382fe718360a794fcfdd668259c983116fa9 fixes the premature PROCESSING_GEOMETRY ARM and aligns PHOTO_STABLE/ORB_WAKE authorization with real Gate receipts. Local validation: recognition-runtime JVM 101/101 PASS (G01-G26); API36 Python suites 99/99 PASS; fail-closed shell harness PASS. Local :app compilation and API36 runtime are BLOCKED because this workspace has no Android SDK/ADB/Emulator/KVM. Hosted exact-head API36 and physical HUAWEI/GPU five-cycle evidence remain NOT_RUN. Previous failed-source ledger entries remain intact; the three-attempt heap mismatch issue remains closed to retry."
+    "last_updated_at": "2026-11-29T08:42:27Z",
+    "note": "Implementation commit 3616382fe718360a794fcfdd668259c983116fa9 fixes the premature PROCESSING_GEOMETRY ARM and aligns PHOTO_STABLE/ORB_WAKE authorization with real Gate receipts. Local validation: recognition-runtime JVM 101/101 PASS (G01-G26); API36 Python suites 99/99 PASS; fail-closed shell harness PASS. Local :app compilation and API36 runtime are BLOCKED because this workspace has no Android SDK/ADB/Emulator/KVM. Hosted exact-head API36 and physical HUAWEI/GPU five-cycle evidence remain NOT_RUN. Canonical Work status remains BLOCKED: failure 45cd7ad706826f20c96e has three attempts and stays unclosed; this change did not retry it. Independent PFF and preflight diagnostics are locally verified."
   },
-  "status": "VALIDATING",
+  "status": "BLOCKED",
   "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",
   "work_id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2"
 }
