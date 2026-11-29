@@ -1,50 +1,30 @@
 {
   "$schema": "./harness/WORK_EXECUTION_STATE_SCHEMA_V1.json",
   "base_branch": "main",
-  "base_sha": "03db3692669847084d7e48fc3128f85cbf832af9",
+  "base_sha": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
   "blockers": [
-    "P0_2_ORIGINAL_COMMIT_UNAVAILABLE: 759e918332293a4ffaea479a57556386b7c41f1d cannot be fetched; original file-by-file comparison remains unverified.",
-    "API36_RUNTIME_PENDING: no local /dev/kvm, adb, or emulator is available; exact-head Test A and Test B require hosted API36 execution.",
-    "DEBUG_APK_PENDING_EXACT_HEAD: prior APKs are historical; build and verify an APK from the final PR checkpoint.",
-    "TFLITE_NATIVE_HARD_TERMINATION_UNVERIFIED: no device/native termination evidence was obtained.",
-    "AUTO_RUNTIME_UNVERIFIED: no current-source 26KF device run, real Mask/PixelCopy evidence, or Stage10-13.5 end-to-end AUTO evidence was produced.",
-    "FIXTURE_B_UNAVAILABLE: historical runtime evidence ZIP is absent; replay is not claimed.",
-    "RUN4236_ARTIFACT_RECOVERY_ACCESS: existing artifact 15179468061 was downloaded by the actions:read recovery workflow; its retained timing and picker launch records are being surfaced for root-cause verification.",
-    "V3_API36_RUNTIME_PENDING: Run #4225 failed; artifact 15134616720 is inaccessible from this environment. Source fix 5db2ba710037c45951defe687075bd5b38f5a800 requires exact-head hosted A/B/C and real encoder timing before PASS.",
-    "RUN4226_EARLY_INFRA_FAILURE: build passed, API36 job failed before runtime-result; 47s smoke step, 3.54KB evidence artifact ID 15161108722; exact resource log inaccessible from workspace.",
-    "RUN4228_EARLY_INFRA_FAILURE: build PASS; API36 smoke 2m10s, evidence artifact 15162193629 3.54KB, A/B/C NOT_STARTED, exact error hidden by GitHub logs.",
-    "RUN4229_AVD_RESOURCE_MISMATCH: public job annotation reports hw.cpu.ncore, vm.heapSize, guest online CPUs and dalvik.vm.heapsize mismatch. A/B/C NOT_STARTED.",
-    "RUN4230_ACTION_DEFAULT_OVERRIDE: build PASS, actual guest CPU 4; Action appended default cores=2 in AVD config and guest Dalvik heap remained wrong. A/B/C NOT_STARTED.",
-    "RUN4231_GUEST_HEAP_MISMATCH: all config/CPU/RAM checks passed; guest dalvik.vm.heapsize still non-512, so A/B/C NOT_STARTED.",
-    "RUN4232_DALVIK_SYSTEM_IMAGE_PROPERTY: AVD VM heap config=512M passed, guest dalvik.vm.heapsize=576m from API36 system image; checker conflated distinct settings, so A/B/C NOT_STARTED.",
-    "RUN4233_API36_FAILURE: Run 45928328121 at workflow HEAD 7db0c3f failed API36 smoke after 22m40s; artifact 15169320466 inaccessible. Exact A/B/C result and runtime root cause NOT_CONFIRMED.",
-    "RUN4236_API36_RUNTIME_FAILURE: retained evidence confirms A PASS, B SLIMSAM_TIMEOUT at 60,000ms, and C picker assertion failure. Encoder occupied 52,352.72ms (native run 47,340.97ms); output finite scan/hash and tensor preparation bring the measured path near the shared deadline; decoder execution count was 0. Picker launch/component cause still requires retained ActivityTaskManager extraction.",
-    "FISH_MASK_API36_BASELINE_NOT_RUN: fixed-photo 10-run Cache MISS and Cache HIT measurements have not been captured for exact source 16464298.",
-    "FISH_MASK_API36_CASE_RESULTS_NOT_CONFIRMED: exact-head run 45978437133 artifact is uploaded but unreadable in this session.",
-    "FISH_MASK_API36_BASELINE_NOT_RUN: fixed-photo 10-run Cache MISS and Cache HIT measurements have not been captured for exact source 16464298.",
-    "FISH_MASK_API36_CASE_RESULTS_NOT_CONFIRMED: exact-head run 45978437133 artifact is uploaded but unreadable in this session."
+    "Prior stale-profile symptom EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512 reached its three-attempt stop in V3.3; do not repeat that repair hypothesis.",
+    "V3.4 authorizes a distinct correction: AOSP-normalized effective vm.heapSize=576 MB is valid for requested=512 MB; business instrumentation remains NOT_RUN until the corrected exact-source resource gate passes."
   ],
   "branch": "fix/26kf-path-boundary-and-fish-gate-v1",
-  "checkpoint_updated_at": "2026-11-27T13:59:56Z",
+  "checkpoint_updated_at": "2026-11-29T01:57:52.159679+00:00",
   "control_plane_revision": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
   "current_work": {
-    "blockers": [
-      "No fixed-photo 10-run API36 performance baseline exists for exact source 16464298.",
-      "Run 45978437133 fail-closed case artifact is uploaded but unreadable in this session.",
-      "Local emulator and /dev/kvm are absent; hosted API36 is required."
-    ],
+    "id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE",
     "canonical_task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",
-    "current_validated_tree_note": "Clean product source tree at 16464298cd7ab90737f6b636b2377a8c53a66794; remote PR branch and pull ref match. State checkpoint precedes production edits.",
-    "delivery_guard_status": "API36_BASELINE_NOT_RUN",
-    "exact_head": "16464298cd7ab90737f6b636b2377a8c53a66794",
-    "id": "YUJIAN_FISH_MASK_DEMO_PERFORMANCE_PORT_AND_API36_5S_ACCEPTANCE_V1",
+    "requested_task_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE",
+    "requested_task_title": "API36 resource contract correction, hosted emulator acceptance, real multi-photo inference, Native Poison, Result 13.5 and exact-head APK delivery",
     "phase": "P6",
-    "requested_task_id": "YUJIAN_FISH_MASK_DEMO_PERFORMANCE_PORT_AND_API36_5S_ACCEPTANCE_V1",
-    "requested_task_title": "Fish-Mask Demo performance port, ORT runtime optimization, tensor preprocessing speedup, API36 one-photo 5-second acceptance V1",
-    "stage": "SOURCE_LOCK_AND_API36_PERFORMANCE_BASELINE",
-    "status": "RUNNING",
-    "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",
-    "next_action": "Pass Admission on the state-only checkpoint, then audit Demo source and collect the fixed-photo baseline."
+    "stage": "SOURCE_LOCK_AND_RESOURCE_CONTRACT_CORRECTION",
+    "exact_head": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5",
+    "status": "BLOCKED",
+    "delivery_guard_status": "V3_4_DISTINCT_ROOT_AUTHORIZED_PREVIOUS_SYMPTOM_REMAINS_CLOSED_TO_RETRY",
+    "current_validated_tree_note": "Remote PR branch exact c8 and main SHA were fetched; PR #346 is Draft and open. Run #4256 passed build/KVM and config preflight, then false-failed because effective vm.heapSize=576 was compared to requested 512. V3.4 explicitly authorizes the distinct contract correction; no business instrumentation has run.",
+    "blockers": [
+      "Previous stale-profile hypothesis has three failed source runs and remains STOP_AND_ESCALATE.",
+      "Corrected resource contract and new exact-head hosted resource gate are not yet verified; business runtime is NOT_RUN."
+    ],
+    "next_action": "Pass Control Plane Admission at the source lock, implement the V3.4 VM heap semantics and tests, then run the hosted API36 resource gate."
   },
   "dependencies": [
     "P5-02"
@@ -57,6 +37,22 @@
       "failure": "Could not resolve androidx.test.ext:junit:1.2.1, androidx.test:runner:1.6.2, androidx.test.uiautomator:uiautomator:2.3.0 from dl.google.com; temporary DNS resolution failure.",
       "result": "BLOCKED_EXTERNAL_DEPENDENCY_DNS_BEFORE_KOTLIN",
       "task": ":app:assembleDebugAndroidTest"
+    },
+    "api36_avd_resource_fix_plan": {
+      "commit": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5",
+      "diagnostic_limit": "Artifact is uploaded, but the authenticated GitHub artifact download endpoint is unavailable in this session; hook report and raw post-boot resource file could not be read.",
+      "fix": "Pre-emulator-launch hook archives and removes stale hardware-qemu.ini; strict post-boot gate unchanged.",
+      "hosted_outcome": "Run #4256 still reports effective vm.heapSize=576; business tests did not start.",
+      "status": "NOT_VERIFIED_EFFECTIVE_HEAP_GATE_STILL_FAILS",
+      "upstream_source_observation": {
+        "commit": "a7c579bdcbe2543472535718d3b637cb864f6f36",
+        "files": [
+          "android/main.c",
+          "android/avd/info.c"
+        ],
+        "finding": "The emulator writes hardware-qemu.ini from its resolved AndroidHwConfig during every launch before starting the core; deleting a prior generated file cannot alone correct the resolved vm.heapSize value.",
+        "repository": "aosp-mirror/platform_external_qemu"
+      }
     },
     "api36_case_diagnostics_fix": {
       "changed_files": [
@@ -75,6 +71,49 @@
     },
     "api36_failure_classification": "Latest exact-head Run 45953790013 failed final enforcement with BUSINESS_EVIDENCE_VALIDATION_DID_NOT_COMPLETE after 12m38s; A/B/C and runtime root cause remain NOT_CONFIRMED pending authenticated recovery of artifact 15179468061.",
     "api36_false_positive_audit": "User supplied Run 45032036762 facts: INSTRUMENTATION_RESULT shortMsg=Process crashed; INSTRUMENTATION_CODE=0; lowmemorykiller reported Kill com.yujian.ai.uiv2 with rss=670552kB, swap=1257028kB and min-watermark/swap-low reason. Source SHA/raw artifact remain NOT_CONFIRMED; facts were not independently replayed.",
+    "api36_hosted_run_4255": {
+      "annotation": "ValueError: effective vm.heapSize",
+      "build": "PASS (15m24s)",
+      "diagnosis": "AVD config.ini had vm.heapSize=512 while the post-boot effective hardware-qemu.ini check reported 576; AUTO/instrumentation did not start.",
+      "failed_job": "recognition-result-api36-smoke",
+      "failed_job_id": "141068414037",
+      "kvm_preflight": "PASS (34s)",
+      "result": "FAIL_BEFORE_BUSINESS_TESTS",
+      "run_id": "46170858132",
+      "run_number": "4255",
+      "run_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46170858132",
+      "smoke_step": "FAILED (2m36s)",
+      "source_sha": "18a13eeb3b779538fcbb6f2026c0ed2e9e3ed798"
+    },
+    "api36_hosted_run_4256": {
+      "api36_smoke_action_duration": "62s",
+      "apk_artifact_id": "15275449584",
+      "apk_artifact_name": "YuJian-runtime-apks-8653a972e7a45dcf6dad6f28b9beda13bd54f0f5-MODEL_CROP_M1_v0.2",
+      "apk_artifact_sha256": "bfbd9339675fd4e152ee136a3032f15d389e9a4f1c3c12db4450594a2cdc6889",
+      "apk_artifact_size": "191 MB",
+      "avd_config_ini_preflight": "PASS",
+      "build": "PASS (16m 46s)",
+      "business_instrumentation": "NOT_STARTED",
+      "early_infra_failure_step": "FAIL",
+      "evidence_artifact_id": "15276420858",
+      "evidence_artifact_name": "YUJIAN_API36_FULL_RUNTIME_V3_3_EVIDENCE-8653a972e7a45dcf6dad6f28b9beda13bd54f0f5.zip",
+      "evidence_artifact_sha256": "eb993c5987b7ba0450c7dfe0b6111f58b27c534255b094a9e2a830c50f83913d",
+      "evidence_artifact_size": "382 MB",
+      "evidence_package_step": "PASS",
+      "evidence_upload_step": "PASS",
+      "exact_apk_pair_hash_verification": "PASS",
+      "exact_head_enforcement": "FAIL",
+      "four_photo_five_photo_encoder_decoder_result_13_5": "NOT_RUN",
+      "kvm_preflight": "PASS",
+      "release": "NOT_CREATED_BECAUSE_EXACT_HEAD_ACCEPTANCE_FAILED",
+      "resource_gate": "FAIL: ValueError: effective vm.heapSize (576 observed; 512 expected)",
+      "run_id": "46175272636",
+      "run_number": "4256",
+      "run_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46175272636",
+      "source_sha": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5",
+      "status": "COMPLETED_FAILURE",
+      "workflow_duration": "20m 5s"
+    },
     "api36_local_capability": "No local /dev/kvm, adb, or emulator. No TCG attempt.",
     "api36_memory_controls": "Run 45106300573 passed the hosted x64 KVM preflight and >=5 GiB host MemAvailable gate; standalone prelaunch AVD config step reported and asserted hw.ramSize=4096M and hw.heapSize=512M. Runtime artifact 14788427080 SHA256 f0aaa9891a87ffda19f52146be08a389a48acc62090c2eddf867c4e3f4e93099 is uploaded but its contents cannot be read here. Therefore actual emulator boot, in-guest meminfo, PSS/RSS/Swap, SlimSAM Encoder/Decoder timing, GC/Native Heap, LMK events and leak diagnosis are NOT_CONFIRMED for this run.",
     "api36_run4233": {
@@ -93,6 +132,21 @@
       "smoke_exit_code": 2,
       "smoke_step_duration": "22m40s",
       "workflow_head": "7db0c3f424d5a16cab62fbac42038ecd293d4430"
+    },
+    "api36_run4236": {
+      "a_b_c": "RECOVERED_FROM_EXISTING_ARTIFACT: A PASS; B FAIL at 60,000ms with SLIMSAM_TIMEOUT/CLASSIFIER_RESULT_WITHOUT_MASK; C FAIL with System photo picker did not open.",
+      "api36_smoke": "FAIL: ran 12m38s; smoke step exit 2; exact-head enforcement reported BUSINESS_EVIDENCE_VALIDATION_DID_NOT_COMPLETE.",
+      "artifact_id": "15179468061",
+      "artifact_sha256": "7bf6046d7d39aa229deac8b9b4357c09c1065ff89bd29386d2785ed9a223b765",
+      "artifact_size": "15 MB",
+      "avd": "PASS: KVM preflight, 4-core/4096M/512M configuration, emulator boot/resource checks, exact APK hashes.",
+      "build": "PASS: full-module JVM tests, AndroidTest compile, Debug APK, lint, Release Kotlin, classifier packaged binding, and asset gates.",
+      "product_source_sha": "6b61c50ce3d02f033635c54738d0ff868ef06599",
+      "recovery": "Guarded actions:read workflow source d37da0be downloads the existing artifact and emits compact sanitized timing/runtime configuration and ActivityTaskManager annotations after the state checkpoint is pushed; no user re-upload or runtime retry.",
+      "run_id": "45953790013",
+      "runtime_root_cause": "PERFORMANCE_BOTTLENECK_CONFIRMED: Vision Encoder 52,352.72ms including 47,340.97ms native run; output validation/hash consumed additional measured time; Decoder execution count 0. Runtime thread configuration and picker launch component are pending readback; no definitive fix selected yet.",
+      "workflow_head": "20405b160cb2ed5c589f1485b4b54b316dbee15a",
+      "workflow_number": 4236
     },
     "api36_runtime_artifact": "Run 45172732325 artifact 14818308331 (YuJian-recognition-result-api36-6102640437041159abc519b00249b7aedff0bb03, 10.1 MB), SHA256 8c238e7cb9353b5eb9dc5898de6183e4e0d4806b4a100e939fb0c7c53f56fd33. Uploaded successfully; artifact content not readable in this session.",
     "archive_integrity": "Fixture A ZIP unzip -t passed; 14,190,826 bytes; SHA256 19a01dcc9dd07e0b489b22ddae41cc763fed1fe6a03377cceef5e13616e1164d; archive provenance records source SHA 3eb481c1f2ca4053fc58f87729f923fb70ef7f50, so it is historical evidence and not current-head runtime proof.",
@@ -161,7 +215,7 @@
       "terminal_event": "First PIPELINE_TERMINAL per Attempt is retained across both production call sites."
     },
     "code_implementation_commit": "6102640437041159abc519b00249b7aedff0bb03",
-    "current_admission_attempt": "Diagnostic workflow source d37da0be passed its local fixture, YAML parse, and diff checks. The next commit is state-only and must set source_sha to d37da0be; then run Work-state validation, Project Master validation, Unified Contract validation, full Admission, and guarded fast-forward push.",
+    "current_admission_attempt": "Initial c6 source admission passed before the code fix. No static control-plane changes were made. Work V2 failure guard reached attempt 3 and blocked further same-gate repair.",
     "current_source_changes": "V2.3 source commit 3cc0a443 returns actual validated classifier Input/Output Receipts, validates both receipts and model/tensor/photo/session/attempt identity in the production pipeline, and requires the receipt pair at the photo-identity-bound SessionStore consumer. API36 smoke now runs real classifier Test A and production reveal Test B separately with force-stop/PID verification, exact instrumentation status parsing, process-death/LMK checks, and fail-closed finalization. Model binary, frozen product contracts, Gate policy, and visual parameters were not changed.",
     "debug_apk_build": "PASS: local Debug APK built at exact source HEAD 4c328ab5e7c6d555c9575ebeffa2c815e6618baf with BUILD_SHA embedded/verified; ZIP/signature/package/asset checks passed. APK SHA256 073756ef126d69d6e9878be48db7978c0d92d37709d068cb23391e792a8c61b0, size 200382052 bytes.",
     "device_evidence_scope": "Huawei CMS-AL20 Android 16/API36 JSONL/screenshots were independently inspected. Stage10 controller path was PATH_BOUND with FISH_FOCUS_READY; SessionStore binding and navigation were NOT_OBSERVABLE. Result geometry emitted LAYOUT_ROOT_PENDING then RESULT_HERO_PENDING while transition/title/reveal geometry were ready and heroRenderReady was false. RETURN fallback event had zero segments and EVENT_GEOMETRY_MISMATCH. These facts do not identify the final device SessionStore rejection field.",
@@ -322,8 +376,94 @@
     "exact_head_apk": "PASS local exact-head APK: 073756ef126d69d6e9878be48db7978c0d92d37709d068cb23391e792a8c61b0, 200382052 bytes; package com.yujian.ai.uiv2 2.3.3-orb-wake-v1.1-20261103 (code 6). Download artifacts under /workspace. Hosted Artifact not verified.",
     "exact_head_ci": "PENDING for final state checkpoint based on af5fac3c86cb3ac2e03894f52fd8031d3010611d; no current-run result or artifact is yet verified. The branch marker [recognition-result-api36-smoke] activates hosted API36 verification after the ordinary push.",
     "fail_closed_parser_tests": "8/8 PASS: the three requested instrumentation cases plus finalizer exact-source/pass, runner-failure, boot-contradiction and malformed-memory fail-closed cases.",
-    "final_api36_status": "PENDING current source. No current-source KVM/boot/AUTO PASS declared.",
+    "failure_gate_check_avd_heap": {
+      "decision": "ALLOW_REPAIR",
+      "failed_attempts": 2,
+      "hypothesis": "The emulator-runner reuses a stale generated hardware-qemu.ini after config.ini is normalized. Capture and remove that generated file in the runner pre-emulator-launch hook so the emulator regenerates its effective profile from the verified 512 MB config; keep the post-boot effective-value check strict."
+    },
+    "failure_gate_check_slimSam_timeout": {
+      "event": "API36_A_B_C_RUNTIME / RUN4225_ASSET_STORAGE_SLIMSAM_TIMEOUT; check only, no failure recorded",
+      "failed_attempts_before_this_work": 1,
+      "guard": "tools/work_execution_v2/failure_gate.py check",
+      "result": "ALLOW_REPAIR"
+    },
+    "failure_gate_check_slimsAM_timeout": {
+      "event": "API36_A_B_C_RUNTIME / RUN4225_ASSET_STORAGE_SLIMSAM_TIMEOUT; check only, no failure recorded",
+      "failed_attempts_before_this_work": 1,
+      "guard": "tools/work_execution_v2/failure_gate.py check",
+      "result": "ALLOW_REPAIR"
+    },
+    "final_api36_status": "YUJIAN_API36_V3_3_INFRA_BLOCKED",
     "final_head_ci_run": "NOT_VERIFIED for final HEAD 4c328ab5e7c6d555c9575ebeffa2c815e6618baf; Actions run access unavailable.",
+    "fish_mask_performance_source_lock": {
+      "api36_run_164": {
+        "artifact_id": "15190004423",
+        "artifact_sha256": "a88c70a9b5fcef0586760c58612953f861d64b87a9d1850e623e608f0e441bab",
+        "artifact_size_mb": 15.8,
+        "artifact_url": "https://github.com/pan277942135/Yujian_App/actions/runs/45978437133#artifacts",
+        "case_results": "NOT_CONFIRMED",
+        "performance_baseline": "NOT_RUN",
+        "run_id": "45978437133",
+        "source_sha": "16464298cd7ab90737f6b636b2377a8c53a66794",
+        "status": "FAIL_CLOSED",
+        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/45978437133"
+      },
+      "assets_sha256": {
+        "classifier": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18",
+        "detector_onnx": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1",
+        "slimsam_mask_decoder": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2",
+        "slimsam_vision_encoder": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971"
+      },
+      "demo_reference": {
+        "repository": "18694061757-ctrl/Fish-Mask-Gold-Contour-Lab-Demo",
+        "requested_sha": "bdb26d96f7dca27e43adfad665feee9cab555ccf",
+        "verification": "NOT_YET_FETCHED"
+      },
+      "environment": {
+        "adb": "/tmp/yujian-android-sdk/platform-tools/adb (executable, not on PATH)",
+        "android_sdk_root": "/tmp/yujian-android-sdk",
+        "dev_kvm": "ABSENT",
+        "emulator": "NOT_FOUND",
+        "gradle_wrapper": "Default lock creation failed at /home/agent/.gradle; no source-lock build or test was run",
+        "java": "21.0.13"
+      },
+      "historical_run_4236": "Historical only, workflow source 20405b160cb2: Encoder 52,352.72ms including 47,340.97ms native; finite scan 3,772.17ms; output SHA 904.55ms; Decoder count 0.",
+      "performance_baseline": "NOT_RUN",
+      "remote": {
+        "branch": "fix/26kf-path-boundary-and-fish-gate-v1",
+        "local_head_before_checkpoint": "16464298cd7ab90737f6b636b2377a8c53a66794",
+        "local_only_commits": 0,
+        "main_head": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
+        "merge_base_with_main": "03db3692669847084d7e48fc3128f85cbf832af9",
+        "merge_base_with_pr_base": "6ec43662ef76c6ffee8530148098649496ab7fb1",
+        "pr_base_branch": "fix/det-fish-v03-main-runtime-closure",
+        "pr_base_head": "6ec43662ef76c6ffee8530148098649496ab7fb1",
+        "remote_only_commits": 0,
+        "remote_pr_branch_head": "16464298cd7ab90737f6b636b2377a8c53a66794",
+        "remote_pull_346_head": "16464298cd7ab90737f6b636b2377a8c53a66794"
+      },
+      "task_id": "YUJIAN_FISH_MASK_DEMO_PERFORMANCE_PORT_AND_API36_5S_ACCEPTANCE_V1",
+      "versions": {
+        "android_gradle_plugin": "9.1.1",
+        "compile_sdk": 35,
+        "gradle_wrapper": "9.3.1",
+        "kotlin": "2.2.10",
+        "onnxruntime_android": "1.29.0",
+        "target_sdk": 35,
+        "tensorflow_lite": "2.16.1"
+      },
+      "worktree": {
+        "branch_state": "detached at exact PR source; preserve history for ordinary fast-forward updates",
+        "clean_before_admission": true,
+        "original_checkout": "/workspace/Yujian_App_PR346",
+        "original_checkout_untouched_by_current_work": true,
+        "original_checkout_was_dirty": true,
+        "original_head": "63dd7c0ebb0b1a6f1dd3ff1492272b898a8a4e64",
+        "original_tracked_modified_entries": 5,
+        "original_untracked_entries": 69,
+        "temporary_worktree": "/tmp/Yujian_App_PR346_V3_1"
+      }
+    },
     "fixture_a": "Current supplied Huawei evidence ZIP SHA256 f90816d652ef6f6907ce753e5fd4a72d7f2459619bb7735548abe8ccbb045275; source SHA 67f17f0eb6a80233438cb8b00111a55d6767a6d8; pre-fix evidence, replayed as deterministic source fixture only.",
     "fixture_b": "FIXTURE_B_UNAVAILABLE: YuJian_Recognition_Evidence_c2b6cc74040c.zip not present; deterministic ORB-only regressions are source tests, not real fixture replay.",
     "frozen_visual_archive": "164,751,025 bytes; SHA256 d054bc189cd65795dbfd96fcbf57d3766d7c381ab3101d0411ada307f2b85746; all six uploaded part hashes match UPLOAD_MANIFEST.json; reconstructed archive passed unzip -t.",
@@ -471,6 +611,30 @@
     },
     "requested_task_id": "YUJIAN_P0_PRODUCTION_CONTROL_IDENTITY_CLOSURE_V2",
     "requested_task_title": "Production Control & Identity Closure V2 — Gate Control Plane, Recognition Identity, Atomic Path Binding, Native Runtime Safety, Exact-HEAD Delivery",
+    "run4236_diagnostic_evidence_recovery": {
+      "api36_retry_spent": false,
+      "case_results": {
+        "A_classifier": "PASS",
+        "B_production_reveal": "FAIL: SLIMSAM_TIMEOUT at 60000ms, CLASSIFIER_RESULT_WITHOUT_MASK",
+        "C_home_picker_auto": "FAIL: System photo picker did not open"
+      },
+      "decoder_execution_count": 0,
+      "local_tests": "RECOVERY_WORKFLOW_ANNOTATION_FIXTURE_PASS; RECOVERY_WORKFLOW_YAML_VALID; git diff --check PASS",
+      "parent_sha": "2021de9b520bff43fc26f12f2e0868dc12295bf3",
+      "picker_activity_component": "PENDING_COMPACT_ANNOTATION_READBACK",
+      "production_code_changed": false,
+      "runtime_pass_claimed": false,
+      "runtime_thread_configuration": "PENDING_COMPACT_ANNOTATION_READBACK",
+      "scope": "actions:read-only workflow parses the already retained Run 4236 artifact; it does not rebuild or rerun the app.",
+      "source_commit": "d37da0be693fcd1992ccac88f9839f4081f8c99f",
+      "timing_ms": {
+        "embedding_copy": 68.095343,
+        "output_finite_scan": 3772.174431,
+        "output_tensor_sha256": 904.549964,
+        "vision_encoder_native": 47340.971823,
+        "vision_encoder_total": 52352.716366
+      }
+    },
     "runtime_capability": "Local host has no /dev/kvm, adb, or emulator; API36 AUTO requires the existing hosted x64 workflow.",
     "runtime_evidence_scope": "Exact code source 6102640437041159abc519b00249b7aedff0bb03 KVM/build/AVD prelaunch gates passed, but production smoke returned exit 1 and enforcement failed. Raw runtime evidence artifact is uploaded, SHA recorded, and available on Run 45172732325 for authenticated inspection; this session cannot read the archive.",
     "source_lock": "Local product commit 5b1f28c2 based on 316de1b; fetched existing PR branch and refs/pull/346/head both at 57ccf1b30dfad4ec4fe049dd972a60f5cbfc64c5 before merge; main at 03db3692669847084d7e48fc3128f85cbf832af9. No force push, new PR, merge-to-Main, or Draft mutation.",
@@ -484,128 +648,17 @@
     "video_attachment": "302e51a0725b602704363f264b1c70dc.mp4 is available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392; source evidence is historical/pre-fix.",
     "visual_status": "Reference inventory/tokens/mapping/ROIs and diagnostic-only comparisons for six historical captures are recorded under artifacts/26kf_visual_reference_v1. Current source visual acceptance NOT_RUN.",
     "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence.",
-    "api36_run4236": {
-      "run_id": "45953790013",
-      "workflow_number": 4236,
-      "workflow_head": "20405b160cb2ed5c589f1485b4b54b316dbee15a",
-      "product_source_sha": "6b61c50ce3d02f033635c54738d0ff868ef06599",
-      "build": "PASS: full-module JVM tests, AndroidTest compile, Debug APK, lint, Release Kotlin, classifier packaged binding, and asset gates.",
-      "avd": "PASS: KVM preflight, 4-core/4096M/512M configuration, emulator boot/resource checks, exact APK hashes.",
-      "api36_smoke": "FAIL: ran 12m38s; smoke step exit 2; exact-head enforcement reported BUSINESS_EVIDENCE_VALIDATION_DID_NOT_COMPLETE.",
-      "artifact_id": "15179468061",
-      "artifact_size": "15 MB",
-      "artifact_sha256": "7bf6046d7d39aa229deac8b9b4357c09c1065ff89bd29386d2785ed9a223b765",
-      "a_b_c": "RECOVERED_FROM_EXISTING_ARTIFACT: A PASS; B FAIL at 60,000ms with SLIMSAM_TIMEOUT/CLASSIFIER_RESULT_WITHOUT_MASK; C FAIL with System photo picker did not open.",
-      "runtime_root_cause": "PERFORMANCE_BOTTLENECK_CONFIRMED: Vision Encoder 52,352.72ms including 47,340.97ms native run; output validation/hash consumed additional measured time; Decoder execution count 0. Runtime thread configuration and picker launch component are pending readback; no definitive fix selected yet.",
-      "recovery": "Guarded actions:read workflow source d37da0be downloads the existing artifact and emits compact sanitized timing/runtime configuration and ActivityTaskManager annotations after the state checkpoint is pushed; no user re-upload or runtime retry."
-    },
-    "run4236_diagnostic_evidence_recovery": {
-      "source_commit": "d37da0be693fcd1992ccac88f9839f4081f8c99f",
-      "parent_sha": "2021de9b520bff43fc26f12f2e0868dc12295bf3",
-      "scope": "actions:read-only workflow parses the already retained Run 4236 artifact; it does not rebuild or rerun the app.",
-      "local_tests": "RECOVERY_WORKFLOW_ANNOTATION_FIXTURE_PASS; RECOVERY_WORKFLOW_YAML_VALID; git diff --check PASS",
-      "case_results": {
-        "A_classifier": "PASS",
-        "B_production_reveal": "FAIL: SLIMSAM_TIMEOUT at 60000ms, CLASSIFIER_RESULT_WITHOUT_MASK",
-        "C_home_picker_auto": "FAIL: System photo picker did not open"
-      },
-      "timing_ms": {
-        "vision_encoder_total": 52352.716366,
-        "vision_encoder_native": 47340.971823,
-        "output_finite_scan": 3772.174431,
-        "output_tensor_sha256": 904.549964,
-        "embedding_copy": 68.095343
-      },
-      "decoder_execution_count": 0,
-      "runtime_thread_configuration": "PENDING_COMPACT_ANNOTATION_READBACK",
-      "picker_activity_component": "PENDING_COMPACT_ANNOTATION_READBACK",
-      "production_code_changed": false,
-      "api36_retry_spent": false,
-      "runtime_pass_claimed": false
-    },
-    "fish_mask_performance_source_lock": {
-      "task_id": "YUJIAN_FISH_MASK_DEMO_PERFORMANCE_PORT_AND_API36_5S_ACCEPTANCE_V1",
-      "remote": {
-        "branch": "fix/26kf-path-boundary-and-fish-gate-v1",
-        "local_head_before_checkpoint": "16464298cd7ab90737f6b636b2377a8c53a66794",
-        "remote_pr_branch_head": "16464298cd7ab90737f6b636b2377a8c53a66794",
-        "remote_pull_346_head": "16464298cd7ab90737f6b636b2377a8c53a66794",
-        "main_head": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
-        "pr_base_branch": "fix/det-fish-v03-main-runtime-closure",
-        "pr_base_head": "6ec43662ef76c6ffee8530148098649496ab7fb1",
-        "merge_base_with_main": "03db3692669847084d7e48fc3128f85cbf832af9",
-        "merge_base_with_pr_base": "6ec43662ef76c6ffee8530148098649496ab7fb1",
-        "local_only_commits": 0,
-        "remote_only_commits": 0
-      },
-      "worktree": {
-        "temporary_worktree": "/tmp/Yujian_App_PR346_V3_1",
-        "branch_state": "detached at exact PR source; preserve history for ordinary fast-forward updates",
-        "clean_before_admission": true,
-        "original_checkout": "/workspace/Yujian_App_PR346",
-        "original_head": "63dd7c0ebb0b1a6f1dd3ff1492272b898a8a4e64",
-        "original_tracked_modified_entries": 5,
-        "original_untracked_entries": 69,
-        "original_checkout_was_dirty": true,
-        "original_checkout_untouched_by_current_work": true
-      },
-      "assets_sha256": {
-        "slimsam_vision_encoder": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971",
-        "slimsam_mask_decoder": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2",
-        "classifier": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18",
-        "detector_onnx": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1"
-      },
-      "versions": {
-        "gradle_wrapper": "9.3.1",
-        "android_gradle_plugin": "9.1.1",
-        "kotlin": "2.2.10",
-        "onnxruntime_android": "1.29.0",
-        "tensorflow_lite": "2.16.1",
-        "compile_sdk": 35,
-        "target_sdk": 35
-      },
-      "environment": {
-        "java": "21.0.13",
-        "android_sdk_root": "/tmp/yujian-android-sdk",
-        "adb": "/tmp/yujian-android-sdk/platform-tools/adb (executable, not on PATH)",
-        "emulator": "NOT_FOUND",
-        "dev_kvm": "ABSENT",
-        "gradle_wrapper": "Default lock creation failed at /home/agent/.gradle; no source-lock build or test was run"
-      },
-      "api36_run_164": {
-        "run_id": "45978437133",
-        "source_sha": "16464298cd7ab90737f6b636b2377a8c53a66794",
-        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/45978437133",
-        "status": "FAIL_CLOSED",
-        "artifact_id": "15190004423",
-        "artifact_size_mb": 15.8,
-        "artifact_sha256": "a88c70a9b5fcef0586760c58612953f861d64b87a9d1850e623e608f0e441bab",
-        "artifact_url": "https://github.com/pan277942135/Yujian_App/actions/runs/45978437133#artifacts",
-        "case_results": "NOT_CONFIRMED",
-        "performance_baseline": "NOT_RUN"
-      },
-      "historical_run_4236": "Historical only, workflow source 20405b160cb2: Encoder 52,352.72ms including 47,340.97ms native; finite scan 3,772.17ms; output SHA 904.55ms; Decoder count 0.",
-      "demo_reference": {
-        "repository": "18694061757-ctrl/Fish-Mask-Gold-Contour-Lab-Demo",
-        "requested_sha": "bdb26d96f7dca27e43adfad665feee9cab555ccf",
-        "verification": "NOT_YET_FETCHED"
-      },
-      "performance_baseline": "NOT_RUN"
-    },
-    "failure_gate_check_slimSam_timeout": {
-      "result": "ALLOW_REPAIR",
-      "failed_attempts_before_this_work": 1,
-      "guard": "tools/work_execution_v2/failure_gate.py check",
-      "event": "API36_A_B_C_RUNTIME / RUN4225_ASSET_STORAGE_SLIMSAM_TIMEOUT; check only, no failure recorded"
-    },
-    "failure_gate_check_slimsAM_timeout": {
-      "result": "ALLOW_REPAIR",
-      "failed_attempts_before_this_work": 1,
-      "guard": "tools/work_execution_v2/failure_gate.py check",
-      "event": "API36_A_B_C_RUNTIME / RUN4225_ASSET_STORAGE_SLIMSAM_TIMEOUT; check only, no failure recorded"
+    "v34_source_lock": {
+      "source_sha": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5",
+      "remote_pr_head": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5",
+      "main_sha": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
+      "pr346": "DRAFT_OPEN_UNMERGED; verified from public PR page with head c8",
+      "local_original_worktree": "/workspace/Yujian_App_PR346; modified/untracked content preserved and untouched",
+      "isolated_worktree": "/tmp/Yujian_App_PR346_V34"
     }
   },
   "execution_v2": {
+    "current_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "issues": {
       "154daccd66fc422594bb": {
         "closed": false,
@@ -662,6 +715,29 @@
         ],
         "gate_id": "API36_A_B_C_RUNTIME",
         "symptom_key": "BUSINESS_EVIDENCE_VALIDATION_DID_NOT_COMPLETE",
+        "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
+      },
+      "45cd7ad706826f20c96e": {
+        "closed": false,
+        "failures": [
+          {
+            "evidence": "GitHub Actions #4254 (run 46170445236), job recognition-result-api36-smoke, failed after build/KVM with ValueError: effective vm.heapSize; API36 business tests did not start.",
+            "hypothesis": "The emulator effective AVD VM heap remains 576 MB even though config.ini is frozen at 512 MB; the source of the mismatch is not yet localized.",
+            "source_sha": "c5a228f506cf0f0de85c83774de4444d89e74e7f"
+          },
+          {
+            "evidence": "GitHub Actions #4255 (run 46170858132), job 141068414037 recognition-result-api36-smoke, failed with ValueError: effective vm.heapSize after Hosted KVM and exact-head build passed; the same root symptom was observed on #4254. No API36 business test started.",
+            "hypothesis": "The emulator effective AVD VM heap remains 576 MB even though config.ini is frozen at 512 MB; the source of the mismatch is not yet localized.",
+            "source_sha": "18a13eeb3b779538fcbb6f2026c0ed2e9e3ed798"
+          },
+          {
+            "evidence": "GitHub Actions run #4256 (46175272636) at exact SHA 8653a972e7a45dcf6dad6f28b9beda13bd54f0f5: KVM and build passed; config.ini pre-launch resource checks passed; API36 smoke ended after 62 seconds; resource gate annotation is ValueError: effective vm.heapSize; enforcement failed and no business instrumentation/runtime result was produced. Evidence artifact 15276420858 (382 MB), SHA256 eb993c5987b7ba0450c7dfe0b6111f58b27c534255b094a9e2a830c50f83913d.",
+            "hypothesis": "The pre-launch runner hook left or regenerated an effective hardware profile whose vm.heapSize is 576 MB despite the verified 512 MB config.ini; the stale-file hypothesis remains unconfirmed because the uploaded runtime artifact cannot be read in this session.",
+            "source_sha": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5"
+          }
+        ],
+        "gate_id": "API36_AVD_RESOURCE_GATE",
+        "symptom_key": "EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
       },
       "6c033ad651a4fd579f28": {
@@ -858,24 +934,36 @@
         "gate_id": "G6_BASELINE_UNIT_TESTS",
         "symptom_key": "GRADLE_DAEMON_GC_LOG_DIRECTORY_MISSING",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
+      },
+      "ff579d670e95e0abe45f": {
+        "closed": false,
+        "failures": [
+          {
+            "evidence": "User-authorized V3.4 records vm.heapSize requested=512 MB and effective=576 MB with normalization_reason=AOSP_RAM_BASED_MINIMUM. Run #4256 at c8 passed build, KVM and config.ini preflight; it failed only because the resource gate treated the observed normalized 576 MB as a mismatch. This is distinct from the prior stale-profile hypothesis and does not retry that repair.",
+            "hypothesis": "The checker compares the AOSP-normalized effective vm.heapSize against the requested 512 MB and rejects 576 MB; V3.4 explicitly freezes 512 requested / 576 effective as the valid contract.",
+            "source_sha": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5"
+          }
+        ],
+        "gate_id": "API36_AVD_RESOURCE_GATE",
+        "symptom_key": "EFFECTIVE_HEAP_AOSP_NORMALIZATION_MISCLASSIFIED",
+        "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
       }
     },
-    "schema_version": "1.0",
-    "current_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push."
+    "schema_version": "1.0"
   },
-  "next_action": "After post-checkpoint Admission passes, verify the pinned Demo revision and capture the fixed-photo API36 baseline before production edits.",
+  "next_action": "Complete local Control Plane Admission for the V3.4 source lock, then correct the explicitly authorized requested/effective VM heap semantics and run the resource gate before business instrumentation.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
-  "requested_task_id": "YUJIAN_FISH_MASK_DEMO_PERFORMANCE_PORT_AND_API36_5S_ACCEPTANCE_V1",
-  "requested_task_title": "Fish-Mask Demo performance port, ORT runtime optimization, tensor preprocessing speedup, API36 one-photo 5-second acceptance V1",
+  "requested_task_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE",
+  "requested_task_title": "API36 resource contract correction, hosted emulator acceptance, real multi-photo inference, Native Poison, Result 13.5 and exact-head APK delivery",
   "schema_version": "1.0",
-  "source_sha": "16464298cd7ab90737f6b636b2377a8c53a66794",
-  "stage": "SOURCE_LOCK_AND_API36_PERFORMANCE_BASELINE",
+  "source_sha": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5",
+  "stage": "SOURCE_LOCK_AND_RESOURCE_CONTRACT_CORRECTION",
   "state_update": {
-    "last_updated_at": "2026-11-27T13:59:56Z",
-    "note": "Started YUJIAN_FISH_MASK_DEMO_PERFORMANCE_PORT_AND_API36_5S_ACCEPTANCE_V1 on exact PR source 16464298cd7ab90737f6b636b2377a8c53a66794; remote/model provenance recorded. Exact-head API36 outcome is FAIL_CLOSED with case results NOT_CONFIRMED; performance baseline NOT_RUN."
+    "last_updated_at": "2026-11-29T01:57:52.159700+00:00",
+    "note": "Started the explicitly authorized V3.4 as a distinct resource-contract root cause on exact remote c8. Preserved the V3.3 three-attempt ledger; same stale-profile retry remains blocked. User-authorized change is requested vm.heapSize=512 MB and AOSP-normalized effective=576 MB. Business runtime is still NOT_RUN."
   },
-  "status": "RUNNING",
+  "status": "BLOCKED",
   "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",
-  "work_id": "YUJIAN_FISH_MASK_DEMO_PERFORMANCE_PORT_AND_API36_5S_ACCEPTANCE_V1"
+  "work_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE"
 }

@@ -532,3 +532,10 @@
 - Local environment: Java 21.0.13; Android SDK at /tmp/yujian-android-sdk; adb exists outside PATH; emulator binary and /dev/kvm are absent. Gradle wrapper default lock under /home/agent/.gradle is unavailable. No build or test ran during source lock.
 - Existing dirty checkout /workspace/Yujian_App_PR346 remains at 63dd7c0 with five tracked modifications and 69 untracked status entries; it was not edited.
 - Initial Admission passed static control-plane and sync checks but failed Work Execution State provenance: saved source d37da0be lagged product source 16464298cd7ab90737f6b636b2377a8c53a66794. This state-only checkpoint records the active Work; no production source changed.
+
+## 2026-11-29 — YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE source lock
+
+- Remote PR #346 head: `8653a972e7a45dcf6dad6f28b9beda13bd54f0f5`; Main: `21295d95c3213acbe0da1de8557dfdab6ad20ce7`; public PR page reports Draft with no merge time.
+- Run #4256 passed Hosted KVM/build, then failed before instrumentation because the old gate expected effective `vm.heapSize=512` and observed AOSP-normalized `576`; no business test started.
+- V3.3 three-attempt stale-profile issue remains exhausted. The V3.4 user contract authorizes a separate correction of the requested/effective value semantics; distinct Work V2 guard check returned ALLOW_FIRST_ATTEMPT.
+- V3.4 runtime acceptance: NOT_RUN.
