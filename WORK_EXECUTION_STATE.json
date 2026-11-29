@@ -7,7 +7,7 @@
     "V3.4 authorizes a distinct correction: AOSP-normalized effective vm.heapSize=576 MB is valid for requested=512 MB; business instrumentation remains NOT_RUN until the corrected exact-source resource gate passes."
   ],
   "branch": "fix/26kf-path-boundary-and-fish-gate-v1",
-  "checkpoint_updated_at": "2026-11-29T01:57:52.159679+00:00",
+  "checkpoint_updated_at": "2026-11-29T02:38:55+00:00",
   "control_plane_revision": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
   "current_work": {
     "id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE",
@@ -15,16 +15,16 @@
     "requested_task_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE",
     "requested_task_title": "API36 resource contract correction, hosted emulator acceptance, real multi-photo inference, Native Poison, Result 13.5 and exact-head APK delivery",
     "phase": "P6",
-    "stage": "SOURCE_LOCK_AND_RESOURCE_CONTRACT_CORRECTION",
-    "exact_head": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5",
+    "stage": "TARGETED_TESTS_PASS_HOSTED_API36_PENDING",
+    "exact_head": "03f3261d984a30d721e143d4138f27de0140cbb1",
     "status": "BLOCKED",
     "delivery_guard_status": "V3_4_DISTINCT_ROOT_AUTHORIZED_PREVIOUS_SYMPTOM_REMAINS_CLOSED_TO_RETRY",
-    "current_validated_tree_note": "Remote PR branch exact c8 and main SHA were fetched; PR #346 is Draft and open. Run #4256 passed build/KVM and config preflight, then false-failed because effective vm.heapSize=576 was compared to requested 512. V3.4 explicitly authorizes the distinct contract correction; no business instrumentation has run.",
+    "current_validated_tree_note": "V3.4 source fix 03f3261d984a30d721e143d4138f27de0140cbb1 separates requested vm.heapSize=512 MB from the observed generated hardware-qemu.ini effective value 576 MB. 24 resource/AVD tests, 3 evidence packaging tests, 15 finalizer tests, smoke-runner harness, shell syntax, YAML parse and git diff checks passed locally. Exact-head hosted Android build and API36 business runtime have not run. The remote PR branch was c8 at the last fetch; push is pending.",
     "blockers": [
       "Previous stale-profile hypothesis has three failed source runs and remains STOP_AND_ESCALATE.",
-      "Corrected resource contract and new exact-head hosted resource gate are not yet verified; business runtime is NOT_RUN."
+      "The V3.4 source fix and targeted tests pass locally; exact-head hosted build/resource gate, full API36 suite, evidence ZIP and APK delivery remain pending."
     ],
-    "next_action": "Pass Control Plane Admission at the source lock, implement the V3.4 VM heap semantics and tests, then run the hosted API36 resource gate."
+    "next_action": "Checkpoint the tested source SHA, push to the existing PR #346 branch without force, then verify exact-head hosted CI, API36 runtime evidence and Debug APK delivery."
   },
   "dependencies": [
     "P5-02"
@@ -655,6 +655,19 @@
       "pr346": "DRAFT_OPEN_UNMERGED; verified from public PR page with head c8",
       "local_original_worktree": "/workspace/Yujian_App_PR346; modified/untracked content preserved and untouched",
       "isolated_worktree": "/tmp/Yujian_App_PR346_V34"
+    },
+    "v34_local_targeted_checks": {
+      "source_sha": "03f3261d984a30d721e143d4138f27de0140cbb1",
+      "resource_avd_verifier_tests": "PASS (24)",
+      "evidence_package_tests": "PASS (3)",
+      "finalizer_acceptance_tests": "PASS (15)",
+      "smoke_runner_harness": "PASS",
+      "shell_syntax": "PASS",
+      "workflow_yaml": "PASS",
+      "git_diff_check": "PASS",
+      "hosted_android_build": "NOT_RUN",
+      "api36_business_runtime": "NOT_RUN",
+      "classification": "LOCAL_TARGETED_CHECKS_PASS_HOSTED_RUNTIME_PENDING"
     }
   },
   "execution_v2": {
@@ -951,17 +964,17 @@
     },
     "schema_version": "1.0"
   },
-  "next_action": "Complete local Control Plane Admission for the V3.4 source lock, then correct the explicitly authorized requested/effective VM heap semantics and run the resource gate before business instrumentation.",
+  "next_action": "Checkpoint the tested source SHA, push to the existing PR #346 branch without force, then verify exact-head hosted CI, API36 runtime evidence and Debug APK delivery.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE",
   "requested_task_title": "API36 resource contract correction, hosted emulator acceptance, real multi-photo inference, Native Poison, Result 13.5 and exact-head APK delivery",
   "schema_version": "1.0",
-  "source_sha": "8653a972e7a45dcf6dad6f28b9beda13bd54f0f5",
-  "stage": "SOURCE_LOCK_AND_RESOURCE_CONTRACT_CORRECTION",
+  "source_sha": "03f3261d984a30d721e143d4138f27de0140cbb1",
+  "stage": "TARGETED_TESTS_PASS_HOSTED_API36_PENDING",
   "state_update": {
-    "last_updated_at": "2026-11-29T01:57:52.159700+00:00",
-    "note": "Started the explicitly authorized V3.4 as a distinct resource-contract root cause on exact remote c8. Preserved the V3.3 three-attempt ledger; same stale-profile retry remains blocked. User-authorized change is requested vm.heapSize=512 MB and AOSP-normalized effective=576 MB. Business runtime is still NOT_RUN."
+    "last_updated_at": "2026-11-29T02:38:55+00:00",
+    "note": "V3.4 source commit 03f3261d984a30d721e143d4138f27de0140cbb1 implements requested 512/effective 576 MiB separation and hash-bound verification of actual hardware-qemu.ini. Targeted local tests and shell/workflow checks pass. Hosted exact-head Android/API36 acceptance remains NOT_RUN; PR push is next."
   },
   "status": "BLOCKED",
   "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",

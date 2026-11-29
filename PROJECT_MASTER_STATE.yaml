@@ -5,7 +5,7 @@ project:
   repository: pan277942135/Yujian_App
   scope: 'YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE: API36 resource contract repair and full hosted runtime acceptance through Result 13.5.'
 state_control:
-  execution_baseline_sha: 8653a972e7a45dcf6dad6f28b9beda13bd54f0f5
+  execution_baseline_sha: 03f3261d984a30d721e143d4138f27de0140cbb1
   current_branch: fix/26kf-path-boundary-and-fish-gate-v1
   current_pr: 346
   base_sha: 6ec43662ef76c6ffee8530148098649496ab7fb1
@@ -18,16 +18,16 @@ repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: fix/26kf-path-boundary-and-fish-gate-v1
-    head_sha: 8653a972e7a45dcf6dad6f28b9beda13bd54f0f5
+    head_sha: 03f3261d984a30d721e143d4138f27de0140cbb1
 pull_requests:
   PR346:
     number: 346
     branch: fix/26kf-path-boundary-and-fish-gate-v1
     base_branch: fix/det-fish-v03-main-runtime-closure
     base_sha: 6ec43662ef76c6ffee8530148098649496ab7fb1
-    head_sha: 8653a972e7a45dcf6dad6f28b9beda13bd54f0f5
+    head_sha: 03f3261d984a30d721e143d4138f27de0140cbb1
     status: DRAFT_OPEN_UNMERGED
-    status_source: 'git ls-remote verified PR branch and refs/pull/346/head at 16464298cd7ab90737f6b636b2377a8c53a66794 on 2026-11-27. PR metadata endpoint returned HTTP 403; last observed status remains Draft/Open/Unmerged and this Work did not change it.'
+    status_source: 'Public PR metadata confirmed #346 Draft/Open/Unmerged on source c8 before this V3.4 change. Source commit 03f3261d984a30d721e143d4138f27de0140cbb1 contains the resource-contract fix; branch push and updated PR ref verification are pending.'
 phases:
   P0:
     status: NOT_CONFIRMED
@@ -74,28 +74,28 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: 8653a972e7a45dcf6dad6f28b9beda13bd54f0f5
-    admission: 'Pending V3.4 checkpoint: prior state pointed at source 16464298 and failed provenance after later code changes; a branch-local state checkpoint is being prepared before source work.'
+    sha: 03f3261d984a30d721e143d4138f27de0140cbb1
+    admission: 'Previous V3.4 admission passed on the source-lock checkpoint. Targeted V3.4 resource, evidence, finalizer and smoke-runner checks passed locally; exact-head hosted CI is pending push.'
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
       url: https://github.com/pan277942135/Yujian_App/actions/runs/44989215170
       source_sha: 3eb481c1f2ca4053fc58f87729f923fb70ef7f50
-    build: 'PASS on exact c8 source: Run #4256 build job passed in 16m46s, including JVM module tests, AndroidTest APK compile, lint, Release Kotlin and Debug APK packaging.'
-    unit_tests: 'PASS at build-step level on c8 in Run #4256; exact total count not present in the locally readable run summary.'
+    build: 'Historical c8 build passed in Run #4256. V3.4 targeted Python/shell/YAML checks pass locally; new exact-head Android build is pending.'
+    unit_tests: 'Historical module tests passed on c8 in Run #4256; exact total count is unavailable. V3.4 local targeted tests passed; exact-head JVM regression is pending.'
     android_test_compile: 'PASS on c8 in Run #4256 build job.'
     lint: 'PASS on c8 in Run #4256 build job.'
     api36_emulator: >-
-      INFRA_BLOCKED on exact c8 Run #4256 (46175272636): Hosted ubuntu-24.04 KVM and build passed; resource gate rejected effective vm.heapSize=576 MB against obsolete 512 MB expectation, then business instrumentation did not start. V3.4 now freezes requested 512/effective 576; corrected resource gate is NOT_RUN.
+      NOT_RUN for V3.4 source 03f3261d984a30d721e143d4138f27de0140cbb1. Local gate verifies requested vm.heapSize=512 and independently hashed generated hardware-qemu.ini effective vm.heapSize=576, with host/guest API, ABI, CPU, RAM and Dalvik properties. Hosted API36 business suite is pending exact-head CI.
     model_validation: 'PASS: Run #4256 build asset checks passed; production API36 Classifier, Encoder, Decoder, Mask, AUTO, and Result 13.5 remain NOT_RUN.'
   historical_runtime_run:
     rule: Historical results cannot promote current exact HEAD to PASS.
     status: NOT_CONFIRMED
 apk_and_evidence:
-  source_head: 8653a972e7a45dcf6dad6f28b9beda13bd54f0f5
+  source_head: 03f3261d984a30d721e143d4138f27de0140cbb1
   exact_head_apk: 'Run #4256 APK pair artifact 15275449584 exists for c8 (outer archive 191 MB, SHA256 bfbd9339675fd4e152ee136a3032f15d389e9a4f1c3c12db4450594a2cdc6889); individual APK size and SHA256 were not readable here, and the APK is not runtime accepted.'
   model_sha256: 29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18
-  exact_head_api36_artifact: 'Run 46175272636 (#4256), source c8, evidence artifact 15276420858 (382 MB; SHA256 eb993c5987b7ba0450c7dfe0b6111f58b27c534255b094a9e2a830c50f83913d); business instrumentation NOT_STARTED because resource gate expected 512 instead of normalized 576.'
+  exact_head_api36_artifact: 'V3.4 exact-head API36 run pending. Historical Run #4256 at c8 failed the obsolete requested/effective heap comparison before business instrumentation.'
   input_video: '302e51a0725b602704363f264b1c70dc.mp4 available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392; historical pre-fix Huawei evidence.'
   input_evidence_zip: 'artifacts/26kf_visual_reference_v1/inputs/YuJian_Recognition_Evidence_eac685c91965.zip; 16,204,260 bytes; SHA256 f90816d652ef6f6907ce753e5fd4a72d7f2459619bb7735548abe8ccbb045275; historical pre-fix source SHA 67f17f0eb6a80233438cb8b00111a55d6767a6d8'
   fixture_b: 'FIXTURE_B_UNAVAILABLE: YuJian_Recognition_Evidence_c2b6cc74040c.zip not found in current attachments/workspace.'
@@ -104,14 +104,15 @@ current_work:
   id: YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE
   phase: P6
   task_id: YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2
-  exact_head: 8653a972e7a45dcf6dad6f28b9beda13bd54f0f5
+  exact_head: 03f3261d984a30d721e143d4138f27de0140cbb1
   status: BLOCKED
-  stage: SOURCE_LOCK_AND_RESOURCE_CONTRACT_CORRECTION
+  stage: RESOURCE_FIX_AND_TARGETED_TESTS_COMPLETE_HOSTED_ACCEPTANCE_PENDING
   requested_task_id: YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE
   requested_task_title: API36 resource contract repair and hosted full runtime acceptance through Result 13.5
   blockers:
   - 'The previous stale-profile failure reached the three-attempt guard; do not repeat that repair hypothesis.'
-  - 'V3.4 authorizes a distinct contract correction for requested vm.heapSize=512 MB and effective vm.heapSize=576 MB; corrected exact-head resource and business gates have not run.'
+  - 'The source fix and targeted tests pass locally; hosted exact-head Android build, resource gate, full API36 business suite, evidence ZIP and APK delivery have not run.'
+  next_action: Push the tested V3.4 source and state checkpoint to PR #346, then verify the exact-head hosted run, evidence ZIP, and Debug APK.
 
 blockers:
 - id: P0-2-HISTORY-UNAVAILABLE-001
@@ -200,7 +201,7 @@ next_actions:
 - id: API36-V34-HEAP-CONTRACT-01
   owner: Codex
   status: READY
-  action: Pass V3.4 Control Plane Admission, remove hw.heapSize/heap-size usage, and make the resource gate accept only requested vm.heapSize=512 MB with observed effective vm.heapSize=576 MB from hardware-qemu.ini.
+  action: Push the V3.4 source and state checkpoint to the existing PR #346 branch, then verify the exact-head hosted resource gate and full API36 acceptance.
 
 completion_rules:
 - Complete applicable deterministic cross-layer tests before final APK packaging.
@@ -208,8 +209,8 @@ completion_rules:
 - 'Keep PR #346 Open/Draft; never merge or mark ready for review in this Work.'
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-29T01:59:55Z'
-  note: 'Started V3.4 on remote PR source c8 after preserving the V3.3 three-attempt ledger. Public PR page confirms Draft/open, current remote head c8, and main unchanged at 21295d95. Run #4256 build/KVM passed but the old resource gate incorrectly rejected AOSP-normalized effective vm.heapSize=576 MB; business instrumentation did not start. V3.4 explicitly authorizes requested=512/effective=576 contract correction.'
+  last_updated_at: '2026-11-29T02:38:55Z'
+  note: 'V3.4 source fix 03f3261d984a30d721e143d4138f27de0140cbb1 separates requested vm.heapSize=512 MB from the independently observed effective hardware-qemu.ini value 576 MB. Targeted resource/evidence/finalizer tests, shell smoke harness, syntax and workflow YAML checks passed locally. Hosted exact-head API36 runtime and APK remain pending.'
 agent_recovery:
   resume_order:
   - Keep the historical Registry OPEN_GAP unchanged; Admission PASS is recorded on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411 for product source 316de1b705fb54ee7d6e2114259ec1f87773aedf.

@@ -539,3 +539,10 @@
 - Run #4256 passed Hosted KVM/build, then failed before instrumentation because the old gate expected effective `vm.heapSize=512` and observed AOSP-normalized `576`; no business test started.
 - V3.3 three-attempt stale-profile issue remains exhausted. The V3.4 user contract authorizes a separate correction of the requested/effective value semantics; distinct Work V2 guard check returned ALLOW_FIRST_ATTEMPT.
 - V3.4 runtime acceptance: NOT_RUN.
+
+## 2026-11-29 — V3.4 requested/effective heap evidence gate
+
+- Source commit `03f3261d984a30d721e143d4138f27de0140cbb1` separates requested `vm.heapSize=512` from the actual generated `hardware-qemu.ini` effective value `576`; it rejects missing/stale profiles and binds the resource report to profile/config hashes plus guest API, ABI, CPU, RAM and Dalvik properties.
+- Targeted checks passed locally: 24 AVD/resource tests, 3 evidence-package tests, 15 finalizer tests, smoke-runner harness, shell syntax, workflow YAML parse, and `git diff --check`.
+- Hosted Android build, exact-head resource gate, production instrumentation, four/five-photo inference, Decoder/Mask, Native Poison recovery, Result 13.5, evidence ZIP and Debug APK are still `NOT_RUN` pending push and GitHub Actions.
+- PR #346 remained Draft/Open/Unmerged at the last public metadata check; remote branch was still c8 at the last fetch. Main was `21295d95c3213acbe0da1de8557dfdab6ad20ce7`.
