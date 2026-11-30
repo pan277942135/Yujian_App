@@ -207,6 +207,7 @@ class SlimSamNativeRunLifecycleTest {
         try {
             val closeCalls = AtomicInteger()
             val unconfirmed = CountDownLatch(1)
+            val terminateCallReturned = CountDownLatch(1)
             val gate = SlimSamNativeSessionGate { closeCalls.incrementAndGet() }
             val lease = gate.acquire()!!
             val controller = SlimSamNativeRunController(
@@ -214,13 +215,14 @@ class SlimSamNativeRunLifecycleTest {
                 terminationExecutor = terminationExecutor,
                 watchdogScheduler = watchdog,
                 terminationWaitMs = 30,
-                setTerminate = {},
+                setTerminate = { terminateCallReturned.countDown() },
                 onTerminationUnconfirmed = { gate.poison(); unconfirmed.countDown() },
             )
 
             controller.nativeStarted()
             assertTrue(controller.requestTermination())
             assertTrue("bounded wait must report a still-running native call", unconfirmed.await(2, TimeUnit.SECONDS))
+            assertTrue("setTerminate must return before RunOptions cleanup", terminateCallReturned.await(2, TimeUnit.SECONDS))
             assertTrue(controller.snapshot().terminationUnconfirmed)
             assertTrue(gate.snapshot().poisoned)
             assertNull("poisoned session cannot accept another run", gate.acquire())
