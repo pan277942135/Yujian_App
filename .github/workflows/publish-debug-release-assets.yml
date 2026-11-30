@@ -80,6 +80,8 @@ jobs:
 
       - name: Bootstrap and verify production recognition assets
         working-directory: source
+        env:
+          BUILD_SHA: ${{ inputs.source_sha }}
         run: |
           set -euo pipefail
           python3 scripts/bootstrap_android_recognition_assets.py
