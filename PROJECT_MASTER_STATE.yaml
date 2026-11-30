@@ -5,21 +5,21 @@ project:
   repository: pan277942135/Yujian_App
   scope: 'YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1: 26KF 真实识鱼流程 P0 整改、JVM 回归与 Debug APK 交付。'
 state_control:
-  execution_baseline_sha: 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43
+  execution_baseline_sha: "ff2571ca889f7ae8743149fc360db69d23546a78"
   current_branch: main
   current_pr: null
-  base_sha: 385ffea33b77cbb40946d76cf3277da695b20ce4
+  base_sha: "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43"
   state_origin: 'initialized on this Work branch from canonical control-plane definitions; no prior branch-local state existed; migrated
     to Main-only state while preserving historical PR #346 state and issue ledgers'
 source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: 'P0 V1.1 is active on Main. The admitted Main base is 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; its working-tree P0-A/P0-B candidate passed 682/682 JVM tests. The required full-flow orchestration integration test and twelve same-consumer negative cases remain NOT_RUN, so overall code closure is partial. :app:assembleDebug and packaged-asset audit are pending. API36/device runtime is excluded; the supplied video and Evidence ZIP are unavailable locally and no device reproduction is claimed.'
+  evidence_status: "P0 V1.1 active on Main. Admitted base 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; final product source 18e1a2ff1043723d4466ef8f5ca504124a5ced33. Exact-source JVM regression: 682/682 PASS; local Debug APK and packaged model/Tensor/signature/SHA checks PASS. APK direct-release publication and independent remote download verification are pending. Full-flow orchestration integration and twelve same-consumer negative cases remain NOT_RUN, so overall Work is BLOCKED/PARTIAL. API36/device/visual work is excluded; supplied video/Evidence ZIP are absent locally and their hashes remain unverified."
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43
+    head_sha: "ff2571ca889f7ae8743149fc360db69d23546a78"
 pull_requests:
   PR346:
     number: 346
@@ -84,8 +84,8 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43
-    admission: PASS on state checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; subsequent admission checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43 was revalidated locally and remote Main matched at task admission.
+    sha: "ff2571ca889f7ae8743149fc360db69d23546a78"
+    admission: "Fresh Control Plane Admission is scheduled against the validated report checkpoint ff2571ca889f7ae8743149fc360db69d23546a78; the admitted task code base remains 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43."
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
@@ -118,8 +118,8 @@ runtime_gates:
     api36_runtime: SKIPPED_NOT_RUN
   p0_v1_1_candidate_jvm_regression:
     source_base_sha: 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43
-    status: PASS_ON_WORKING_TREE_DIFF
-    command_log: build/diagnostics/gradle-p0-full-jvm-proxied.log
+    status: "PASS_EXACT_PRODUCT_SOURCE"
+    command_log: "build/diagnostics/gradle-p0-final-18e1-jvm.log"
     tests: 682
     failed: 0
     errors: 0
@@ -159,9 +159,9 @@ current_work:
   id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
   phase: P6
   task_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
-  exact_head: 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43
-  status: BLOCKED
-  stage: FULL_JVM_REGRESSION_PASS_FULL_FLOW_INTEGRATION_GAP_APK_PENDING
+  exact_head: "ff2571ca889f7ae8743149fc360db69d23546a78"
+  status: "BLOCKED"
+  stage: "EXACT_SOURCE_JVM_PASS_APK_LOCAL_VERIFIED_RELEASE_PENDING_FULL_FLOW_INTEGRATION_GAP"
   requested_task_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
   requested_task_title: '26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1'
   prior_work_snapshot:
@@ -175,7 +175,7 @@ current_work:
     - The required RecognitionFullFlowOrchestrationIntegrationTest and its twelve same-consumer negative cases were not run; full-flow logic closure is incomplete.
     - Task-supplied device video and Evidence ZIP are unavailable locally; their expected hashes remain unverified and no device reproduction is claimed.
     - TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device execution is outside this Work.
-  next_action: Commit the scoped source and test changes, rerun all JVM tests at the exact source commit, build :app:assembleDebug, audit packaged model assets, then deliver the candidate with the logic-test gap stated clearly.
+  next_action: "Validate fresh Main Admission, ordinary-fast-forward push Main, create v2.4-r1-debug-18e1a2ff at 18e1a2ff1043723d4466ef8f5ca504124a5ced33, upload the APK and delivery ZIP, and independently verify remote downloads. Keep full-flow orchestration gap BLOCKED."
 blockers:
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0
@@ -353,26 +353,24 @@ next_actions:
   action: Control Plane Admission passed at local/remote Main checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; source baseline 0a18dbf2d8aa6c8aa7a188920efedb945887b044.
 - id: P0-V1-1-SOURCE-AUDIT
   owner: Codex
-  status: READY
-  action: Complete seven-layer source audit, F01-F12 source matrix, call graph, event identity matrix and gate dependency graph from actual source.
+  status: COMPLETED
+  action: Seven-layer source audit, F01-F12 matrix, call graph, Gate graph and event identity matrix committed in the P0 V1.1 report directory.
 - id: P0-V1-1-CODE-LOGIC-CLOSURE
   owner: Codex
-  status: QUEUED
-  action: Repair confirmed P0-A/P0-B/P0-C production causes and add the requested production-orchestration integration coverage.
+  status: BLOCKED
+  action: Required RecognitionFullFlowOrchestrationIntegrationTest and twelve same-consumer negative cases remain NOT_RUN; Result handoff two-owner rollback is unproven.
 - id: P0-V1-1-TEST-APK-DELIVERY
   owner: Codex
-  status: QUEUED
-  action: Run exact-source tests/build/lint/model checks, package the Debug APK, publish exact-Main GitHub delivery and record hashes.
+  status: READY
+  action: Push validated Main state, create immutable exact-source GitHub tag/release, upload APK and delivery ZIP, and independently verify both downloads.
 completion_rules:
 - Complete applicable deterministic cross-layer tests before final APK packaging.
 - Separate LOGIC_PASS, EMULATOR_PASS, EXACT_HEAD_CI_PASS and DEVICE_QA_PASS.
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-30T15:47:32Z'
-  note: >-
-    P0 V1.1 registered in Main at 0a18dbf2d8aa6c8aa7a188920efedb945887b044; application source baseline 385ffea33b77cbb40946d76cf3277da695b20ce4 includes protected R1 fix 44bfec941a08003fa005b45457c442172a08112f. Prior state and all historical ledgers remain intact. This active checkpoint is awaiting exact-source Admission; the latest baseline CI passed at 385ffea, but its inner APK was not read. Device evidence inputs are unavailable locally and local Gradle daemon startup failed before tasks ran.
-    R1 supersedes the canceled V2.4 task. Initial Main was e57371bb0263c59ee1c997ff6e1a98a3b0829fe0; task registration commit d6e72f406898ff9a969a939d8a3476aeb7efc79e and Result Runtime path correction commit 12bd86de0663b8c7519cdc98acca4890bdf90012 are on Main. The stale Result Runtime contract path was corrected and its single admission failure ID 1b6e4cafc2663e722bc9 is recorded FIX_VERIFIED (not a runtime pass). Feature Matrix, Phase Task Machine, Unified Contract (zero open gaps), Control Plane Registry and project state validators pass; fresh Admission after the state checkpoint is pending. Prior Work and all 25 historical issue entries are retained; exhausted failure 45cd7ad706826f20c96e was not retried. GitHub Actions/API read remains blocked by invalid token/proxy 403. Ordinary Main fast-forward push H3 succeeded and remote main was verified; PR #346 head remained unchanged.
+  last_updated_at: "2026-11-30T17:50:51Z"
+  note: "P0 V1.1 exact product source 18e1a2ff1043723d4466ef8f5ca504124a5ced33 is committed on admitted Main base 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; 682/682 JVM tests passed and APK ec8a836435915fa9bc2865e98586359f79ed196a72ce69d3c3c23ee8422201b0 (200503176 bytes) was built and statically verified. Main push/Release pending. Full-flow orchestration and same-consumer negatives remain NOT_RUN; status is BLOCKED/PARTIAL."
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
@@ -391,14 +389,18 @@ state_update:
     updated_at: '2026-11-30T08:11:52Z'
 p0_v1_1_work:
   task_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
-  source_baseline_sha: 385ffea33b77cbb40946d76cf3277da695b20ce4
+  source_baseline_sha: "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43"
   control_plane_registration_sha: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
-  parent_sha: 385ffea33b77cbb40946d76cf3277da695b20ce4
+  parent_sha: "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43"
   admission: PASS_ON_1627ac17059db416c73e9bf7094f74ce29674b02
-  source_audit: IN_PROGRESS_READ_ONLY
-  local_gradle_status: BLOCKED_BEFORE_TASK_EXECUTION; prior failure ledger entry retained
+  source_audit: "PASS_WITH_FULL_FLOW_GAP"
+  local_gradle_status: "PASS_EXACT_SOURCE_682_OF_682; EXACT_SOURCE_DEBUG_APK_AND_ASSET_CHECKS_PASS"
   device_runtime: EXCLUDED_BY_TASK_NOT_RUN
   github_pr_346: OPEN_DRAFT_UNCHANGED
+  product_source_sha: "18e1a2ff1043723d4466ef8f5ca504124a5ced33"
+  product_parent_sha: "73768d45b8b262420a968725421f80664b3e1081"
+  report_checkpoint_sha: "ff2571ca889f7ae8743149fc360db69d23546a78"
+  release_status: "TAG_AND_RELEASE_ABSENCE_CONFIRMED; UPLOAD_PENDING"
 agent_recovery:
   resume_order:
   - Keep the historical Registry OPEN_GAP unchanged; Admission PASS is recorded on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411
