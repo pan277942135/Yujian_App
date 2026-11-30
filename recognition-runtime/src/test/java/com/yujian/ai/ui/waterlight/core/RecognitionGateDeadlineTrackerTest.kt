@@ -356,6 +356,86 @@ class RecognitionGateDeadlineTrackerTest {
         assertFalse(tracker.acceptReceipt(receipt.copy(contentHash = "different"), 3L))
         assertEquals("GATE_RECEIPT_ID_REUSED", tracker.snapshot(3L).firstFailure?.failureCode)
     }
+
+    @Test fun receiptSeparatesEarlyMeasurementFromPostArmAcceptanceAndRejectsClockReversal() {
+        fun receipt(tracker: RecognitionGateDeadlineTracker): RecognitionGateReceipt {
+            val identity = RecognitionGateIdentity("attempt-early")
+            val spec = RecognitionGateDeadlinePolicyV1.spec(RecognitionGateId.PHOTO_FIRST_FRAME)
+            tracker.armOnce(RecognitionGateId.PHOTO_FIRST_FRAME, 100L, identity)
+            return RecognitionGateReceipt(
+                receiptId = "photo-frame-early-measurement",
+                receiptType = "PRODUCTION_SUCCESS",
+                gateId = RecognitionGateId.PHOTO_FIRST_FRAME,
+                producerId = spec.producerId,
+                producerVersion = spec.producerVersion,
+                recognitionSessionId = "session-early",
+                attemptId = "attempt-early",
+                photoId = "photo-early",
+                photoIdentityHash = "photo-sha",
+                sourceEventId = "frame-layout-measured-before-arm",
+                eventSequence = 2L,
+                stageId = "PHOTO_STABLE",
+                monotonicTimestampMs = 105L,
+                resultStatus = "ACCEPTED",
+                measuredAtMonotonicMs = 50L,
+                acceptedAtMonotonicMs = 105L,
+                gateStartedAtMonotonicMs = 100L,
+            )
+        }
+
+        val acceptedTracker = RecognitionGateDeadlineTracker("attempt-early")
+        assertTrue(acceptedTracker.acceptReceipt(receipt(acceptedTracker), 105L))
+        assertTrue(acceptedTracker.isSatisfied(RecognitionGateId.PHOTO_FIRST_FRAME))
+
+        val reversedTracker = RecognitionGateDeadlineTracker("attempt-early")
+        val reversed = receipt(reversedTracker).copy(measuredAtMonotonicMs = 106L)
+        assertFalse(reversedTracker.acceptReceipt(reversed, 105L))
+        assertEquals("GATE_RECEIPT_INVALID", reversedTracker.snapshot(105L).firstFailure?.failureCode)
+
+        val wrongArmTracker = RecognitionGateDeadlineTracker("attempt-early")
+        val wrongArm = receipt(wrongArmTracker).copy(gateStartedAtMonotonicMs = 99L)
+        assertFalse(wrongArmTracker.acceptReceipt(wrongArm, 105L))
+    }
+
+    @Test fun receiptAcceptanceBeforeGateArmAndNegativeMeasurementAreRejected() {
+        fun validReceipt(tracker: RecognitionGateDeadlineTracker) = run {
+            val identity = RecognitionGateIdentity("attempt-early")
+            val spec = RecognitionGateDeadlinePolicyV1.spec(RecognitionGateId.PHOTO_FIRST_FRAME)
+            tracker.armOnce(RecognitionGateId.PHOTO_FIRST_FRAME, 100L, identity)
+            RecognitionGateReceipt(
+                receiptId = "photo-frame-pre-arm-acceptance",
+                receiptType = "PRODUCTION_SUCCESS",
+                gateId = RecognitionGateId.PHOTO_FIRST_FRAME,
+                producerId = spec.producerId,
+                producerVersion = spec.producerVersion,
+                recognitionSessionId = "session-early",
+                attemptId = "attempt-early",
+                photoId = "photo-early",
+                photoIdentityHash = "photo-sha",
+                sourceEventId = "frame-measured-before-arm",
+                eventSequence = 2L,
+                stageId = "PHOTO_STABLE",
+                monotonicTimestampMs = 99L,
+                resultStatus = "ACCEPTED",
+                measuredAtMonotonicMs = 50L,
+                acceptedAtMonotonicMs = 99L,
+                gateStartedAtMonotonicMs = 100L,
+            )
+        }
+
+        val preArmTracker = RecognitionGateDeadlineTracker("attempt-early")
+        assertFalse(preArmTracker.acceptReceipt(validReceipt(preArmTracker), 100L))
+        assertEquals("GATE_RECEIPT_INVALID", preArmTracker.snapshot(100L).firstFailure?.failureCode)
+
+        val negativeMeasurementTracker = RecognitionGateDeadlineTracker("attempt-early")
+        val negativeMeasurement = validReceipt(negativeMeasurementTracker).copy(
+            monotonicTimestampMs = 105L,
+            acceptedAtMonotonicMs = 105L,
+            measuredAtMonotonicMs = -1L,
+        )
+        assertFalse(negativeMeasurementTracker.acceptReceipt(negativeMeasurement, 105L))
+        assertEquals("GATE_RECEIPT_INVALID", negativeMeasurementTracker.snapshot(105L).firstFailure?.failureCode)
+    }
 }
 
 private fun event(sequence: Long, name: String) = RecognitionGateEvent(

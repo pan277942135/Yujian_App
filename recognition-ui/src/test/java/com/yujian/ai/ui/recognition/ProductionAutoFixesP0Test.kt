@@ -108,6 +108,7 @@ class ProductionAutoFixesP0Test {
                 maskVersion = 3L,
                 geometryVersion = 17L,
                 contactPointNormalizedSource = pStar,
+                observedAtUptimeMs = 10L,
                 currentIdentity = identity,
             ),
         )
@@ -244,7 +245,7 @@ class ProductionAutoFixesP0Test {
             glyphPathReady = true,
             descriptor = descriptor,
         )
-        controller.onGlyphPathReady(pathReady, identity)
+        controller.onGlyphPathReady(pathReady, observedAtUptimeMs = 20L, currentIdentity = identity)
         val receipt = RecognitionGlyphDrawReceipt(
             identity = identity,
             speciesKey = "species-1",
@@ -356,7 +357,7 @@ class ProductionAutoFixesP0Test {
         val pStar = WaterLightPathPoint(.5f, .5f)
         val expectedPathId =
             "waterlight:${identity.sessionId}:${identity.attemptId}:${identity.imageId}:${identity.photoContentVersion}:21:mask:${maskSha.take(16)}:4:0.500000:0.500000"
-        assertTrue(controller.onFishContactPathAvailable(expectedPathId, maskSha, 4L, 21L, pStar, identity))
+        assertTrue(controller.onFishContactPathAvailable(expectedPathId, maskSha, 4L, 21L, pStar, 10L, identity))
         controller.onRevealDecision(RecognitionRevealDecisionState.FISH_FOCUS_READY, 10L, identity)
         controller.onOrbAnchorAvailable(true, identity)
         controller.beginStepPreview(RecognitionSceneStage.CONTOUR_A, 15L)

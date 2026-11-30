@@ -178,6 +178,7 @@ data class RecognitionOrbCoreDissolveReceipt(
     val horizontalStretchProgress: Float,
     val coreAlpha: Float,
     val drawPassSequence: Long,
+    val observedAtUptimeMs: Long = 0L,
 )
 
 object RecognitionOrbCoreDissolveContract {
@@ -188,7 +189,7 @@ object RecognitionOrbCoreDissolveContract {
         receipt.stage == RecognitionSceneStage.ORB_TO_NAME &&
         receipt.horizontalStretchProgress.isFinite() && receipt.horizontalStretchProgress >= .999f &&
         receipt.coreAlpha.isFinite() && receipt.coreAlpha <= .001f &&
-        receipt.drawPassSequence > 0L
+        receipt.drawPassSequence > 0L && receipt.observedAtUptimeMs >= 0L
 }
 
 data class RecognitionGlyphDrawReceipt(

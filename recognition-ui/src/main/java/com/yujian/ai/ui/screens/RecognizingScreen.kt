@@ -135,6 +135,7 @@ import com.yujian.ai.ui.waterlight.core.RecognitionPathBindingCommitReceipt
 import com.yujian.ai.ui.waterlight.core.RecognitionPathBindingIdentity
 import com.yujian.ai.ui.waterlight.core.RecognitionOrbOnlyReturnPathSnapshot
 import com.yujian.ai.ui.waterlight.core.RecognitionSceneIdentity
+import com.yujian.ai.ui.waterlight.core.RecognitionMaskTerminalState
 import com.yujian.ai.ui.waterlight.core.RecognitionFishGoldRenderReceipt
 import com.yujian.ai.ui.waterlight.core.RecognitionContourRenderReceipt
 import com.yujian.ai.ui.waterlight.core.RecognitionFishPathBindingStatus
@@ -606,8 +607,6 @@ fun RecognitionProcessingScene(
             listOf(box.x1, box.y1, box.x2, box.y2).all(Float::isFinite) && box.x1 < box.x2 && box.y1 < box.y2
         } == true
         val classifierReady = finishedResult?.ready == true && finishedResult?.assessment?.primary != null
-        val slimSamTerminal = subjectResult.status == SubjectStatus.READY || subjectResult.status == SubjectStatus.FAILED
-        val contourValid = trustedSubjectMask && contour.isNotEmpty()
         val viewport = processingPhotoSnapshotForReveal?.viewportBoundsInWindow?.let(::viewportIdentity)
         val activeGeometryVersion = photoGeometryVersion
         controller.onDetectorTargetAvailable(detectorReady, sceneIdentity)
@@ -623,14 +622,7 @@ fun RecognitionProcessingScene(
         controller.updateModelJoin(
             detectorReady = detectorReady,
             classifierReady = classifierReady,
-            slimSamTerminal = slimSamTerminal,
-            maskTrusted = trustedSubjectMask,
-            contourValid = contourValid,
-            contourClosed = contourValid && contour.lastOrNull()?.closesContour == true,
-            slimSamFailed = subjectResult.status == SubjectStatus.FAILED,
             currentIdentity = sceneIdentity,
-            maskSha256 = subjectResult.maskSha256.orEmpty(),
-            maskVersion = subjectBitmap?.let { RecognitionMaskIntegrity.versionFromSha256(subjectResult.maskSha256) } ?: -1L,
         )
         val glyphReady = classifierReady && !finishedResult?.prediction?.top1?.speciesName.isNullOrBlank()
         controller.onGlyphAvailable(glyphReady, sceneIdentity)
@@ -721,8 +713,11 @@ fun RecognitionProcessingScene(
                 subjectResult = failed
                 currentSubjectGeometryCallback.value(failed, null)
                 controller.onMaskTerminal(
-                    trusted = false, contourValid = false, contourClosed = false,
-                    failedTerminal = true, currentIdentity = sceneIdentity,
+                    terminalState = RecognitionMaskTerminalState.TIMED_OUT,
+                    contourValid = false,
+                    contourClosed = false,
+                    observedAtUptimeMs = recognitionMonotonicNowMs(),
+                    currentIdentity = sceneIdentity,
                 )
             }
             return@LaunchedEffect
@@ -757,6 +752,7 @@ fun RecognitionProcessingScene(
         val selected = image ?: return@LaunchedEffect
         val primary = assessment?.primary ?: return@LaunchedEffect
         if (generateSubject == null && generateSubjectWithConfidence == null) return@LaunchedEffect
+        controller.onMaskProcessingStarted(sceneIdentity)
         val slimSamUiStartedNs = SystemClock.elapsedRealtimeNanos()
         subjectBitmap = null; subjectBox = null; contour = emptyList(); trustedSubjectMask = false
         maskFileGenerated = false
@@ -797,12 +793,22 @@ fun RecognitionProcessingScene(
                 subjectResult = FishSubjectResult(SubjectStatus.FAILED, errorCode = failureCode)
                 onSubjectGeometry(subjectResult, null)
                 controller.onMaskTerminal(
-                    trusted = false, contourValid = false, contourClosed = false,
-                    failedTerminal = true, currentIdentity = sceneIdentity,
+                    terminalState = RecognitionMaskTerminalState.TIMED_OUT,
+                    contourValid = false,
+                    contourClosed = false,
+                    observedAtUptimeMs = recognitionMonotonicNowMs(),
+                    currentIdentity = sceneIdentity,
                 )
                 return@LaunchedEffect
             }
             Log.i(LOG_TAG, "SLIMSAM_CANCEL session=${recognitionSessionId.orEmpty()} image=${selected.imageId} duration_ms=${recognitionMonotonicNowMs() - startedAtMs}")
+            controller.onMaskTerminal(
+                terminalState = RecognitionMaskTerminalState.CANCELLED,
+                contourValid = false,
+                contourClosed = false,
+                observedAtUptimeMs = recognitionMonotonicNowMs(),
+                currentIdentity = sceneIdentity,
+            )
             throw cancellation
         } catch (error: Throwable) {
             Log.e(LOG_TAG, "SLIMSAM_ERROR session=${recognitionSessionId.orEmpty()} image=${selected.imageId}", error)
@@ -821,8 +827,11 @@ fun RecognitionProcessingScene(
             subjectResult = FishSubjectResult(SubjectStatus.FAILED, errorCode = failureCode)
             onSubjectGeometry(subjectResult, null)
             controller.onMaskTerminal(
-                trusted = false, contourValid = false, contourClosed = false,
-                failedTerminal = true, currentIdentity = sceneIdentity,
+                terminalState = RecognitionMaskTerminalState.TIMED_OUT,
+                contourValid = false,
+                contourClosed = false,
+                observedAtUptimeMs = recognitionMonotonicNowMs(),
+                currentIdentity = sceneIdentity,
             )
             return@LaunchedEffect
         }
@@ -845,8 +854,11 @@ fun RecognitionProcessingScene(
             subjectResult = generatedSubject.copy(status = SubjectStatus.FAILED, errorCode = rejectCode)
             onSubjectGeometry(subjectResult, null)
             controller.onMaskTerminal(
-                trusted = false, contourValid = false, contourClosed = false,
-                failedTerminal = true, currentIdentity = sceneIdentity,
+                terminalState = RecognitionMaskTerminalState.FAILED,
+                contourValid = false,
+                contourClosed = false,
+                observedAtUptimeMs = recognitionMonotonicNowMs(),
+                currentIdentity = sceneIdentity,
             )
             Log.i(
                 LOG_TAG,
@@ -874,8 +886,11 @@ fun RecognitionProcessingScene(
             subjectResult = generatedSubject.copy(status = SubjectStatus.FAILED, errorCode = "MASK_BITMAP_DECODE_FAILED")
             onSubjectGeometry(subjectResult, null)
             controller.onMaskTerminal(
-                trusted = false, contourValid = false, contourClosed = false,
-                failedTerminal = true, currentIdentity = sceneIdentity,
+                terminalState = RecognitionMaskTerminalState.READY_UNTRUSTED,
+                contourValid = false,
+                contourClosed = false,
+                observedAtUptimeMs = recognitionMonotonicNowMs(),
+                currentIdentity = sceneIdentity,
             )
             Log.i(
                 LOG_TAG,
@@ -1078,13 +1093,23 @@ fun RecognitionProcessingScene(
             subjectResult = if (trustedForReveal) generatedSubject else generatedSubject.copy(
                 status = SubjectStatus.FAILED, errorCode = maskRejectReason,
             )
+            val terminalAccepted = controller.onMaskTerminal(
+                terminalState = if (trustedForReveal) RecognitionMaskTerminalState.READY_TRUSTED
+                    else RecognitionMaskTerminalState.READY_UNTRUSTED,
+                contourValid = trustedForReveal && extractedContour.isNotEmpty(),
+                contourClosed = trustedForReveal && extractedContour.lastOrNull()?.closesContour == true,
+                observedAtUptimeMs = recognitionMonotonicNowMs(),
+                maskSha256 = actualMaskSha256,
+                maskVersion = RecognitionMaskIntegrity.versionFromSha256(actualMaskSha256.orEmpty()).takeIf { it >= 0L },
+                geometryVersion = photoGeometryVersion.takeIf { it > 0L },
+                currentIdentity = sceneIdentity,
+            )
+            if (!terminalAccepted) {
+                Log.w(LOG_TAG, "MASK_TERMINAL_REJECTED session=${sceneIdentity.sessionId} " +
+                    "attempt=${sceneIdentity.attemptId} state=${if (trustedForReveal) "READY_TRUSTED" else "READY_UNTRUSTED"}")
+            }
             onSubjectGeometry(subjectResult, geometry.takeIf { trustedForReveal })
             if (!trustedForReveal) {
-                controller.onMaskTerminal(
-                    trusted = false, contourValid = false, contourClosed = false,
-                    failedTerminal = true,
-                    currentIdentity = sceneIdentity,
-                )
                 Log.i(
                     LOG_TAG,
                     "MASK_REJECT session=${recognitionSessionId.orEmpty()} attempt=${recognitionAttemptId.orEmpty()} " +
@@ -1345,10 +1370,8 @@ fun RecognitionProcessingScene(
                     result.ready && resolveRecognitionUiState(result) == RecognitionUiState.RESULT_HIGH
                 } == true
                 val previousSceneStage = productionSceneStage
-                val nextSceneStage = controller.currentSceneStage(
+                val nextSceneStage = controller.advanceSceneStage(
                     visualNowMs,
-                    trustedMask = latestTrustedMask.value,
-                    subjectTerminal = subjectTerminal,
                     successfulRevealAllowed = successfulRevealReady,
                 )
                 productionSceneStage = nextSceneStage
@@ -2111,6 +2134,7 @@ fun RecognitionProcessingScene(
                     maskVersion = eventMaskVersion,
                     geometryVersion = event.pathGeometryVersion ?: event.geometryVersion,
                     contactPointNormalizedSource = producer.contactPointNormalizedSource,
+                    observedAtUptimeMs = recognitionMonotonicNowMs(),
                     currentIdentity = sceneIdentity,
                 )
                 recognitionEvidenceRecorder?.recordOrbRuntime(

@@ -459,10 +459,8 @@ fun RecognitionResultRevealCoordinator(
         while (isActive) {
             withFrameNanos { it }
             val now = SystemClock.uptimeMillis()
-            playback.currentSceneStage(
+            playback.advanceSceneStage(
                 nowMs = now,
-                trustedMask = revealHandoff.geometryTrustState == RecognitionGeometryTrustState.TRUSTED_MASK,
-                subjectTerminal = revealHandoff.geometryTrustState != RecognitionGeometryTrustState.MISSING,
                 successfulRevealAllowed = uiState == RecognitionUiState.RESULT_HIGH,
             )
             input.onDiagnosticNowMs(now)

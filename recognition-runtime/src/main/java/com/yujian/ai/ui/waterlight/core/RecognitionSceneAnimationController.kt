@@ -147,6 +147,8 @@ class RecognitionSceneAnimationController(
     private var classifierReady = false
     private var slimSamTerminal = false
     private var slimSamFailed = false
+    private var maskTerminalState = RecognitionMaskTerminalState.PENDING
+    private var maskTerminalSignature: String? = null
     private var maskTrusted = false
     private var contourValid = false
     private var contourClosed = false
@@ -223,17 +225,26 @@ class RecognitionSceneAnimationController(
             classifier = if (classifierReady) SceneResourceState.READY else if (failed) SceneResourceState.FAILED else SceneResourceState.WAITING,
             slimSam = when {
                 maskTrusted -> SceneMaskState.TRUSTED
-                slimSamFailed -> SceneMaskState.FAILED
-                slimSamTerminal -> SceneMaskState.UNTRUSTED
+                maskTerminalState in setOf(
+                    RecognitionMaskTerminalState.FAILED,
+                    RecognitionMaskTerminalState.TIMED_OUT,
+                    RecognitionMaskTerminalState.CANCELLED,
+                ) -> SceneMaskState.FAILED
+                maskTerminalState == RecognitionMaskTerminalState.READY_UNTRUSTED -> SceneMaskState.UNTRUSTED
                 else -> SceneMaskState.PENDING
             },
             mask = when {
                 maskTrusted -> SceneMaskState.TRUSTED
-                slimSamFailed -> SceneMaskState.FAILED
-                slimSamTerminal -> SceneMaskState.UNTRUSTED
+                maskTerminalState in setOf(
+                    RecognitionMaskTerminalState.FAILED,
+                    RecognitionMaskTerminalState.TIMED_OUT,
+                    RecognitionMaskTerminalState.CANCELLED,
+                ) -> SceneMaskState.FAILED
+                maskTerminalState == RecognitionMaskTerminalState.READY_UNTRUSTED -> SceneMaskState.UNTRUSTED
                 detectorReady -> SceneMaskState.PENDING
                 else -> SceneMaskState.NONE
             },
+            maskTerminalState = maskTerminalState,
             geometry = resultGeometryState,
             runState = when {
                 failed -> SceneRunState.FAILED
@@ -560,6 +571,7 @@ class RecognitionSceneAnimationController(
             contentHash = anchor.contentHash,
             viewportIdentity = anchor.viewportIdentity,
             nowMs = nowUptimeMs.coerceAtLeast(0L),
+            measuredAtMs = anchor.measuredAtUptimeMs,
         )
         if (accepted) acceptedOrbAnchorContentHash = anchor.contentHash
         orbAnchorReady = accepted
@@ -645,6 +657,65 @@ class RecognitionSceneAnimationController(
         return true
     }
 
+    fun onMaskProcessingStarted(currentIdentity: RecognitionSceneIdentity? = null): Boolean {
+        if (!isCurrent(currentIdentity)) return false
+        if (maskTerminalState == RecognitionMaskTerminalState.PENDING) {
+            maskTerminalState = RecognitionMaskTerminalState.RUNNING
+            return true
+        }
+        return maskTerminalState == RecognitionMaskTerminalState.RUNNING
+    }
+
+    /** Commits one SlimSAM validation terminal for this Attempt. Duplicate facts are idempotent. */
+    fun onMaskTerminal(
+        terminalState: RecognitionMaskTerminalState,
+        contourValid: Boolean,
+        contourClosed: Boolean,
+        observedAtUptimeMs: Long,
+        maskSha256: String? = null,
+        maskVersion: Long? = null,
+        geometryVersion: Long? = null,
+        currentIdentity: RecognitionSceneIdentity? = null,
+    ): Boolean {
+        if (!isCurrent(currentIdentity) || terminalState in setOf(
+                RecognitionMaskTerminalState.PENDING,
+                RecognitionMaskTerminalState.RUNNING,
+            ) || observedAtUptimeMs < 0L
+        ) return false
+        val normalizedSha = maskSha256?.trim()?.lowercase()?.takeIf {
+            it.matches(Regex("^[a-f0-9]{64}$"))
+        }
+        val trusted = terminalState == RecognitionMaskTerminalState.READY_TRUSTED &&
+            normalizedSha != null && maskVersion != null && maskVersion >= 0L &&
+            (geometryVersion == null || (geometryVersion > 0L &&
+                (activePhotoGeometryVersion == null || geometryVersion == activePhotoGeometryVersion))) &&
+            contourValid && contourClosed
+        if (terminalState == RecognitionMaskTerminalState.READY_TRUSTED && !trusted) return false
+        val signature = listOf(
+            terminalState.name, normalizedSha.orEmpty(), maskVersion?.toString().orEmpty(),
+            geometryVersion?.toString().orEmpty(), contourValid.toString(), contourClosed.toString(),
+        ).joinToString("|")
+        if (slimSamTerminal) return maskTerminalSignature == signature
+
+        maskTerminalState = terminalState
+        maskTerminalSignature = signature
+        slimSamTerminal = true
+        slimSamFailed = terminalState in setOf(
+            RecognitionMaskTerminalState.FAILED,
+            RecognitionMaskTerminalState.TIMED_OUT,
+            RecognitionMaskTerminalState.CANCELLED,
+        )
+        activeMaskSha256 = normalizedSha.takeIf { trusted }
+        activeMaskVersion = maskVersion.takeIf { trusted }
+        activeMaskGeometryVersion = geometryVersion?.takeIf { trusted }
+        maskTrusted = trusted
+        this.contourValid = trusted && contourValid
+        this.contourClosed = trusted && contourClosed
+        if (!trusted) invalidateMaskContactPath()
+        return true
+    }
+
+    /** Legacy deterministic fixture adapter. Production submits the explicit terminal enum above. */
     fun onMaskTerminal(
         trusted: Boolean,
         contourValid: Boolean,
@@ -653,27 +724,22 @@ class RecognitionSceneAnimationController(
         currentIdentity: RecognitionSceneIdentity? = null,
     ) {
         if (!isCurrent(currentIdentity)) return
-        slimSamTerminal = true
-        slimSamFailed = failedTerminal
-        if (!trusted || failedTerminal) {
-            activeMaskSha256 = null
-            activeMaskVersion = null
-            invalidateMaskContactPath()
+        val state = when {
+            failedTerminal -> RecognitionMaskTerminalState.FAILED
+            trusted -> RecognitionMaskTerminalState.READY_TRUSTED
+            else -> RecognitionMaskTerminalState.READY_UNTRUSTED
         }
-        // A terminal callback cannot promote an anonymous bitmap to a trusted Mask.
-        // updateModelJoin supplies the exact SHA/version pair before trust is granted.
-        maskTrusted = trusted && !failedTerminal && activeMaskSha256 != null && activeMaskVersion != null
-        this.contourValid = maskTrusted && contourValid
-        this.contourClosed = maskTrusted && contourClosed
-        if (!maskTrusted || failedTerminal) emitGateProducerReceipt(
-            RecognitionGateId.MASK_CONTOUR_PSTAR,
-            sourceEvent = if (failedTerminal) "MASK_FAILED_TERMINAL" else "MASK_UNTRUSTED_TERMINAL",
-            stage = currentStage,
-            kfId = "KF10",
-            contentHash = activeMaskSha256,
-            nowMs = lastNowMs,
-            resultStatus = "DEGRADED_ACCEPTED",
-        )
+        if (state == RecognitionMaskTerminalState.READY_TRUSTED) {
+            // Existing controller-only fixtures seed these fields through updateModelJoin.
+            val sha = activeMaskSha256
+            val version = activeMaskVersion
+            val geometry = activePhotoGeometryVersion
+            if (sha != null && version != null && geometry != null) {
+                onMaskTerminal(state, contourValid, contourClosed, lastNowMs, sha, version, geometry, currentIdentity)
+            }
+        } else {
+            onMaskTerminal(state, false, false, lastNowMs, currentIdentity = currentIdentity)
+        }
     }
 
     fun onRevealDecisionReady(currentIdentity: RecognitionSceneIdentity? = null) {
@@ -774,7 +840,7 @@ class RecognitionSceneAnimationController(
             kfId = "KF13",
             geometryVersion = receipt.geometryVersion,
             contentHash = receipt.maskSha256,
-            nowMs = lastNowMs,
+            nowMs = receipt.observedAtUptimeMs,
         )
         return true
     }
@@ -809,7 +875,7 @@ class RecognitionSceneAnimationController(
             },
             geometryVersion = receipt.geometryVersion,
             contentHash = receipt.maskSha256,
-            nowMs = lastNowMs,
+            nowMs = receipt.observedAtUptimeMs,
         )
         return true
     }
@@ -825,8 +891,13 @@ class RecognitionSceneAnimationController(
         }
     }
 
-    fun onGlyphPathReady(readiness: RecognitionGlyphReadiness, currentIdentity: RecognitionSceneIdentity? = null) {
+    fun onGlyphPathReady(
+        readiness: RecognitionGlyphReadiness,
+        observedAtUptimeMs: Long,
+        currentIdentity: RecognitionSceneIdentity? = null,
+    ) {
         if (!isCurrent(currentIdentity)) return
+        if (observedAtUptimeMs < 0L) return
         val descriptor = readiness.descriptor
         val valid = descriptor != null &&
             RecognitionGlyphReadinessContract.isPathReady(descriptor.identity, descriptor.speciesKey, descriptor.speciesName, readiness) &&
@@ -844,7 +915,7 @@ class RecognitionSceneAnimationController(
             stage = currentStage,
             kfId = "KF15",
             contentHash = descriptor?.speciesKey,
-            nowMs = lastNowMs,
+            nowMs = observedAtUptimeMs,
         )
     }
 
@@ -881,7 +952,7 @@ class RecognitionSceneAnimationController(
             kfId = "KF15",
             geometryVersion = lastObservedGeometryVersion.takeIf { it > 0L },
             contentHash = receipt.identity.photoSha256,
-            nowMs = lastNowMs,
+            nowMs = receipt.observedAtUptimeMs,
         )
         return true
     }
@@ -919,7 +990,7 @@ class RecognitionSceneAnimationController(
             stage = receipt.stage,
             kfId = "KF24",
             contentHash = receipt.identity.photoSha256,
-            nowMs = lastNowMs,
+            nowMs = receipt.observedAtUptimeMs,
         )
         return true
     }
@@ -1261,6 +1332,17 @@ class RecognitionSceneAnimationController(
     fun updateModelJoin(
         detectorReady: Boolean,
         classifierReady: Boolean,
+        currentIdentity: RecognitionSceneIdentity? = null,
+    ) {
+        if (!isCurrent(currentIdentity)) return
+        this.detectorReady = detectorReady
+        this.classifierReady = classifierReady
+    }
+
+    /** Compatibility adapter for existing controller-only unit fixtures; production does not call it. */
+    fun updateModelJoin(
+        detectorReady: Boolean,
+        classifierReady: Boolean,
         slimSamTerminal: Boolean,
         maskTrusted: Boolean,
         contourValid: Boolean,
@@ -1275,6 +1357,12 @@ class RecognitionSceneAnimationController(
         this.classifierReady = classifierReady
         this.slimSamTerminal = slimSamTerminal
         this.slimSamFailed = slimSamFailed && slimSamTerminal
+        this.maskTerminalState = when {
+            !slimSamTerminal -> RecognitionMaskTerminalState.PENDING
+            slimSamFailed -> RecognitionMaskTerminalState.FAILED
+            maskTrusted -> RecognitionMaskTerminalState.READY_TRUSTED
+            else -> RecognitionMaskTerminalState.READY_UNTRUSTED
+        }
         val suppliedMaskSha = maskSha256.trim()
         val nextMaskSha = suppliedMaskSha.takeIf {
             maskTrusted && slimSamTerminal && maskVersion >= 0L &&
@@ -1301,9 +1389,10 @@ class RecognitionSceneAnimationController(
         maskVersion: Long,
         geometryVersion: Long,
         contactPointNormalizedSource: WaterLightPathPoint,
+        observedAtUptimeMs: Long,
         currentIdentity: RecognitionSceneIdentity? = null,
     ): Boolean {
-        if (!isCurrent(currentIdentity)) return false
+        if (!isCurrent(currentIdentity) || observedAtUptimeMs < 0L) return false
         if (revealDecisionState in setOf(
                 RecognitionRevealDecisionState.ORB_ONLY_READY,
                 RecognitionRevealDecisionState.STATIC_RESULT,
@@ -1343,7 +1432,7 @@ class RecognitionSceneAnimationController(
             kfId = "KF10",
             geometryVersion = geometryVersion,
             contentHash = normalizedMaskSha,
-            nowMs = lastNowMs,
+            nowMs = observedAtUptimeMs,
         )
         return true
     }
@@ -1482,7 +1571,7 @@ class RecognitionSceneAnimationController(
             contentHash = receipt.pathId,
             snapshotId = fishPathSnapshot?.fishPathId,
             snapshotContentHash = fishPathSnapshot?.calculateContentSha256(),
-            nowMs = lastNowMs,
+            nowMs = receipt.observedAtUptimeMs,
         )
         return true
     }
@@ -1492,13 +1581,22 @@ class RecognitionSceneAnimationController(
     fun orbReturnComplete(): Boolean = orbReturnComplete
 
     /** Samples and advances at most one event-gated stage. MANUAL never advances here. */
+    /** Pure stage read. Time advancement is an explicit command through [advanceSceneStage]. */
     fun currentSceneStage(
+        @Suppress("UNUSED_PARAMETER") nowMs: Long,
+        @Suppress("UNUSED_PARAMETER") trustedMask: Boolean = false,
+        @Suppress("UNUSED_PARAMETER") subjectTerminal: Boolean = false,
+        @Suppress("UNUSED_PARAMETER") successfulRevealAllowed: Boolean = true,
+    ): RecognitionSceneStage = currentStage
+
+    /** Samples and advances at most one event-gated stage. MANUAL never advances here. */
+    fun advanceSceneStage(
         nowMs: Long,
         trustedMask: Boolean = false,
         subjectTerminal: Boolean = false,
         successfulRevealAllowed: Boolean = true,
     ): RecognitionSceneStage {
-        if (subjectTerminal && !slimSamTerminal) onMaskTerminal(false, contourValid = false, contourClosed = false, currentIdentity = identity)
+        @Suppress("UNUSED_VARIABLE") val ignoredLegacyStageSignals = trustedMask to subjectTerminal
         if (mode == ScenePlaybackMode.MANUAL) {
             updatePreviewCompletion(nowMs)
             return currentStage
@@ -2161,6 +2259,8 @@ class RecognitionSceneAnimationController(
         classifierReady = false
         slimSamTerminal = false
         slimSamFailed = false
+        maskTerminalState = RecognitionMaskTerminalState.PENDING
+        maskTerminalSignature = null
         maskTrusted = false
         contourValid = false
         contourClosed = false
@@ -2225,9 +2325,11 @@ class RecognitionSceneAnimationController(
         viewportIdentity: String? = null,
         snapshotId: String? = null,
         snapshotContentHash: String? = null,
-        nowMs: Long = lastNowMs,
+        nowMs: Long,
+        measuredAtMs: Long = nowMs,
         resultStatus: String = "ACCEPTED",
     ): Boolean {
+        if (nowMs < 0L || measuredAtMs < 0L || measuredAtMs > nowMs) return false
         val active = identity ?: return false
         val observer = gateProducerObserver ?: return false
         val spec = RecognitionGateDeadlinePolicyV1.spec(gateId)
@@ -2249,8 +2351,9 @@ class RecognitionSceneAnimationController(
                 geometryVersion = geometryVersion,
                 contentHash = contentHash,
                 viewportIdentity = viewportIdentity,
-                monotonicTimestampMs = nowMs.coerceAtLeast(0L),
+                monotonicTimestampMs = nowMs,
                 resultStatus = resultStatus,
+                measuredAtMonotonicMs = measuredAtMs,
             ),
         )
     }

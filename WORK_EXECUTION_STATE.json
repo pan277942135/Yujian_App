@@ -1,25 +1,25 @@
 {
   "$schema": "./harness/WORK_EXECUTION_STATE_SCHEMA_V1.json",
   "base_branch": "main",
-  "base_sha": "385ffea33b77cbb40946d76cf3277da695b20ce4",
+  "base_sha": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",
   "blockers": [
-    "SOURCE_DEVICE_EVIDENCE_UNAVAILABLE: user-specified video and evidence ZIP are not present in the current workspace; keep the supplied hashes as unverified references and do not claim device reproduction.",
-    "LOCAL_GRADLE_DAEMON_STARTUP_FAILURE: at application source baseline 385ffea, Gradle failed before task execution because its configured GC log path could not be opened; the same SHA was observed after creating the repo-relative directory. Preserve the one-source failure budget and do not retry without a distinct diagnosis.",
-    "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device runtime is explicitly excluded from this Work."
+    "FULL_FLOW_LOGIC_INTEGRATION_MISSING: RecognitionFullFlowOrchestrationIntegrationTest was not present or run; current production orchestration is distributed across Compose/App/runtime owners, and the Result consumer requires Android Main Looper. Do not claim the required end-to-end logic closure.",
+    "SOURCE_DEVICE_EVIDENCE_UNAVAILABLE: task-supplied Huawei video and Evidence ZIP are absent from this checkout; retain supplied hashes as unverified references.",
+    "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device runtime is excluded from this Work."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-11-30T15:47:32Z",
+  "checkpoint_updated_at": "2026-11-30T17:00:18Z",
   "control_plane_revision": "0a18dbf2d8aa6c8aa7a188920efedb945887b044",
   "current_work": {
     "blockers": [
-      "SOURCE_DEVICE_EVIDENCE_UNAVAILABLE: user-specified video and evidence ZIP are not present in the current workspace; keep the supplied hashes as unverified references and do not claim device reproduction.",
-      "LOCAL_GRADLE_DAEMON_STARTUP_FAILURE: at application source baseline 385ffea, Gradle failed before task execution because its configured GC log path could not be opened; the same SHA was observed after creating the repo-relative directory. Preserve the one-source failure budget and do not retry without a distinct diagnosis.",
-      "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device runtime is explicitly excluded from this Work."
+      "FULL_FLOW_LOGIC_INTEGRATION_MISSING: RecognitionFullFlowOrchestrationIntegrationTest was not present or run; current production orchestration is distributed across Compose/App/runtime owners, and the Result consumer requires Android Main Looper. Do not claim the required end-to-end logic closure.",
+      "SOURCE_DEVICE_EVIDENCE_UNAVAILABLE: task-supplied Huawei video and Evidence ZIP are absent from this checkout; retain supplied hashes as unverified references.",
+      "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device runtime is excluded from this Work."
     ],
     "canonical_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
-    "exact_head": "0a18dbf2d8aa6c8aa7a188920efedb945887b044",
+    "exact_head": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",
     "id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
-    "next_action": "Complete the read-only seven-layer source audit and required call/state/async/gate maps; no production edit until the audit artifacts are grounded in actual source.",
+    "next_action": "Commit the scoped source and test changes, rerun the exact-source JVM suite, build :app:assembleDebug, verify packaged model assets/signature/SHA, and deliver the candidate with the full-flow integration gap stated explicitly.",
     "phase": "P6",
     "prior_task_snapshot": {
       "blockers": [
@@ -41,13 +41,13 @@
     },
     "requested_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
     "requested_task_title": "26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1",
-    "stage": "SOURCE_AUDIT_IN_PROGRESS",
-    "status": "RUNNING",
+    "stage": "FULL_JVM_REGRESSION_PASS_FULL_FLOW_INTEGRATION_GAP_APK_PENDING",
+    "status": "BLOCKED",
     "task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1"
   },
   "dependencies": [],
   "evidence": {
-    "admission": "CONTROL_PLANE_ADMISSION=PASS on local exact Main checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; remote origin/main re-fetched and verified at the same SHA. Registered task/gate, six control-plane layers, Feature Matrix, task state machine, Unified Contract, Project Master State, Work Execution State and Python syntax checks passed. Application code source baseline remains 0a18dbf2d8aa6c8aa7a188920efedb945887b044.",
+    "admission": "CONTROL_PLANE_ADMISSION=PASS on exact Main checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; the candidate source diff is being tested on this Main base. The prior task registration/admission checkpoint remains historical evidence.",
     "admission_baseline": "Historical only: prior R1 admission ran against an earlier Work/source checkpoint and does not establish P0 V1.1 admission.",
     "android_test_compile": {
       "evidence": "/tmp/yujian-build-diagnostics/cafc289c-androidtest-postfix.log",
@@ -1017,7 +1017,72 @@
     },
     "video_attachment": "302e51a0725b602704363f264b1c70dc.mp4 is available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392; source evidence is historical/pre-fix.",
     "visual_status": "Reference inventory/tokens/mapping/ROIs and diagnostic-only comparisons for six historical captures are recorded under artifacts/26kf_visual_reference_v1. Current source visual acceptance NOT_RUN.",
-    "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence."
+    "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence.",
+    "full_jvm_regression": {
+      "command": "8-module JVM regression via scripts/ci/with-gradle-memory-diagnostics.sh p0-full-jvm-proxied",
+      "evidence": "build/diagnostics/gradle-p0-full-jvm-proxied.log",
+      "modules": {
+        "recognition-domain": {
+          "tests": 8,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "recognition-runtime": {
+          "tests": 106,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "application-core": {
+          "tests": 120,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "waterlight-renderer": {
+          "tests": 64,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "recognition-ui": {
+          "tests": 238,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "recognition-result-components": {
+          "tests": 0,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0,
+          "note": "NO-SOURCE"
+        },
+        "recognition-result-ui": {
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "app": {
+          "tests": 126,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      "total_tests": 682,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "result": "PASS_ON_CANDIDATE_DIFF_BASED_ON_7c96f71"
+    },
+    "full_flow_logic_integration": {
+      "result": "NOT_RUN",
+      "test_class": "RecognitionFullFlowOrchestrationIntegrationTest",
+      "reason": "No injectable production orchestrator/test class is present; production Result consumer checks Android Main Looper; all 12 required negative cases were not implemented in a same-consumer JVM flow."
+    }
   },
   "execution_v2": {
     "current_admission_attempt": "CONTROL_PLANE_ADMISSION=PASS at local Main checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; remote origin/main verified at the same SHA; product/application source baseline remains 0a18dbf2d8aa6c8aa7a188920efedb945887b044.",
@@ -1476,17 +1541,17 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Complete the read-only seven-layer source audit and required call/state/async/gate maps; no production edit until the audit artifacts are grounded in actual source.",
+  "next_action": "Commit the scoped source and test changes, rerun the exact-source JVM suite, build :app:assembleDebug, verify packaged model assets/signature/SHA, and deliver the candidate with the full-flow integration gap stated explicitly.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
   "requested_task_title": "26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1",
   "schema_version": "1.0",
   "source_sha": "0a18dbf2d8aa6c8aa7a188920efedb945887b044",
-  "stage": "SOURCE_AUDIT_IN_PROGRESS",
+  "stage": "FULL_JVM_REGRESSION_PASS_FULL_FLOW_INTEGRATION_GAP_APK_PENDING",
   "state_update": {
-    "last_updated_at": "2026-11-30T15:47:32Z",
-    "note": "Control Plane Admission passed at checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; remote origin/main was verified at the same SHA. The task is now in read-only seven-layer source audit at application baseline 0a18dbf2d8aa6c8aa7a188920efedb945887b044; no production changes have started.",
+    "last_updated_at": "2026-11-30T17:00:18Z",
+    "note": "P0-A/P0-B candidate changes and the required cross-layer graph are complete. Eight-module JVM regression passed 682/682 on the working diff based on Main 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43. The required full-flow integration test and twelve same-consumer negatives remain NOT_RUN; APK build/asset audit and exact commit are pending.",
     "p0_v1_1_prior_task_snapshot": {
       "blockers": [
         "API36_RUNTIME_NOT_RUN: no Emulator executable/system image and adb reports no attached devices; HUAWEI CMS-AL20 is not connected.",
@@ -1510,7 +1575,7 @@
       "note": "Exact code baseline cea24b53556fb1c83a65fda8b6da671a75dc68ad is pushed and tagged; Control Plane Admission Run #1727 and Android CI Run #4265 passed. Source-module JVM tests, AndroidTest compilation, Debug APK assembly, classifier/model checks, lint, Release Kotlin and artifact upload passed. The 187 MB artifact archive digest is recorded separately from the APK SHA256; APK file SHA256/bytes remain unverified because authenticated Actions artifact read access is unavailable. PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; comment and closure are blocked by missing authenticated GitHub API write access. API36/device runtime remains NOT_RUN; historical blocker and execution_v2 ledgers are preserved."
     }
   },
-  "status": "RUNNING",
+  "status": "BLOCKED",
   "task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
   "work_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1"
 }

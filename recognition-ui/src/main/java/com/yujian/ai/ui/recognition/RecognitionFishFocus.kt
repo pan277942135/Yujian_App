@@ -3,6 +3,7 @@ package com.yujian.ai.ui.recognition
 import android.graphics.Bitmap
 import android.graphics.Path as AndroidPath
 import android.graphics.PathMeasure as AndroidPathMeasure
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -578,6 +579,7 @@ fun RecognitionFishFocus(
                     renderedContourProgress = growthProgress,
                     contourStrokeDrawn = true,
                     drawPassSequence = drawPassSequence,
+                    observedAtUptimeMs = SystemClock.uptimeMillis(),
                 )
                 if (latestOnContourRenderComplete.value?.invoke(receipt) != true) {
                     contourReceiptStagesAccepted.remove(activeScene.stage)
@@ -603,6 +605,7 @@ fun RecognitionFishFocus(
                     outerHaloDrawn = outerHaloDrawn,
                     glintDrawn = glintDrawn,
                     drawPassSequence = drawPassSequence,
+                    observedAtUptimeMs = SystemClock.uptimeMillis(),
                 )
                 if (latestOnGoldRenderComplete.value?.invoke(receipt) == true) goldReceiptAccepted.set(true)
             }

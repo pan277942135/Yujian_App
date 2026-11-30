@@ -3,9 +3,9 @@ state_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_P0_V1_1
 project:
   name: YuJian Android App
   repository: pan277942135/Yujian_App
-  scope: 'YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1: 全链路系统级审计、根因修复、跨层恢复、完整回归与 Exact-HEAD Debug APK。'
+  scope: 'YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1: 26KF 真实识鱼流程 P0 整改、JVM 回归与 Debug APK 交付。'
 state_control:
-  execution_baseline_sha: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
+  execution_baseline_sha: 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43
   current_branch: main
   current_pr: null
   base_sha: 385ffea33b77cbb40946d76cf3277da695b20ce4
@@ -14,12 +14,12 @@ state_control:
 source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: 'P0 V1.1 is active on Main. Application source baseline 385ffea33b77cbb40946d76cf3277da695b20ce4 includes protected R1 fix 44bfec941a08003fa005b45457c442172a08112f. Main CI Run 46410429723 passed at 385ffea33b77cbb40946d76cf3277da695b20ce4; Debug artifact 15376123294 (196,021,240-byte archive) is listed, but its APK payload has not been independently downloaded or hashed. API36/device runtime is excluded by this Work. The user-specified video and Evidence ZIP are not present in the current workspace; no device reproduction is claimed. A local Gradle daemon startup failure at the 385ff source SHA is recorded; no tests ran.'
+  evidence_status: 'P0 V1.1 is active on Main. The admitted Main base is 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; its working-tree P0-A/P0-B candidate passed 682/682 JVM tests. The required full-flow orchestration integration test and twelve same-consumer negative cases remain NOT_RUN, so overall code closure is partial. :app:assembleDebug and packaged-asset audit are pending. API36/device runtime is excluded; the supplied video and Evidence ZIP are unavailable locally and no device reproduction is claimed.'
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
-    branch: fix/26kf-path-boundary-and-fish-gate-v1
-    head_sha: 3616382fe718360a794fcfdd668259c983116fa9
+    branch: main
+    head_sha: 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43
 pull_requests:
   PR346:
     number: 346
@@ -84,8 +84,8 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
-    admission: PASS on state checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; source baseline 0a18dbf2d8aa6c8aa7a188920efedb945887b044; exact checkpoint was revalidated locally and remote Main matches.
+    sha: 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43
+    admission: PASS on state checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; subsequent admission checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43 was revalidated locally and remote Main matched at task admission.
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
@@ -116,6 +116,15 @@ runtime_gates:
     debug_artifact_archive_size_bytes: 196021240
     inner_apk_sha256: NOT_VERIFIED
     api36_runtime: SKIPPED_NOT_RUN
+  p0_v1_1_candidate_jvm_regression:
+    source_base_sha: 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43
+    status: PASS_ON_WORKING_TREE_DIFF
+    command_log: build/diagnostics/gradle-p0-full-jvm-proxied.log
+    tests: 682
+    failed: 0
+    errors: 0
+    skipped: 0
+    result_contract: RecognitionFullFlowOrchestrationIntegrationTest_NOT_RUN; full-flow closure remains incomplete
   historical_runtime_run:
     rule: Historical results cannot promote current exact HEAD to PASS.
     status: NOT_CONFIRMED
@@ -150,9 +159,9 @@ current_work:
   id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
   phase: P6
   task_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
-  exact_head: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
-  status: RUNNING
-  stage: CONTROL_PLANE_REGISTERED_ADMISSION_PENDING
+  exact_head: 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43
+  status: BLOCKED
+  stage: FULL_JVM_REGRESSION_PASS_FULL_FLOW_INTEGRATION_GAP_APK_PENDING
   requested_task_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
   requested_task_title: '26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1'
   prior_work_snapshot:
@@ -163,10 +172,10 @@ current_work:
     stage: LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN
     note: R1 source fix and local 677/677 history are retained; API36/device runtime, native-memory attribution and hard TFLite termination remain unverified.
   blockers:
-    - Device video and Evidence ZIP named by the task are unavailable locally; preserve expected hashes and do not claim device reproduction.
-    - Local Gradle daemon GC log startup failure was observed at source 385ffea33b77cbb40946d76cf3277da695b20ce4; preserve the single-source failure and do not retry without a distinct diagnosis.
+    - The required RecognitionFullFlowOrchestrationIntegrationTest and its twelve same-consumer negative cases were not run; full-flow logic closure is incomplete.
+    - Task-supplied device video and Evidence ZIP are unavailable locally; their expected hashes remain unverified and no device reproduction is claimed.
     - TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device execution is outside this Work.
-  next_action: Run exact-checkpoint Control Plane Admission, then complete the read-only seven-layer source audit before editing production code.
+  next_action: Commit the scoped source and test changes, rerun all JVM tests at the exact source commit, build :app:assembleDebug, audit packaged model assets, then deliver the candidate with the logic-test gap stated clearly.
 blockers:
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0

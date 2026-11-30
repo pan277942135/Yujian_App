@@ -89,14 +89,14 @@ class RecognitionSceneFrameTest {
         playback.beginNewSession(identity, debugBuild = true, nowMs = 1_000L)
         assertEquals(ScenePlaybackMode.AUTO, playback.mode)
         assertEquals(RecognitionSceneStage.PHOTO_STABLE, playback.currentStage)
-        assertEquals(RecognitionSceneStage.PHOTO_STABLE, playback.currentSceneStage(31_000L))
+        assertEquals(RecognitionSceneStage.PHOTO_STABLE, playback.advanceSceneStage(31_000L))
         assertEquals(0L, playback.sceneElapsedMs(31_000L))
         assertFalse(playback.canControl())
 
         playback.onPhotoTransformAvailable(true, identity, geometryVersion = 9L)
         assertTrue(playback.markPhotoFirstFramePresented(identity, 40_000L))
-        assertEquals(RecognitionSceneStage.ORB_WAKE, playback.currentSceneStage(40_000L))
-        assertEquals(RecognitionSceneStage.ORB_WAKE, playback.currentSceneStage(70_000L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, playback.advanceSceneStage(40_000L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, playback.advanceSceneStage(70_000L))
         assertFalse(playback.previewCompleted)
         assertEquals(null, playback.advanceToNextStage(70_000L))
         assertEquals(RecognitionSceneStage.ORB_WAKE, playback.currentStage)
@@ -112,9 +112,9 @@ class RecognitionSceneFrameTest {
         playback.markPhotoFirstFramePresented(identity, 0L)
         playback.onPhotoTransformAvailable(true, identity, geometryVersion = 9L)
         playback.onOrbAnchorAvailable(true, identity)
-        assertEquals(RecognitionSceneStage.ORB_WAKE, playback.currentSceneStage(0L))
-        assertEquals(RecognitionSceneStage.ORB_RELEASE, playback.currentSceneStage(350L))
-        assertEquals(RecognitionSceneStage.ORB_RELEASE, playback.currentSceneStage(949L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, playback.advanceSceneStage(0L))
+        assertEquals(RecognitionSceneStage.ORB_RELEASE, playback.advanceSceneStage(350L))
+        assertEquals(RecognitionSceneStage.ORB_RELEASE, playback.advanceSceneStage(949L))
 
         val path = WaterLightPathGeometryFactory.between(
             WaterLightPathPoint(20f, 200f), WaterLightPathPoint(250f, 360f), seed = 4,
@@ -141,7 +141,7 @@ class RecognitionSceneFrameTest {
         assertEquals(EnergyAnchor.PHOTO_PERIMETER, event?.target)
         assertTrue(playback.recordEnergyEvent(scene, requireNotNull(event)))
         assertFalse(playback.recordEnergyEvent(scene, requireNotNull(event)))
-        assertEquals(RecognitionSceneStage.PERIMETER_ARRIVAL, playback.currentSceneStage(950L))
+        assertEquals(RecognitionSceneStage.PERIMETER_ARRIVAL, playback.advanceSceneStage(950L))
     }
 
     @Test fun perimeterArrivalCanBecomeRenderableAfterDetectorTargetArrives() {
@@ -150,8 +150,8 @@ class RecognitionSceneFrameTest {
         playback.markPhotoFirstFramePresented(identity, 0L)
         playback.onPhotoTransformAvailable(true, identity, geometryVersion = 9L)
         playback.onOrbAnchorAvailable(true, identity)
-        assertEquals(RecognitionSceneStage.ORB_WAKE, playback.currentSceneStage(0L))
-        assertEquals(RecognitionSceneStage.ORB_RELEASE, playback.currentSceneStage(350L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, playback.advanceSceneStage(0L))
+        assertEquals(RecognitionSceneStage.ORB_RELEASE, playback.advanceSceneStage(350L))
 
         val releaseScene = playback.currentFrame(identity, 950L, 9L)
         val releasePath = WaterLightPathGeometryFactory.between(
@@ -159,7 +159,7 @@ class RecognitionSceneFrameTest {
         )!!
         val release = WaterLightEnergy.at(waterLightFrame(releaseScene), false, pathGeometry = releasePath)!!
         assertTrue(playback.recordEnergyEvent(releaseScene, release))
-        assertEquals(RecognitionSceneStage.PERIMETER_ARRIVAL, playback.currentSceneStage(950L))
+        assertEquals(RecognitionSceneStage.PERIMETER_ARRIVAL, playback.advanceSceneStage(950L))
         playback.onDetectorTargetAvailable(true, identity)
         playback.onPhotoTransformAvailable(true, identity, geometryVersion = 9L)
 
@@ -168,7 +168,7 @@ class RecognitionSceneFrameTest {
         assertEquals(EnergyFeedback.ARRIVE, pending.feedback)
         assertEquals("PATH_PENDING", pending.renderStatus)
         assertFalse(playback.recordEnergyEvent(pendingScene, pending))
-        assertEquals(RecognitionSceneStage.PERIMETER_ARRIVAL, playback.currentSceneStage(1_074L))
+        assertEquals(RecognitionSceneStage.PERIMETER_ARRIVAL, playback.advanceSceneStage(1_074L))
 
         val readyScene = playback.currentFrame(identity, 1_075L, 9L)
         val arrivalPath = WaterLightPathGeometryFactory.between(
@@ -185,7 +185,7 @@ class RecognitionSceneFrameTest {
         assertEquals(EnergyFeedback.ARRIVE, ready.feedback)
         assertEquals("READY", ready.renderStatus)
         assertTrue(playback.recordEnergyEvent(readyScene, ready))
-        assertEquals(RecognitionSceneStage.PATH_TO_FISH, playback.currentSceneStage(1_075L))
+        assertEquals(RecognitionSceneStage.PATH_TO_FISH, playback.advanceSceneStage(1_075L))
     }
 
     private fun waterLightFrame(scene: com.yujian.ai.ui.waterlight.core.RecognitionSceneFrame) = WaterLightFrame(

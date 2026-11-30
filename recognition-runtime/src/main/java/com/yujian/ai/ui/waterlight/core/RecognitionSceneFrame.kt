@@ -31,6 +31,9 @@ enum class RecognitionProgressDisplayMode { STEP_DIAGNOSTIC, NORMAL_PROGRESS }
 
 enum class SceneResourceState { WAITING, READY, FAILED }
 enum class SceneMaskState { NONE, PENDING, TRUSTED, UNTRUSTED, FAILED }
+enum class RecognitionMaskTerminalState {
+    PENDING, RUNNING, READY_TRUSTED, READY_UNTRUSTED, FAILED, TIMED_OUT, CANCELLED,
+}
 enum class SceneGeometryState { PENDING, READY, INVALID }
 enum class SceneRunState { RUNNING, PAUSED, WAITING, FAILED, COMPLETE }
 
@@ -60,6 +63,7 @@ data class RecognitionSceneModelGates(
     val classifier: SceneResourceState = SceneResourceState.WAITING,
     val slimSam: SceneMaskState = SceneMaskState.PENDING,
     val mask: SceneMaskState = SceneMaskState.NONE,
+    val maskTerminalState: RecognitionMaskTerminalState = RecognitionMaskTerminalState.PENDING,
     val geometry: SceneGeometryState = SceneGeometryState.PENDING,
     val runState: SceneRunState = SceneRunState.RUNNING,
     val waitingReason: String? = null,
@@ -97,6 +101,7 @@ data class RecognitionFishGoldRenderReceipt(
     val outerHaloDrawn: Boolean,
     val glintDrawn: Boolean,
     val drawPassSequence: Long,
+    val observedAtUptimeMs: Long = 0L,
 )
 
 object RecognitionFishGoldRenderContract {
@@ -114,7 +119,8 @@ object RecognitionFishGoldRenderContract {
         receipt.fishPathId == fishPathId && fishPathId.isNotBlank() &&
         receipt.renderedProgress.isFinite() && receipt.renderedProgress >= .999f &&
         receipt.contourDrawn && receipt.goldCoreDrawn && receipt.softGlowDrawn &&
-        receipt.outerHaloDrawn && receipt.glintDrawn && receipt.drawPassSequence > 0L
+        receipt.outerHaloDrawn && receipt.glintDrawn && receipt.drawPassSequence > 0L &&
+        receipt.observedAtUptimeMs >= 0L
 }
 
 /** A GL route receipt is published only after the matching event path was drawn and EGL swapped. */
@@ -185,6 +191,7 @@ data class RecognitionOrbReturnRenderReceipt(
     val renderedPathLength: Float,
     val pathCanvasSubmitted: Boolean,
     val drawPassSequence: Long,
+    val observedAtUptimeMs: Long = 0L,
 )
 
 object RecognitionOrbReturnRenderContract {
@@ -199,7 +206,8 @@ object RecognitionOrbReturnRenderContract {
             receipt.pathId.isBlank() || receipt.resultGeometryVersion != resultGeometryVersion ||
             resultGeometryVersion <= 0L || receipt.renderedProgress.isFinite().not() ||
             receipt.renderedProgress < .999f || receipt.renderedPathLength.isFinite().not() ||
-            receipt.renderedPathLength <= 1f || !receipt.pathCanvasSubmitted || receipt.drawPassSequence <= 0L
+            receipt.renderedPathLength <= 1f || !receipt.pathCanvasSubmitted || receipt.drawPassSequence <= 0L ||
+            receipt.observedAtUptimeMs < 0L
         ) return false
         return if (snapshot != null) {
             snapshot.isValid() && receipt.pathId == snapshot.returnPathId &&
@@ -284,6 +292,7 @@ data class RecognitionContourRenderReceipt(
     val renderedContourProgress: Float,
     val contourStrokeDrawn: Boolean,
     val drawPassSequence: Long,
+    val observedAtUptimeMs: Long = 0L,
 )
 
 object RecognitionContourRenderContract {
@@ -302,7 +311,7 @@ object RecognitionContourRenderContract {
             receipt.geometryVersion > 0L && receipt.fishPathId.isNotBlank() &&
             receipt.stageProgress.isFinite() && receipt.stageProgress >= .999f &&
             receipt.renderedContourProgress.isFinite() && receipt.renderedContourProgress + .0001f >= target &&
-            receipt.contourStrokeDrawn && receipt.drawPassSequence > 0L
+            receipt.contourStrokeDrawn && receipt.drawPassSequence > 0L && receipt.observedAtUptimeMs >= 0L
     }
 }
 
@@ -314,6 +323,7 @@ data class RecognitionResidueRenderReceipt(
     val afterglowAlpha: Float,
     val residueCanvasSubmitted: Boolean,
     val drawPassSequence: Long,
+    val observedAtUptimeMs: Long = 0L,
 )
 
 object RecognitionResidueRenderContract {
@@ -322,7 +332,7 @@ object RecognitionResidueRenderContract {
             receipt.identity.imageId.isNotBlank() && receipt.stage == RecognitionSceneStage.RESIDUE_SETTLE &&
             receipt.stageProgress.isFinite() && receipt.stageProgress >= .999f &&
             receipt.afterglowAlpha.isFinite() && receipt.afterglowAlpha <= .001f &&
-            receipt.residueCanvasSubmitted && receipt.drawPassSequence > 0L
+            receipt.residueCanvasSubmitted && receipt.drawPassSequence > 0L && receipt.observedAtUptimeMs >= 0L
 }
 
 /** One closed interval from the production scene controller's monotonic uptime clock. */

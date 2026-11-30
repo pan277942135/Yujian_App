@@ -1,0 +1,52 @@
+flowchart TD
+  photo[Selected Photo / Attempt Identity]
+  frame[PHOTO_FIRST_FRAME]
+  geom[PROCESSING_GEOMETRY]
+  anchor[ORB_ANCHOR]
+  release[RELEASE_RENDER]
+  arrival[PERIMETER_ARRIVAL_RENDER]
+  model[Detector terminal / valid box]
+  classifier[Classifier terminal + real Species]
+  encoder[Vision Encoder embedding]
+  decoder[Mask Decoder output]
+  mask[MASK_CONTOUR_PSTAR]
+  decision[REVEAL_DECISION]
+  pathProducer[Real PStar + FishPath ledger event]
+  path[PATH_BOUND dual commit]
+  contour[CONTOUR_RENDER A → B → C]
+  gold[FISH_GOLD_RENDER + 1000ms Stage 09]
+  return[RETURN_RENDER from frozen Stage05 path]
+  glyph[GLYPH_PATH + ORB_TO_GLYPH_RENDER]
+  name[GLYPH_REVEAL_NAME_STABLE / NAME_STABLE]
+  photoSettle[PHOTO_SETTLE]
+  ack[HANDOFF_ACK]
+  transfer[SCENE_OWNER_TRANSFER]
+  info[RESULT_INFO_ARRIVAL]
+  stable[RESULT_SCENE_STABLE]
+  result[Committed ResultSnapshot / stable Result]
+  fail[Explicit FAILED / TIMED_OUT / CANCELLED branch]
+
+  photo --> frame --> geom --> anchor --> release --> arrival
+  photo --> model
+  model --> classifier
+  model --> encoder --> decoder --> mask
+  classifier --> decision
+  mask --> decision
+  decision --> pathProducer --> path --> contour --> gold --> return
+  path --> return
+  classifier --> glyph
+  return --> glyph --> name --> photoSettle --> ack --> transfer --> info --> stable --> result
+  model -. shared 60s Attempt deadline .-> fail
+  decoder -. invalid output / timeout .-> fail
+  mask -. untrusted terminal selects legal degraded branch .-> fail
+  path -. prepare/commit reject .-> fail
+  contour -. missing draw receipt .-> fail
+  glyph -. invalid species/path .-> fail
+  ack -. missing identity-valid ACK .-> fail
+
+  classDef confirmed fill:#e8f5e9,stroke:#2e7d32;
+  classDef runtimeUnknown fill:#fff8e1,stroke:#ef6c00;
+  classDef failure fill:#ffebee,stroke:#c62828;
+  class photo,frame,geom,anchor,release,arrival,model,classifier,encoder,decoder,mask,decision,pathProducer,path,contour,gold,return,glyph,name,photoSettle,ack,transfer,info,stable confirmed;
+  class result runtimeUnknown;
+  class fail failure;

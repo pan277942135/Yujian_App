@@ -728,7 +728,11 @@ fun RecognitionResultDecisionContent(
                                     descriptor = descriptor.takeIf { pathReady },
                                 )
                                 actions.onGlyphReadinessChanged(readiness)
-                                diagnosticPlaybackController?.onGlyphPathReady(readiness, resultSceneIdentity)
+                                diagnosticPlaybackController?.onGlyphPathReady(
+                                    readiness,
+                                    observedAtUptimeMs = SystemClock.uptimeMillis(),
+                                    currentIdentity = resultSceneIdentity,
+                                )
                             },
                             onChange = { actions.openSpeciesSelector() },
                         )

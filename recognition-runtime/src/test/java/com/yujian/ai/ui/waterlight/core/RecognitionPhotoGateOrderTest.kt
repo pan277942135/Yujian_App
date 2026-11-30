@@ -28,7 +28,7 @@ class RecognitionPhotoGateOrderTest {
         )
         assertTrue(emitted.isEmpty())
         assertFalse(harness.tracker.snapshot(90L).gates.containsKey(RecognitionGateId.PROCESSING_GEOMETRY))
-        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.currentSceneStage(90L))
+        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.advanceSceneStage(90L))
 
         assertTrue(controller.markPhotoFirstFrameCommitted(IDENTITY, 100L))
         assertTrue(controller.photoFirstFrameReceiptAccepted())
@@ -70,12 +70,12 @@ class RecognitionPhotoGateOrderTest {
             RecognitionGateId.PROCESSING_GEOMETRY,
         ), emitted.map { it.gateId })
 
-        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.currentSceneStage(102L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(102L))
         assertEquals(RecognitionGateRunStatus.SATISFIED,
             harness.tracker.snapshot(102L).gates.getValue(RecognitionGateId.ORB_ANCHOR).status)
         assertEquals(RecognitionGateId.ORB_ANCHOR, emitted.last().gateId)
         assertEquals(VIEWPORT, emitted.last().viewportIdentity)
-        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.currentSceneStage(103L))
+        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.advanceSceneStage(103L))
     }
 
     @Test fun G14_rejectedAnchorReceiptDoesNotSetReadyOrAdvanceOrbWake() {
@@ -95,11 +95,116 @@ class RecognitionPhotoGateOrderTest {
             true, IDENTITY, GEOMETRY_VERSION, 320f, 440f, 42f, VIEWPORT, 102L, 102L, "anchor-1",
         )
 
-        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.currentSceneStage(102L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(102L))
         assertEquals(RecognitionGateRunStatus.WAITING,
             harness.tracker.snapshot(102L).gates.getValue(RecognitionGateId.ORB_ANCHOR).status)
-        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.currentSceneStage(103L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(103L))
         assertTrue((controller.gateSnapshot(103L)["unmetConditions"] as List<*>).contains("orbAnchorReady"))
+    }
+
+    @Test fun G15_cachedAnchorMeasuredBeforeGateArmGetsASeparatePostArmAcceptanceReceipt() {
+        val harness = GateHarness(orbWakeGateStartUptimeMs = 135L)
+        val controller = controller(harness)
+        val emitted = mutableListOf<RecognitionGateProducerEvent>()
+        controller.setGateProducerObserver { event ->
+            emitted += event
+            harness.accept(event)
+        }
+        harness.arm(RecognitionGateId.PHOTO_FIRST_FRAME, 10L)
+        controller.onPhotoTransformAvailable(
+            ready = true,
+            currentIdentity = IDENTITY,
+            geometryVersion = GEOMETRY_VERSION,
+            measuredAtUptimeMs = 50L,
+            submittedAtUptimeMs = 90L,
+            viewportIdentity = VIEWPORT,
+            sourceEventId = "geometry-before-frame",
+        )
+        assertTrue(controller.markPhotoFirstFrameCommitted(IDENTITY, 100L))
+        harness.arm(RecognitionGateId.PROCESSING_GEOMETRY, 100L)
+        controller.onPhotoTransformAvailable(
+            ready = true,
+            currentIdentity = IDENTITY,
+            geometryVersion = GEOMETRY_VERSION,
+            measuredAtUptimeMs = 50L,
+            submittedAtUptimeMs = 101L,
+            viewportIdentity = VIEWPORT,
+            sourceEventId = "geometry-before-frame",
+        )
+        assertFalse(controller.onOrbAnchorAvailable(
+            ready = true,
+            currentIdentity = IDENTITY,
+            geometryVersion = GEOMETRY_VERSION,
+            centerX = 320f,
+            centerY = 440f,
+            radiusPx = 42f,
+            viewportIdentity = VIEWPORT,
+            measuredAtUptimeMs = 80L,
+            submittedAtUptimeMs = 101L,
+            sourceEventId = "anchor-measured-before-gate",
+        ))
+
+        // Entering ORB_WAKE arms the child at 135ms. The controller still emits the prior
+        // frame's 102ms transition timestamp, while the App receipt consumer accepts at 136ms.
+        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(102L))
+        val accepted = harness.receipts.last()
+        assertEquals(RecognitionGateId.ORB_ANCHOR, accepted.gateId)
+        assertEquals(80L, accepted.measuredAtMonotonicMs)
+        assertEquals(135L, accepted.gateStartedAtMonotonicMs)
+        assertEquals(136L, accepted.acceptedAtMonotonicMs)
+        assertEquals(136L, accepted.monotonicTimestampMs)
+        assertTrue(harness.tracker.isSatisfied(RecognitionGateId.ORB_ANCHOR))
+        assertTrue(emitted.last().monotonicTimestampMs < accepted.acceptedAtMonotonicMs)
+    }
+
+    @Test fun G16_stageReadWithClassifierTerminalIsPureAndCannotCommitMaskFailure() {
+        val controller = RecognitionSceneAnimationController()
+        controller.beginNewSession(IDENTITY, debugBuild = false, nowMs = 0L)
+        controller.updateModelJoin(detectorReady = true, classifierReady = true, currentIdentity = IDENTITY)
+
+        repeat(3) {
+            assertEquals(
+                RecognitionSceneStage.PHOTO_STABLE,
+                controller.currentSceneStage(100L + it, trustedMask = false, subjectTerminal = true),
+            )
+        }
+        assertEquals(RecognitionMaskTerminalState.PENDING, controller.modelGates.maskTerminalState)
+        assertEquals(SceneMaskState.PENDING, controller.modelGates.slimSam)
+        assertTrue(controller.onMaskProcessingStarted(IDENTITY))
+        assertTrue(controller.onMaskTerminal(
+            terminalState = RecognitionMaskTerminalState.READY_TRUSTED,
+            contourValid = true,
+            contourClosed = true,
+            observedAtUptimeMs = 120L,
+            maskSha256 = PHOTO_SHA,
+            maskVersion = 1L,
+            currentIdentity = IDENTITY,
+        ))
+        assertTrue(controller.onMaskTerminal(
+            terminalState = RecognitionMaskTerminalState.READY_TRUSTED,
+            contourValid = true,
+            contourClosed = true,
+            observedAtUptimeMs = 121L,
+            maskSha256 = PHOTO_SHA,
+            maskVersion = 1L,
+            currentIdentity = IDENTITY,
+        ))
+        assertFalse(controller.onMaskTerminal(
+            terminalState = RecognitionMaskTerminalState.FAILED,
+            contourValid = false,
+            contourClosed = false,
+            observedAtUptimeMs = 122L,
+            currentIdentity = IDENTITY,
+        ))
+        assertEquals(RecognitionMaskTerminalState.READY_TRUSTED, controller.modelGates.maskTerminalState)
+        assertEquals(SceneMaskState.TRUSTED, controller.modelGates.slimSam)
+        assertFalse(controller.onMaskTerminal(
+            terminalState = RecognitionMaskTerminalState.FAILED,
+            contourValid = false,
+            contourClosed = false,
+            observedAtUptimeMs = 123L,
+            currentIdentity = IDENTITY.copy(attemptId = "older-attempt"),
+        ))
     }
 
     private fun controller(harness: GateHarness): RecognitionSceneAnimationController {
@@ -124,9 +229,12 @@ class RecognitionPhotoGateOrderTest {
         return controller
     }
 
-    private class GateHarness(private val rejectGate: RecognitionGateId? = null) {
+    private class GateHarness(
+        private val rejectGate: RecognitionGateId? = null,
+        val orbWakeGateStartUptimeMs: Long = 102L,
+    ) {
         val tracker = RecognitionGateDeadlineTracker(IDENTITY.attemptId)
-        val orbWakeGateStartUptimeMs = 102L
+        val receipts = mutableListOf<RecognitionGateReceipt>()
         private var sequence = 0L
 
         fun arm(gateId: RecognitionGateId, nowMs: Long) {
@@ -143,6 +251,12 @@ class RecognitionPhotoGateOrderTest {
 
         fun accept(event: RecognitionGateProducerEvent): Boolean {
             if (event.gateId == rejectGate) return false
+            val acceptedAt = maxOf(
+                event.monotonicTimestampMs,
+                tracker.snapshot(event.monotonicTimestampMs.coerceAtLeast(0L)).gates[event.gateId]
+                    ?.startedAtUptimeMs?.plus(1L) ?: event.monotonicTimestampMs,
+            )
+            val gateRun = tracker.snapshot(acceptedAt).gates[event.gateId] ?: return false
             val receipt = RecognitionGateReceipt(
                 receiptId = "test:${event.gateId}:${++sequence}",
                 receiptType = "PRODUCTION_SUCCESS",
@@ -159,11 +273,16 @@ class RecognitionPhotoGateOrderTest {
                 kfId = event.kfId,
                 geometryVersion = event.geometryVersion,
                 contentHash = event.contentHash,
-                monotonicTimestampMs = event.monotonicTimestampMs,
+                monotonicTimestampMs = acceptedAt,
                 resultStatus = event.resultStatus,
                 viewportIdentity = event.viewportIdentity,
+                measuredAtMonotonicMs = event.measuredAtMonotonicMs,
+                acceptedAtMonotonicMs = acceptedAt,
+                gateStartedAtMonotonicMs = gateRun.startedAtUptimeMs,
             )
-            return tracker.acceptReceipt(receipt, event.monotonicTimestampMs)
+            val accepted = tracker.acceptReceipt(receipt, acceptedAt)
+            if (accepted) receipts += receipt
+            return accepted
         }
 
         private fun gateIdentity(gateId: RecognitionGateId) = RecognitionGateIdentity(
@@ -296,7 +415,7 @@ class RecognitionPhotoGateOrderTest {
         val controller = RecognitionSceneAnimationController(mapOf(RecognitionSceneStage.PHOTO_STABLE to 0L))
         controller.beginNewSession(IDENTITY, debugBuild = false, nowMs = 0L)
         assertTrue(controller.markPhotoFirstFrameCommitted(IDENTITY, 1L))
-        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.currentSceneStage(10_000L))
+        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.advanceSceneStage(10_000L))
         assertTrue((controller.gateSnapshot(10_000L)["unmetConditions"] as List<*>).contains("photoTransformReady"))
     }
 
@@ -306,7 +425,7 @@ class RecognitionPhotoGateOrderTest {
         controller.setStageAdvanceAuthorizer { _, _ -> false }
         controller.onPhotoTransformAvailable(true, IDENTITY, GEOMETRY_VERSION)
         controller.markPhotoFirstFrameCommitted(IDENTITY, 1L)
-        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.currentSceneStage(10_000L))
+        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.advanceSceneStage(10_000L))
     }
 
     @Test fun G12_orbAnchorArmsOnOrbWakeEntryAfterGeometryIsAccepted() {
@@ -319,7 +438,7 @@ class RecognitionPhotoGateOrderTest {
         harness.arm(RecognitionGateId.PROCESSING_GEOMETRY, 100L)
         controller.onPhotoTransformAvailable(true, IDENTITY, GEOMETRY_VERSION, 50L, 101L, VIEWPORT)
         controller.onOrbAnchorAvailable(true, IDENTITY, GEOMETRY_VERSION, 320f, 440f, 42f, VIEWPORT, 102L, 102L)
-        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.currentSceneStage(102L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(102L))
         assertEquals(RecognitionGateRunStatus.SATISFIED,
             harness.tracker.snapshot(102L).gates.getValue(RecognitionGateId.ORB_ANCHOR).status)
     }
@@ -337,6 +456,48 @@ class RecognitionPhotoGateOrderTest {
         ))
     }
 
+    @Test fun G17_anchorFromAStaleGeometryVersionCannotSatisfyOrbWake() {
+        val harness = GateHarness()
+        val controller = controller(harness)
+        val emitted = mutableListOf<RecognitionGateProducerEvent>()
+        controller.setGateProducerObserver { event -> emitted += event; harness.accept(event) }
+        harness.arm(RecognitionGateId.PHOTO_FIRST_FRAME, 10L)
+        controller.onPhotoTransformAvailable(
+            ready = true,
+            currentIdentity = IDENTITY,
+            geometryVersion = GEOMETRY_VERSION,
+            measuredAtUptimeMs = 11L,
+            submittedAtUptimeMs = 12L,
+            viewportIdentity = VIEWPORT,
+        )
+        assertTrue(controller.markPhotoFirstFrameCommitted(IDENTITY, 10L))
+        harness.arm(RecognitionGateId.PROCESSING_GEOMETRY, 10L)
+        controller.onPhotoTransformAvailable(
+            ready = true,
+            currentIdentity = IDENTITY,
+            geometryVersion = GEOMETRY_VERSION,
+            measuredAtUptimeMs = 11L,
+            submittedAtUptimeMs = 12L,
+            viewportIdentity = VIEWPORT,
+        )
+        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(12L))
+
+        assertFalse(controller.onOrbAnchorAvailable(
+            ready = true,
+            currentIdentity = IDENTITY,
+            geometryVersion = GEOMETRY_VERSION - 1L,
+            centerX = 320f,
+            centerY = 440f,
+            radiusPx = 42f,
+            viewportIdentity = VIEWPORT,
+            measuredAtUptimeMs = 13L,
+            submittedAtUptimeMs = 14L,
+        ))
+        val unmet = controller.gateSnapshot(14L)["unmetConditions"] as List<*>
+        assertTrue(unmet.contains("orbAnchorReady"))
+        assertFalse(emitted.any { it.gateId == RecognitionGateId.ORB_ANCHOR })
+    }
+
     @Test fun G15_acceptedAnchorReceiptAllowsOrbWakeToExit() {
         val harness = GateHarness()
         val controller = controller(harness)
@@ -347,8 +508,8 @@ class RecognitionPhotoGateOrderTest {
         harness.arm(RecognitionGateId.PROCESSING_GEOMETRY, 100L)
         controller.onPhotoTransformAvailable(true, IDENTITY, GEOMETRY_VERSION, 50L, 101L, VIEWPORT)
         controller.onOrbAnchorAvailable(true, IDENTITY, GEOMETRY_VERSION, 320f, 440f, 42f, VIEWPORT, 102L, 102L)
-        controller.currentSceneStage(102L)
-        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.currentSceneStage(103L))
+        controller.advanceSceneStage(102L)
+        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.advanceSceneStage(103L))
     }
 
     @Test fun G16_missingParentDefersChildWithoutCreatingPoisonedBlockedRun() {
@@ -436,7 +597,7 @@ class RecognitionPhotoGateOrderTest {
         controller.setStageAdvanceBlockReasonProvider { _, _ ->
             "WAITING_FOR_GATES:PROCESSING_GEOMETRY=NOT_ARMED"
         }
-        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.currentSceneStage(10_000L))
+        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.advanceSceneStage(10_000L))
         assertEquals(
             "WAITING_FOR_GATES:PROCESSING_GEOMETRY=NOT_ARMED",
             events.last { it.action == RecognitionSceneStageEventAction.BLOCKED }.waitingReason,
@@ -451,7 +612,7 @@ class RecognitionPhotoGateOrderTest {
         val events = mutableListOf<RecognitionSceneStageEvent>()
         controller.setStageEventObserver(events::add)
         controller.setStageAdvanceAuthorizer { _, _ -> false }
-        controller.currentSceneStage(10_000L)
+        controller.advanceSceneStage(10_000L)
         assertFalse(events.any {
             it.stage == RecognitionSceneStage.PHOTO_STABLE && it.action == RecognitionSceneStageEventAction.EXITED
         })

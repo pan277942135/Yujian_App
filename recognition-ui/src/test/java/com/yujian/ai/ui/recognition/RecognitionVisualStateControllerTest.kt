@@ -42,12 +42,12 @@ class RecognitionVisualStateControllerTest {
         controller.markPhotoFirstFramePresented(identity, 100L)
         controller.beginStepPreview(RecognitionSceneStage.PHOTO_STABLE, 100L)
         assertEquals(ScenePlaybackMode.MANUAL, controller.mode)
-        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.currentSceneStage(30_100L))
+        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.advanceSceneStage(30_100L))
         assertTrue(controller.previewCompleted)
 
         RecognitionSceneStage.entries.drop(1).forEachIndexed { index, expected ->
             assertEquals(expected, controller.advanceToNextStage(30_100L + index))
-            assertEquals(expected, controller.currentSceneStage(60_000L + index))
+            assertEquals(expected, controller.advanceSceneStage(60_000L + index))
             assertEquals(expected, controller.currentFrame(identity, 60_000L + index, 7L).stage)
         }
         assertEquals(RecognitionSceneStage.RESIDUE_SETTLE, controller.currentStage)
@@ -250,7 +250,7 @@ class RecognitionVisualStateControllerTest {
         controller.onOrbAnchorAvailable(true, identity)
         assertEquals(SceneRunState.FAILED, controller.modelGates.runState)
         assertFalse(controller.resultVisualReady(30_000L))
-        assertEquals(RecognitionSceneStage.RESIDUE_SETTLE, controller.currentSceneStage(30_000L))
+        assertEquals(RecognitionSceneStage.RESIDUE_SETTLE, controller.advanceSceneStage(30_000L))
         assertEquals(null, controller.advanceToNextStage(30_000L))
     }
 
@@ -285,13 +285,13 @@ class RecognitionVisualStateControllerTest {
         controller.onPhotoTransformAvailable(true, identity, geometryVersion = 1L)
         controller.playDiagnosticAuto(0L, 100L)
 
-        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.currentSceneStage(3_099L))
-        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.currentSceneStage(3_100L))
-        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.currentSceneStage(20_000L))
+        assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.advanceSceneStage(3_099L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(3_100L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(20_000L))
 
         controller.onOrbAnchorAvailable(true, identity)
-        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.currentSceneStage(23_000L))
-        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.currentSceneStage(60_000L))
+        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.advanceSceneStage(23_000L))
+        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.advanceSceneStage(60_000L))
     }
 
     @Test fun manualAndAutoKeepTheRecognitionIdentityWhenPlaybackModeChanges() {
@@ -448,19 +448,19 @@ class RecognitionVisualStateControllerTest {
         controller.onOrbAnchorAvailable(true, identity)
 
         assertFalse(controller.onFishContactPathAvailable(
-            pathId, nextMaskSha, 42L, geometryVersion, contact, identity,
+            pathId, nextMaskSha, 42L, geometryVersion, contact, 3_200L, identity,
         ))
         assertFalse(controller.onFishContactPathAvailable(
-            pathId, maskSha, 43L, geometryVersion, contact, identity,
+            pathId, maskSha, 43L, geometryVersion, contact, 3_200L, identity,
         ))
         assertFalse(controller.onFishContactPathAvailable(
-            pathId, maskSha, 42L, geometryVersion + 1L, contact, identity,
+            pathId, maskSha, 42L, geometryVersion + 1L, contact, 3_200L, identity,
         ))
         assertFalse(controller.onFishContactPathAvailable(
-            pathId, maskSha, 42L, geometryVersion, WaterLightPathPoint(.44f, .61f), identity,
+            pathId, maskSha, 42L, geometryVersion, WaterLightPathPoint(.44f, .61f), 3_200L, identity,
         ))
         assertTrue(controller.onFishContactPathAvailable(
-            pathId, maskSha, 42L, geometryVersion, contact, identity,
+            pathId, maskSha, 42L, geometryVersion, contact, 3_200L, identity,
         ))
 
         val frame = controller.currentFrame(identity, 3_200L, geometryVersion)
@@ -499,19 +499,19 @@ class RecognitionVisualStateControllerTest {
 
         controller.beginStepPreview(RecognitionSceneStage.CONTOUR_A, 3_201L)
         controller.onPhotoTransformAvailable(true, identity, geometryVersion = geometryVersion + 1L)
-        assertEquals(RecognitionSceneStage.ORB_RETURN, controller.currentSceneStage(3_202L))
+        assertEquals(RecognitionSceneStage.ORB_RETURN, controller.advanceSceneStage(3_202L))
         assertEquals("WAITING_FOR_ORB_ANCHOR", controller.modelGates.waitingReason)
         // Geometry version 8 invalidates the version 7 anchor. Re-measure the anchor before
         // expecting the return-energy event gate to become the active blocker.
         assertTrue(controller.onOrbAnchorAvailable(true, identity))
-        assertEquals(RecognitionSceneStage.ORB_RETURN, controller.currentSceneStage(3_203L))
+        assertEquals(RecognitionSceneStage.ORB_RETURN, controller.advanceSceneStage(3_203L))
         assertEquals("WAITING_FOR_RETURN_ENERGY_EVENT", controller.modelGates.waitingReason)
         assertFalse(controller.onFishContactPathAvailable(
-            pathId, maskSha, 42L, geometryVersion, contact, identity,
+            pathId, maskSha, 42L, geometryVersion, contact, 3_202L, identity,
         ))
         val nextGeometryPathId = pathId.replace(":$geometryVersion:mask:", ":${geometryVersion + 1L}:mask:")
         assertFalse(controller.onFishContactPathAvailable(
-            nextGeometryPathId, maskSha, 42L, geometryVersion + 1L, contact, identity,
+            nextGeometryPathId, maskSha, 42L, geometryVersion + 1L, contact, 3_203L, identity,
         ))
 
         controller.updateModelJoin(
@@ -526,13 +526,13 @@ class RecognitionVisualStateControllerTest {
             maskVersion = 43L,
         )
         assertFalse(controller.onFishContactPathAvailable(
-            nextGeometryPathId, maskSha, 42L, geometryVersion + 1L, contact, identity,
+            nextGeometryPathId, maskSha, 42L, geometryVersion + 1L, contact, 3_203L, identity,
         ))
         val nextMaskPathId = nextGeometryPathId.replace(
             ":mask:${maskSha.take(16)}:42:", ":mask:${nextMaskSha.take(16)}:43:",
         )
         assertFalse(controller.onFishContactPathAvailable(
-            nextMaskPathId, nextMaskSha, 43L, geometryVersion + 1L, contact, identity,
+            nextMaskPathId, nextMaskSha, 43L, geometryVersion + 1L, contact, 3_203L, identity,
         ))
     }
 
@@ -595,7 +595,7 @@ class RecognitionVisualStateControllerTest {
         assertTrue(ledger.recordFishPath(processingFrame, fishPath, true, maskSha, 42L, contact))
         val fishPathId = requireNotNull(ledger.pathId(processingFrame, maskSha, 42L, contact))
         assertTrue(controller.onFishContactPathAvailable(
-            fishPathId, maskSha, 42L, pathGeometryVersion, contact, runtimeIdentity,
+            fishPathId, maskSha, 42L, pathGeometryVersion, contact, 2_200L, runtimeIdentity,
         ))
         val absorb = EnergyEvent(
             sessionId = runtimeIdentity.sessionId,
@@ -810,11 +810,11 @@ class RecognitionVisualStateControllerTest {
             glyphPathReady = true,
             descriptor = descriptor,
         )
-        controller.onGlyphPathReady(pathReady, identity)
+        controller.onGlyphPathReady(pathReady, observedAtUptimeMs = 800L, currentIdentity = identity)
         controller.onSceneTransitionComplete(RecognitionSceneStage.SPECIES_NAME_REVEAL, identity)
         controller.playProductionTimeline(0L, 0L)
 
-        assertEquals(RecognitionSceneStage.SPECIES_NAME_REVEAL, controller.currentSceneStage(800L))
+        assertEquals(RecognitionSceneStage.SPECIES_NAME_REVEAL, controller.advanceSceneStage(800L))
         assertFalse("Stage time and transition completion cannot stand in for a Canvas draw", controller.acceptedResultHandoffEventsSnapshot().isNotEmpty())
         val receipt = RecognitionGlyphDrawReceipt(
             identity = identity,
@@ -868,7 +868,7 @@ class RecognitionVisualStateControllerTest {
             glyphReadiness = rendered.copy(nameStable = true),
         )
         assertTrue(controller.acceptResultHandoffEvent(event).accepted)
-        assertEquals(RecognitionSceneStage.RESIDUE_SETTLE, controller.currentSceneStage(800L))
+        assertEquals(RecognitionSceneStage.RESIDUE_SETTLE, controller.advanceSceneStage(800L))
     }
 
 }

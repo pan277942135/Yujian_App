@@ -76,7 +76,7 @@ class Stage04ArrivalPathWithoutMaskTest {
             nowMs = 2_075L,
             currentIdentity = fixture.identity,
         )
-        assertEquals(RecognitionSceneStage.ORB_RETURN, fixture.controller.currentSceneStage(2_200L))
+        assertEquals(RecognitionSceneStage.ORB_RETURN, fixture.controller.advanceSceneStage(2_200L))
         assertFalse(fixture.controller.stageTimelineSnapshot().any {
             it.stage in setOf(
                 RecognitionSceneStage.CONTOUR_A,
@@ -103,7 +103,7 @@ class Stage04ArrivalPathWithoutMaskTest {
             nowMs = 2_075L,
             currentIdentity = fixture.identity,
         )
-        assertEquals(RecognitionSceneStage.ORB_RETURN, fixture.controller.currentSceneStage(2_200L))
+        assertEquals(RecognitionSceneStage.ORB_RETURN, fixture.controller.advanceSceneStage(2_200L))
 
         val pathFrame = controllerFrame(fixture.controller, fixture.identity, fixture.geometryVersion, 2_200L)
         val route = requireNotNull(fixture.ledger.exportOrbOnlyReturnPathSnapshot(pathFrame))
@@ -136,7 +136,9 @@ class Stage04ArrivalPathWithoutMaskTest {
             glyphPathReady = true,
             descriptor = glyphDescriptor,
         )
-        fixture.controller.onGlyphPathReady(glyphReadiness, fixture.identity)
+        fixture.controller.onGlyphPathReady(
+            glyphReadiness, observedAtUptimeMs = 2_200L, currentIdentity = fixture.identity,
+        )
 
         val returnFrame = controllerFrame(
             fixture.controller, fixture.identity, resultGeometryVersion, 2_550L,
@@ -220,7 +222,7 @@ class Stage04ArrivalPathWithoutMaskTest {
             acceptedEvent,
         ).accepted)
         assertTrue(fixture.controller.orbReturnComplete())
-        assertEquals(RecognitionSceneStage.ORB_TO_NAME, fixture.controller.currentSceneStage(2_550L))
+        assertEquals(RecognitionSceneStage.ORB_TO_NAME, fixture.controller.advanceSceneStage(2_550L))
         val acceptedCountAfterReturn = fixture.controller.acceptedEnergyEventsSnapshot().size
         val duplicateResult = fixture.controller.recordEnergyEventWithReason(
             acceptedFrame.sceneFrame,
@@ -237,7 +239,7 @@ class Stage04ArrivalPathWithoutMaskTest {
             drawPassSequence = 2L,
         )
         assertTrue(fixture.controller.onOrbCoreDissolveRendered(orbDissolve))
-        assertEquals(RecognitionSceneStage.SPECIES_NAME_REVEAL, fixture.controller.currentSceneStage(3_400L))
+        assertEquals(RecognitionSceneStage.SPECIES_NAME_REVEAL, fixture.controller.advanceSceneStage(3_400L))
         val renderedGlyph = glyphReadiness.copy(
             glyphRevealRendered = true,
             nameStable = false,
@@ -277,7 +279,7 @@ class Stage04ArrivalPathWithoutMaskTest {
                 glyph = renderedGlyph.copy(nameStable = true),
             ),
         ).accepted)
-        assertEquals(RecognitionSceneStage.RESIDUE_SETTLE, fixture.controller.currentSceneStage(4_200L))
+        assertEquals(RecognitionSceneStage.RESIDUE_SETTLE, fixture.controller.advanceSceneStage(4_200L))
         assertTrue(fixture.controller.onResidueRenderComplete(
             RecognitionResidueRenderReceipt(
                 identity = fixture.identity,
@@ -439,6 +441,7 @@ class Stage04ArrivalPathWithoutMaskTest {
                 maskVersion = maskVersion,
                 geometryVersion = fixture.geometryVersion,
                 contactPointNormalizedSource = contact,
+                observedAtUptimeMs = 2_200L,
                 currentIdentity = fixture.identity,
             ),
         )
@@ -462,7 +465,7 @@ class Stage04ArrivalPathWithoutMaskTest {
         )
         assertEquals(EnergyFeedback.ABSORB, absorbEvent.feedback)
         assertTrue(fixture.controller.recordEnergyEventWithReason(absorbFrame.sceneFrame, absorbEvent).accepted)
-        assertEquals(RecognitionSceneStage.CONTOUR_A, fixture.controller.currentSceneStage(2_200L))
+        assertEquals(RecognitionSceneStage.CONTOUR_A, fixture.controller.advanceSceneStage(2_200L))
 
         val snapshotFrame = controllerFrame(fixture.controller, fixture.identity, fixture.geometryVersion, 2_200L)
         val pathSnapshot = requireNotNull(
@@ -471,8 +474,8 @@ class Stage04ArrivalPathWithoutMaskTest {
         assertTrue(pathSnapshot.isValid())
         assertTrue(fixture.controller.onFishPathSnapshot(pathSnapshot, fixture.identity))
 
-        assertEquals(RecognitionSceneStage.CONTOUR_A, fixture.controller.currentSceneStage(2_200L))
-        assertEquals(RecognitionSceneStage.CONTOUR_A, fixture.controller.currentSceneStage(2_650L))
+        assertEquals(RecognitionSceneStage.CONTOUR_A, fixture.controller.advanceSceneStage(2_200L))
+        assertEquals(RecognitionSceneStage.CONTOUR_A, fixture.controller.advanceSceneStage(2_650L))
         assertFalse(requireNotNull(
             controllerFrame(fixture.controller, fixture.identity, fixture.geometryVersion, 2_650L).sceneFrameOverride,
         ).stageEventComplete)
@@ -484,18 +487,18 @@ class Stage04ArrivalPathWithoutMaskTest {
             contourReceipt(fixture, maskSha, maskVersion, fishPathId, RecognitionSceneStage.CONTOUR_A, 2_650L, 1f / 3f, 2L),
             fixture.identity,
         ))
-        assertEquals(RecognitionSceneStage.CONTOUR_B, fixture.controller.currentSceneStage(2_650L))
-        assertEquals(RecognitionSceneStage.CONTOUR_B, fixture.controller.currentSceneStage(3_100L))
+        assertEquals(RecognitionSceneStage.CONTOUR_B, fixture.controller.advanceSceneStage(2_650L))
+        assertEquals(RecognitionSceneStage.CONTOUR_B, fixture.controller.advanceSceneStage(3_100L))
         assertTrue(fixture.controller.onContourRenderComplete(
             contourReceipt(fixture, maskSha, maskVersion, fishPathId, RecognitionSceneStage.CONTOUR_B, 3_100L, 2f / 3f, 3L),
             fixture.identity,
         ))
-        assertEquals(RecognitionSceneStage.CONTOUR_C, fixture.controller.currentSceneStage(3_100L))
+        assertEquals(RecognitionSceneStage.CONTOUR_C, fixture.controller.advanceSceneStage(3_100L))
         assertTrue(fixture.controller.onContourRenderComplete(
             contourReceipt(fixture, maskSha, maskVersion, fishPathId, RecognitionSceneStage.CONTOUR_C, 3_550L, 1f, 4L),
             fixture.identity,
         ))
-        assertEquals(RecognitionSceneStage.FISH_GOLD_PEAK, fixture.controller.currentSceneStage(3_550L))
+        assertEquals(RecognitionSceneStage.FISH_GOLD_PEAK, fixture.controller.advanceSceneStage(3_550L))
         assertTrue(fixture.controller.onFishGoldRenderComplete(
             RecognitionFishGoldRenderReceipt(
                 identity = fixture.identity,
@@ -532,7 +535,8 @@ class Stage04ArrivalPathWithoutMaskTest {
                 glyphPathReady = true,
                 descriptor = glyphDescriptor,
             ),
-            fixture.identity,
+            observedAtUptimeMs = 4_550L,
+            currentIdentity = fixture.identity,
         )
         fixture.controller.setResultGeometryState(
             SceneGeometryState.READY,
@@ -540,7 +544,7 @@ class Stage04ArrivalPathWithoutMaskTest {
             currentIdentity = fixture.identity,
             geometryVersions = setOf(fixture.geometryVersion),
         )
-        assertEquals(RecognitionSceneStage.ORB_RETURN, fixture.controller.currentSceneStage(4_550L))
+        assertEquals(RecognitionSceneStage.ORB_RETURN, fixture.controller.advanceSceneStage(4_550L))
 
         val returnFrame = controllerFrame(fixture.controller, fixture.identity, fixture.geometryVersion, 4_900L)
         val returnEvent = requireNotNull(
@@ -586,7 +590,7 @@ class Stage04ArrivalPathWithoutMaskTest {
             returnFrameAfterReceipt.sceneFrame,
             eventAfterReceipt,
         ).accepted)
-        assertEquals(RecognitionSceneStage.ORB_TO_NAME, fixture.controller.currentSceneStage(4_900L))
+        assertEquals(RecognitionSceneStage.ORB_TO_NAME, fixture.controller.advanceSceneStage(4_900L))
         val visited = fixture.controller.stageTimelineSnapshot().map { it.stage }
         assertTrue(visited.containsAll(listOf(
             RecognitionSceneStage.PATH_TO_FISH,
@@ -640,9 +644,9 @@ class Stage04ArrivalPathWithoutMaskTest {
         controller.onOrbAnchorAvailable(true, identity)
         controller.onDetectorTargetAvailable(true, identity)
 
-        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.currentSceneStage(1_000L))
-        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.currentSceneStage(1_350L))
-        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.currentSceneStage(1_950L))
+        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(1_000L))
+        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.advanceSceneStage(1_350L))
+        assertEquals(RecognitionSceneStage.ORB_RELEASE, controller.advanceSceneStage(1_950L))
 
         val releaseFrame = controllerFrame(controller, identity, geometryVersion, 1_950L)
         val releasePath = WaterLightPathGeometryFactory.between(
@@ -656,7 +660,7 @@ class Stage04ArrivalPathWithoutMaskTest {
         )
         assertEquals(EnergyFeedback.RELEASE, releaseEvent.feedback)
         assertTrue(controller.recordEnergyEventWithReason(releaseFrame.sceneFrame, releaseEvent).accepted)
-        assertEquals(RecognitionSceneStage.PERIMETER_ARRIVAL, controller.currentSceneStage(1_950L))
+        assertEquals(RecognitionSceneStage.PERIMETER_ARRIVAL, controller.advanceSceneStage(1_950L))
 
         val arrivalFrame = controllerFrame(controller, identity, geometryVersion, 2_075L)
         val arrivalGeometry = requireNotNull(
@@ -706,7 +710,7 @@ class Stage04ArrivalPathWithoutMaskTest {
         assertEquals(EnergyEventRejectionReason.EVENT_PATH_INVALID, controller.lastRejectedEnergyEvent?.reason)
         assertTrue(controller.recordEnergyEventWithReason(arrivalFrame.sceneFrame, arriveEvent).accepted)
         assertEquals(EnergyEventRejectionReason.EVENT_PATH_INVALID, controller.lastRejectedEnergyEvent?.reason)
-        assertEquals(RecognitionSceneStage.PATH_TO_FISH, controller.currentSceneStage(2_075L))
+        assertEquals(RecognitionSceneStage.PATH_TO_FISH, controller.advanceSceneStage(2_075L))
         return Fixture(controller, identity, geometryVersion, ledger, transform, arrivalFrame)
     }
 
@@ -756,5 +760,6 @@ class Stage04ArrivalPathWithoutMaskTest {
         renderedContourProgress = renderedProgress,
         contourStrokeDrawn = true,
         drawPassSequence = drawPassSequence,
+        observedAtUptimeMs = nowMs,
     )
 }

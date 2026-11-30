@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import com.yujian.ai.ui.recognition.reveal.RecognitionOrbCoreDissolveReceipt
@@ -543,6 +544,7 @@ fun RecognitionRevealOpticalOverlay(
                     afterglowAlpha = frame.afterglowAlpha,
                     residueCanvasSubmitted = true,
                     drawPassSequence = drawPassSequence,
+                    observedAtUptimeMs = SystemClock.uptimeMillis(),
                 )
                 residueReceiptHandler.post {
                     val accepted = try {
@@ -596,6 +598,7 @@ fun RecognitionRevealOpticalOverlay(
                     renderedPathLength = requireNotNull(orbReturnMeasure).length,
                     pathCanvasSubmitted = returnPathCanvasSubmitted,
                     drawPassSequence = drawPassSequence,
+                    observedAtUptimeMs = SystemClock.uptimeMillis(),
                 )
                 orbReturnReceiptHandler.post {
                     val accepted = try {
@@ -651,6 +654,7 @@ fun RecognitionRevealOpticalOverlay(
                         horizontalStretchProgress = morph,
                         coreAlpha = orbCoreAlpha,
                         drawPassSequence = orbCoreDissolveDrawPassSequence.incrementAndGet(),
+                        observedAtUptimeMs = SystemClock.uptimeMillis(),
                     )
                     orbCoreDissolveHandler.post {
                         val accepted = try {

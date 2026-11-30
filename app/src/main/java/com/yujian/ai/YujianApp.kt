@@ -345,8 +345,10 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
     ): Boolean {
         val tracker = gateDeadlineTracker ?: return false
         val identity = gateIdentity(gateId) ?: return false
-        val current = tracker.snapshot(SystemClock.uptimeMillis()).gates[gateId] ?: return false
+        val observedAt = SystemClock.uptimeMillis()
+        val current = tracker.snapshot(observedAt).gates[gateId] ?: return false
         if (current.status !in setOf(RecognitionGateRunStatus.WAITING, RecognitionGateRunStatus.RETRYING)) return false
+        val acceptedAt = SystemClock.uptimeMillis()
         val spec = RecognitionGateDeadlinePolicyV1.spec(gateId)
         val sequence = gateEventSequence.incrementAndGet()
         val receipt = RecognitionGateReceipt(
@@ -367,11 +369,14 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
             kfId = kfId,
             geometryVersion = geometryVersion ?: identity.geometryVersion,
             contentHash = contentHash,
-            monotonicTimestampMs = eventTimestampUptimeMs,
+            monotonicTimestampMs = acceptedAt,
             resultStatus = resultStatus,
             viewportIdentity = identity.viewportIdentity,
+            measuredAtMonotonicMs = eventTimestampUptimeMs,
+            acceptedAtMonotonicMs = acceptedAt,
+            gateStartedAtMonotonicMs = current.startedAtUptimeMs,
         )
-        val accepted = tracker.acceptReceipt(receipt, SystemClock.uptimeMillis())
+        val accepted = tracker.acceptReceipt(receipt, acceptedAt)
         gateDeadlineWake.trySend(Unit)
         return accepted
     }
@@ -379,6 +384,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
     fun acceptControllerGateProducerEvent(event: RecognitionGateProducerEvent): Boolean {
         val tracker = gateDeadlineTracker ?: return false
         val identity = gateIdentity(event.gateId) ?: return false
+        val observedAt = SystemClock.uptimeMillis()
         if (event.attemptId != identity.attemptId || event.recognitionSessionId != identity.recognitionSessionId ||
             event.photoId != identity.photoId || event.photoIdentityHash != identity.photoIdentityHash
         ) {
@@ -405,7 +411,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
             )
             return false
         }
-        if (tracker.snapshot(SystemClock.uptimeMillis()).gates[event.gateId] == null && event.gateId in setOf(
+        if (tracker.snapshot(observedAt).gates[event.gateId] == null && event.gateId in setOf(
                 RecognitionGateId.REVEAL_DECISION,
                 RecognitionGateId.GLYPH_PATH,
             )
@@ -417,7 +423,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                 val sequence = gateEventSequence.incrementAndGet()
                 val armed = tracker.armOnce(
                     gateId = event.gateId,
-                    nowUptimeMs = event.monotonicTimestampMs,
+                    nowUptimeMs = observedAt,
                     identity = identity,
                     startEvent = RecognitionGateEvent(spec.startEvent, sequence, identity),
                     blocksAutoPlayback = true,
@@ -436,6 +442,15 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                 )
             }
         }
+        val gateRun = tracker.snapshot(SystemClock.uptimeMillis()).gates[event.gateId]
+        if (gateRun?.status?.isActiveForGateArm() != true) {
+            recognitionEvidenceRecorder.recordGateDiagnostic(
+                "GATE_RECEIPT_REJECTED",
+                mapOf("gateId" to event.gateId.name, "reason" to "GATE_NOT_ARMED_OR_NOT_ACTIVE"),
+            )
+            return false
+        }
+        val acceptedAt = SystemClock.uptimeMillis()
         val sequence = gateEventSequence.incrementAndGet()
         val receipt = RecognitionGateReceipt(
             receiptId = "${identity.attemptId}:${event.gateId.name}:$sequence",
@@ -455,11 +470,14 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
             kfId = event.kfId,
             geometryVersion = event.geometryVersion,
             contentHash = event.contentHash,
-            monotonicTimestampMs = event.monotonicTimestampMs,
+            monotonicTimestampMs = acceptedAt,
             resultStatus = event.resultStatus,
             viewportIdentity = event.viewportIdentity,
+            measuredAtMonotonicMs = event.measuredAtMonotonicMs,
+            acceptedAtMonotonicMs = acceptedAt,
+            gateStartedAtMonotonicMs = gateRun.startedAtUptimeMs,
         )
-        val accepted = tracker.acceptReceipt(receipt, SystemClock.uptimeMillis())
+        val accepted = tracker.acceptReceipt(receipt, acceptedAt)
         val acceptedGeometryVersion = event.geometryVersion
         if (accepted && acceptedGeometryVersion != null && event.gateId in setOf(
                 RecognitionGateId.PROCESSING_GEOMETRY,

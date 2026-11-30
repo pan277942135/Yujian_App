@@ -34,6 +34,12 @@ data class RecognitionGateReceipt(
     val monotonicTimestampMs: Long,
     val resultStatus: String,
     val viewportIdentity: String? = null,
+    /** Time the producer measured/presented the source fact, before Gate acceptance. */
+    val measuredAtMonotonicMs: Long = monotonicTimestampMs,
+    /** Time the consumer accepted this immutable receipt into the armed Gate. */
+    val acceptedAtMonotonicMs: Long = monotonicTimestampMs,
+    /** The exact arm time observed by the consumer; null is kept for legacy fixtures. */
+    val gateStartedAtMonotonicMs: Long? = null,
 ) {
     fun identity(): RecognitionGateIdentity = RecognitionGateIdentity(
         attemptId = attemptId,
@@ -66,6 +72,8 @@ data class RecognitionGateProducerEvent(
     val monotonicTimestampMs: Long,
     val resultStatus: String = "ACCEPTED",
     val viewportIdentity: String? = null,
+    /** Producer measurement time; acceptance is recorded separately by the Gate consumer. */
+    val measuredAtMonotonicMs: Long = monotonicTimestampMs,
 )
 
 data class RecognitionGateEvent(
@@ -328,13 +336,18 @@ class RecognitionGateDeadlineTracker(
             return false
         }
         val event = RecognitionGateEvent(spec.successEvent, receipt.eventSequence, receipt.identity())
+        val acceptedAt = receipt.acceptedAtMonotonicMs
+        val measuredAt = receipt.measuredAtMonotonicMs
         if (receipt.receiptId.isBlank() || receipt.receiptType != "PRODUCTION_SUCCESS" ||
             receipt.producerId != spec.producerId || receipt.producerVersion != spec.producerVersion ||
             receipt.recognitionSessionId.isBlank() || receipt.photoId.isBlank() ||
             receipt.sourceEventId.isBlank() || receipt.stageId.isBlank() ||
             receipt.resultStatus !in spec.acceptedReceiptStatuses ||
-            receipt.monotonicTimestampMs < run.startedAt || receipt.monotonicTimestampMs > run.deadline ||
-            receipt.monotonicTimestampMs > nowUptimeMs
+            receipt.monotonicTimestampMs != acceptedAt ||
+            receipt.gateStartedAtMonotonicMs?.let { it != run.startedAt } == true ||
+            measuredAt < 0L ||
+            acceptedAt < run.startedAt || acceptedAt > run.deadline ||
+            acceptedAt > nowUptimeMs || measuredAt > acceptedAt
         ) {
             failRun(receipt.gateId, run, "GATE_RECEIPT_INVALID", "GATE_RECEIPT_INVALID",
                 receipt.eventSequence, nowUptimeMs, "current producer receipt before original deadline", receipt.toString())
