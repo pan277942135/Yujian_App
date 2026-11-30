@@ -643,3 +643,10 @@
 - Exact Main checkpoint `d17b180b486fa14dc45b92be889b1edb77158ac8` passed local six-layer Control Plane Admission and GitHub Actions run `46494011760` (`https://github.com/pan277942135/Yujian_App/actions/runs/46494011760`).
 - Release product source remains immutable tag target `18e1a2ff1043723d4466ef8f5ca504124a5ced33`; no product source changed in the state checkpoint. The APK and ZIP remote re-download/hash verification remains PASS.
 - Full-flow orchestration integration and its twelve same-consumer negative cases remain NOT_RUN; overall status remains PARTIAL/BLOCKED.
+
+## 2026-11-30 — P0 V1.2 task/control-plane registration
+
+- Work ID: `YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2`; task text copied verbatim from the user attachment into `harness/task_contracts/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2.md` (SHA-256 `419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a`). Baseline Main is `8c14b4e97a789489893c3135271fd50428c83977`, confirmed equal to `origin/main`; V1.1 history remains preserved and its documented state is PARTIAL/BLOCKED.
+- Registered the V1.2 task and exact-scope gate against existing recognition-flow and Result features, without changing V1.1's frozen task contract or model/timing contracts. Registry, Phase/Task State Machine and Unified Contract validators pass; 84 tasks, 43 gates, zero structural errors/open gaps.
+- No V1.2 production code or tests have started. New Release publication remains subject to the human N009 gate; this Work's requested APK/ZIP file delivery is separate.
+- `validate_control_plane_sync.py` was invoked while canonical Main files were intentionally modified but uncommitted; it compared the worktree against the old `origin/main` and reported the expected three-file divergence plus the not-yet-indexed task contract. This is a branch-divergence check, not the Main control-plane change validator; it was not retried. The required static validators and post-commit Main Admission are the applicable checks.
