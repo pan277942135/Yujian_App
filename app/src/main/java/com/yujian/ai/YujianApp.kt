@@ -457,12 +457,13 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
             viewportIdentity = event.viewportIdentity,
         )
         val accepted = tracker.acceptReceipt(receipt, SystemClock.uptimeMillis())
-        if (accepted && event.geometryVersion != null && event.gateId in setOf(
+        val acceptedGeometryVersion = event.geometryVersion
+        if (accepted && acceptedGeometryVersion != null && event.gateId in setOf(
                 RecognitionGateId.PROCESSING_GEOMETRY,
                 RecognitionGateId.ORB_ANCHOR,
             )
         ) {
-            acceptedGateGeometryVersions[event.gateId] = event.geometryVersion
+            acceptedGateGeometryVersions[event.gateId] = acceptedGeometryVersion
             event.viewportIdentity?.let { acceptedGateViewportIdentities[event.gateId] = it }
         }
         recognitionEvidenceRecorder.recordGateDiagnostic(
