@@ -237,19 +237,22 @@ jobs:
       - name: Update release notes and upload APK
         run: |
           set -euo pipefail
-          cat > build/release-assets/RELEASE_NOTES.md <<EOF
-          # YuJian P0 V1.1 · 26KF Debug APK
+          python3 - <<'PY'
+          import os, pathlib
+          notes = f"""# YuJian P0 V1.1 · 26KF Debug APK
 
-          - Exact product source: `$SOURCE_SHA`.
-          - APK: `$APK_NAME` — $APK_BYTES bytes — SHA-256 `$APK_SHA`.
-          - GitHub Actions run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID.
+          - Exact product source: `{os.environ['SOURCE_SHA']}`.
+          - APK: `{os.environ['APK_NAME']}` — {os.environ['APK_BYTES']} bytes — SHA-256 `{os.environ['APK_SHA']}`.
+          - GitHub Actions run: {os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}.
           - The APK and delivery ZIP are uploaded and independently re-downloaded for hash verification.
           - Local 682/682 JVM regression and packaged model/Tensor verification passed; Main CI run 46478686125 also passed its JVM, AndroidTest APK compile, package checks, Lint, and Release Kotlin steps.
 
           ## Status: PARTIAL
 
           The required `RecognitionFullFlowOrchestrationIntegrationTest` and its twelve same-consumer negative cases are not present or run. This is a debug candidate; it does not claim device inference, API36, visual, or full-flow acceptance.
-          EOF
+          """
+          pathlib.Path('build/release-assets/RELEASE_NOTES.md').write_text(notes, encoding='utf-8')
+          PY
           gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title 'YuJian P0 V1.1 26KF Debug APK' --notes-file build/release-assets/RELEASE_NOTES.md --prerelease --verify-tag
           gh release upload "$RELEASE_TAG" "build/release-assets/$APK_NAME" --repo "$GITHUB_REPOSITORY"
 
@@ -271,17 +274,22 @@ jobs:
         run: |
           set -euo pipefail
           PACKAGE=build/release-package
-          cat > "$PACKAGE/RELEASE_VERIFICATION.md" <<EOF
-          # GitHub Release Asset Verification
+          python3 - <<'PY'
+          import os, pathlib
+          repo = os.environ['GITHUB_REPOSITORY']
+          tag = os.environ['RELEASE_TAG']
+          verification = f"""# GitHub Release Asset Verification
 
-          - Source SHA: `$SOURCE_SHA`
-          - Tag: `$RELEASE_TAG`
-          - Release URL: `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG`
-          - APK asset: `$APK_NAME` — $APK_BYTES bytes — SHA-256 `$APK_SHA`
+          - Product source SHA: `{os.environ['SOURCE_SHA']}`
+          - Release tag: `{tag}`
+          - Release URL: `https://github.com/{repo}/releases/tag/{tag}`
+          - APK asset: `{os.environ['APK_NAME']}` — {os.environ['APK_BYTES']} bytes — SHA256 `{os.environ['APK_SHA']}`
           - APK was downloaded again from the Release and byte-for-byte / SHA256 verified before this ZIP was assembled.
-          - ZIP SHA256 is intentionally kept outside the archive to avoid a self-referential checksum; the final workflow log reports it after the ZIP re-download.
-          - Release reports `PARTIAL`: full-flow integration test and twelve negative cases are not implemented; no device, API36, or visual checks were run.
-          EOF
+          - This ZIP's SHA256 is recorded outside the archive in the Release asset metadata and Release notes to avoid a self-referential checksum.
+          - Release status is `PARTIAL`: the full-flow integration test and twelve negative cases are incomplete; no device, API36, or visual checks were run.
+          """
+          (pathlib.Path('build/release-package') / 'RELEASE_VERIFICATION.md').write_text(verification, encoding='utf-8')
+          PY
           python3 - <<'PY'
           import hashlib, pathlib
           root = pathlib.Path('build/release-package')

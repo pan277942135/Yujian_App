@@ -1,0 +1,233 @@
+name: Repair P0 V1.1 Release ZIP provenance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repair-verified-zip:
+    name: Repair and verify the existing delivery ZIP
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_SHA: 18e1a2ff1043723d4466ef8f5ca504124a5ced33
+      RELEASE_TAG: v2.4-r1-debug-18e1a2ff
+      APK_NAME: YuJian_P0_V1.1_26KF_Debug_18e1a2ff.apk
+      ZIP_NAME: YuJian_P0_V1.1_26KF_Delivery_18e1a2ff.zip
+      APK_BYTES: '200030771'
+      EXPECTED_APK_SHA: b85c308af068c9f0c49dce858be54c539c88dfc9e90c9650517cbfb6baa0f2c3
+      EXPECTED_OLD_ZIP_SHA: 8034dce16d2069c8d5233157c59f0f6371a070ed009910e1aa2b6f3b40e98600
+    steps:
+      - name: Validate immutable Tag and current asset hashes
+        run: |
+          set -euo pipefail
+          TAG_REF="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG")"
+          TAG_TYPE="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["object"]["type"])' <<<"$TAG_REF")"
+          TAG_OBJECT="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["object"]["sha"])' <<<"$TAG_REF")"
+          if [[ "$TAG_TYPE" == tag ]]; then
+            TAG_OBJECT="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$TAG_OBJECT" --jq .object.sha)"
+          fi
+          test "$TAG_OBJECT" = "$SOURCE_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > build-release.json
+          export SOURCE_SHA RELEASE_TAG APK_NAME ZIP_NAME EXPECTED_APK_SHA EXPECTED_OLD_ZIP_SHA
+          python3 - <<'PY'
+          import json, os, pathlib
+          release = json.loads(pathlib.Path('build-release.json').read_text())
+          assert release['tag_name'] == os.environ['RELEASE_TAG']
+          expected = {os.environ['APK_NAME'], os.environ['ZIP_NAME']}
+          assets = {item['name']: item for item in release['assets']}
+          assert set(assets) == expected, f'unexpected Release asset set: {sorted(assets)}'
+          assert assets[os.environ['APK_NAME']]['digest'] == f"sha256:{os.environ['EXPECTED_APK_SHA']}"
+          assert assets[os.environ['ZIP_NAME']]['digest'] == f"sha256:{os.environ['EXPECTED_OLD_ZIP_SHA']}"
+          print(f"RELEASE_PAGE_URL={release['html_url']}")
+          print('EXISTING_APK_AND_ZIP_IDENTITIES_VERIFIED=PASS')
+          PY
+
+      - name: Download and verify current Release assets
+        run: |
+          set -euo pipefail
+          mkdir -p build/current
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$APK_NAME" --pattern "$ZIP_NAME" --dir build/current
+          test "$(stat -c '%s' "build/current/$APK_NAME")" = "$APK_BYTES"
+          test "$(sha256sum "build/current/$APK_NAME" | awk '{print $1}')" = "$EXPECTED_APK_SHA"
+          test "$(sha256sum "build/current/$ZIP_NAME" | awk '{print $1}')" = "$EXPECTED_OLD_ZIP_SHA"
+          mkdir -p build/package
+          unzip -p "build/current/$ZIP_NAME" app-debug.apk > build/package/app-debug.apk
+          cmp --silent "build/current/$APK_NAME" build/package/app-debug.apk
+          unzip -q "build/current/$ZIP_NAME" -d build/package
+          echo 'EXISTING_APK_AND_ZIP_DOWNLOAD_VERIFICATION=PASS'
+
+      - name: Correct provenance and repackage ZIP
+        run: |
+          set -euo pipefail
+          export APK_BYTES="$(stat -c '%s' "build/current/$APK_NAME")"
+          export ZIP_BYTES_OLD="$(stat -c '%s' "build/current/$ZIP_NAME")"
+          export GITHUB_REPOSITORY GITHUB_RUN_ID GITHUB_SERVER_URL
+          python3 - <<'PY'
+          import hashlib, os, pathlib
+          root = pathlib.Path('build/package')
+          apk = root / 'app-debug.apk'
+          apk_sha = hashlib.sha256(apk.read_bytes()).hexdigest()
+          assert apk_sha == os.environ['EXPECTED_APK_SHA']
+          assert apk.stat().st_size == int(os.environ['APK_BYTES'])
+          release_url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/tag/{os.environ['RELEASE_TAG']}"
+          apk_url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/{os.environ['APK_NAME']}"
+          zip_url = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/{os.environ['ZIP_NAME']}"
+          verification = (
+              '# GitHub Release Asset Verification\n\n'
+              f"- Product source SHA: `{os.environ['SOURCE_SHA']}`\n"
+              f"- Release tag: `{os.environ['RELEASE_TAG']}`\n"
+              f"- Release URL: `{release_url}`\n"
+              f"- APK asset: `{os.environ['APK_NAME']}` — {os.environ['APK_BYTES']} bytes — SHA256 `{apk_sha}`\n"
+              f"- APK direct URL: `{apk_url}`\n"
+              f"- Delivery ZIP: `{os.environ['ZIP_NAME']}`; direct URL: `{zip_url}`\n"
+              f"- Provenance repair run: `{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}`.\n"
+              '- The existing APK and ZIP were downloaded from GitHub and checked against their API SHA256 digests before packaging.\n'
+              '- The corrected ZIP is uploaded and independently re-downloaded for byte-count, SHA256, and byte-for-byte verification.\n'
+              '- The ZIP SHA256 is kept outside the archive in the Release asset metadata, Release notes, and Work State to avoid a self-referential checksum.\n'
+              '- Release status is `PARTIAL`: the full-flow integration test and twelve negative cases are incomplete; no device, API36, or visual checks were run.\n'
+          )
+          (root / 'RELEASE_VERIFICATION.md').write_text(verification, encoding='utf-8')
+
+          report_path = root / 'WORK_FINAL_REPORT.md'
+          report = report_path.read_text(encoding='utf-8')
+          start = '<!-- RELEASE_ASSET_VERIFICATION_BEGIN -->'
+          end = '<!-- RELEASE_ASSET_VERIFICATION_END -->'
+          start_marker = start + '\n'
+          assert start_marker in report and end in report
+          current = report.split(start_marker, 1)[1].split(end, 1)[0]
+          replacement = (
+              f"Release APK `{os.environ['APK_NAME']}` was built from exact product SHA `{os.environ['SOURCE_SHA']}` "
+              f"in GitHub Actions run `46489244357`. APK size `{os.environ['APK_BYTES']}` bytes; SHA256 `{apk_sha}`. "
+              f"The Release URL is `{release_url}`. Direct APK URL: `{apk_url}`. Direct ZIP URL: `{zip_url}`. "
+              f"The pre-repair ZIP digest `{os.environ['EXPECTED_OLD_ZIP_SHA']}` was verified before replacement. "
+              f"This ZIP's final SHA256 is recorded outside the archive in the Release asset metadata and Release notes; "
+              f"the corrected ZIP was re-downloaded and verified by repair run `{os.environ['GITHUB_RUN_ID']}`."
+          )
+          report = report.replace(start_marker + current + end, start_marker + replacement + '\n' + end)
+          report_path.write_text(report, encoding='utf-8')
+
+          rows = []
+          for path in sorted(p for p in root.rglob('*') if p.is_file() and p.name != 'SHA256SUMS.txt'):
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              rows.append(f'{digest}  {path.relative_to(root).as_posix()}')
+          (root / 'SHA256SUMS.txt').write_text('\n'.join(rows) + '\n', encoding='utf-8')
+          PY
+          (cd build/package && sha256sum -c SHA256SUMS.txt)
+          (cd build/package && zip -X -q -r "$GITHUB_WORKSPACE/build/$ZIP_NAME" .)
+          unzip -t "build/$ZIP_NAME" | tail -n 1
+          ZIP_SHA="$(sha256sum "build/$ZIP_NAME" | awk '{print $1}')"
+          ZIP_BYTES="$(stat -c '%s' "build/$ZIP_NAME")"
+          echo "ZIP_SHA=$ZIP_SHA" >> "$GITHUB_ENV"
+          echo "ZIP_BYTES=$ZIP_BYTES" >> "$GITHUB_ENV"
+
+      - name: Upload verified repair candidate before replacing the old ZIP
+        run: |
+          set -euo pipefail
+          CANDIDATE_NAME="${ZIP_NAME%.zip}_REPAIR_CANDIDATE.zip"
+          cp "build/$ZIP_NAME" "build/$CANDIDATE_NAME"
+          gh release upload "$RELEASE_TAG" "build/$CANDIDATE_NAME" --repo "$GITHUB_REPOSITORY"
+          mkdir -p build/candidate-check
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$CANDIDATE_NAME" --dir build/candidate-check
+          test "$(stat -c '%s' "build/candidate-check/$CANDIDATE_NAME")" = "$ZIP_BYTES"
+          test "$(sha256sum "build/candidate-check/$CANDIDATE_NAME" | awk '{print $1}')" = "$ZIP_SHA"
+          cmp --silent "build/$ZIP_NAME" "build/candidate-check/$CANDIDATE_NAME"
+          echo 'REPAIR_CANDIDATE_REMOTE_VERIFICATION=PASS'
+
+      - name: Replace only the verified old ZIP and check both final assets
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > build/pre-replace-release.json
+          OLD_ZIP_ID="$(python3 - <<'PY'
+          import json, os, pathlib
+          release = json.loads(pathlib.Path('build/pre-replace-release.json').read_text())
+          assets = {item['name']: item for item in release['assets']}
+          assert assets[os.environ['ZIP_NAME']]['digest'] == f"sha256:{os.environ['EXPECTED_OLD_ZIP_SHA']}"
+          assert assets[os.environ['APK_NAME']]['size'] == int(os.environ['APK_BYTES'])
+          assert assets[os.environ['APK_NAME']]['digest'] == f"sha256:{os.environ['EXPECTED_APK_SHA']}"
+          print(assets[os.environ['ZIP_NAME']]['id'])
+          PY
+          )"
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$OLD_ZIP_ID"
+          gh release upload "$RELEASE_TAG" "build/$ZIP_NAME" --repo "$GITHUB_REPOSITORY"
+          mkdir -p build/final-verification
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$APK_NAME" --pattern "$ZIP_NAME" --dir build/final-verification
+          test "$(stat -c '%s' "build/final-verification/$APK_NAME")" = "$APK_BYTES"
+          test "$(sha256sum "build/final-verification/$APK_NAME" | awk '{print $1}')" = "$EXPECTED_APK_SHA"
+          test "$(stat -c '%s' "build/final-verification/$ZIP_NAME")" = "$ZIP_BYTES"
+          test "$(sha256sum "build/final-verification/$ZIP_NAME" | awk '{print $1}')" = "$ZIP_SHA"
+          cmp --silent "build/$ZIP_NAME" "build/final-verification/$ZIP_NAME"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > build/final-release.json
+          python3 - <<'PY'
+          import json, os, pathlib
+          release = json.loads(pathlib.Path('build/final-release.json').read_text())
+          assets = {item['name']: item for item in release['assets']}
+          expected = {os.environ['APK_NAME'], os.environ['ZIP_NAME'], f"{os.environ['ZIP_NAME'][:-4]}_REPAIR_CANDIDATE.zip"}
+          assert set(assets) == expected, f'unexpected pre-cleanup asset set: {sorted(assets)}'
+          assert assets[os.environ['APK_NAME']]['digest'] == f"sha256:{os.environ['EXPECTED_APK_SHA']}"
+          assert assets[os.environ['ZIP_NAME']]['digest'] == f"sha256:{os.environ['ZIP_SHA']}"
+          candidate = assets[f"{os.environ['ZIP_NAME'][:-4]}_REPAIR_CANDIDATE.zip"]
+          assert candidate['digest'] == f"sha256:{os.environ['ZIP_SHA']}"
+          print(f"RELEASE_PAGE_URL={release['html_url']}")
+          print(f"APK_DIRECT_DOWNLOAD={assets[os.environ['APK_NAME']]['browser_download_url']}")
+          print(f"APK_BYTES={assets[os.environ['APK_NAME']]['size']}")
+          print(f"APK_SHA256={os.environ['EXPECTED_APK_SHA']}")
+          print(f"ZIP_CANDIDATE_DIRECT_DOWNLOAD={candidate['browser_download_url']}")
+          PY
+          CANDIDATE_ID="$(python3 - <<'PY'
+          import json, os, pathlib
+          release = json.loads(pathlib.Path('build/final-release.json').read_text())
+          name = f"{os.environ['ZIP_NAME'][:-4]}_REPAIR_CANDIDATE.zip"
+          print(next(item['id'] for item in release['assets'] if item['name'] == name))
+          PY
+          )"
+          gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$CANDIDATE_ID"
+          mkdir -p build/final-verification-after-cleanup
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$APK_NAME" --pattern "$ZIP_NAME" --dir build/final-verification-after-cleanup
+          test "$(sha256sum "build/final-verification-after-cleanup/$ZIP_NAME" | awk '{print $1}')" = "$ZIP_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > build/final-release.json
+          python3 - <<'PY'
+          import json, os, pathlib
+          release = json.loads(pathlib.Path('build/final-release.json').read_text())
+          assets = {item['name']: item for item in release['assets']}
+          assert set(assets) == {os.environ['APK_NAME'], os.environ['ZIP_NAME']}
+          assert assets[os.environ['APK_NAME']]['digest'] == f"sha256:{os.environ['EXPECTED_APK_SHA']}"
+          assert assets[os.environ['ZIP_NAME']]['digest'] == f"sha256:{os.environ['ZIP_SHA']}"
+          assert assets[os.environ['ZIP_NAME']]['size'] == int(os.environ['ZIP_BYTES'])
+          assert assets[os.environ['APK_NAME']]['size'] == int(os.environ['APK_BYTES'])
+          print(f"ZIP_DIRECT_DOWNLOAD={assets[os.environ['ZIP_NAME']]['browser_download_url']}")
+          print(f"ZIP_BYTES={assets[os.environ['ZIP_NAME']]['size']}")
+          print(f"ZIP_SHA256={os.environ['ZIP_SHA']}")
+          print('REMOTE_APK_AND_CORRECTED_ZIP_DOWNLOAD_VERIFICATION=PASS')
+          PY
+
+      - name: Publish accurate Release notes
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, pathlib
+          repo = os.environ['GITHUB_REPOSITORY']
+          tag = os.environ['RELEASE_TAG']
+          notes = f"""# YuJian P0 V1.1 · 26KF Debug APK
+
+          - Exact product source SHA: `{os.environ['SOURCE_SHA']}`.
+          - APK: `{os.environ['APK_NAME']}` — {os.environ['APK_BYTES']} bytes — SHA-256 `{os.environ['EXPECTED_APK_SHA']}`.
+          - Delivery ZIP: `{os.environ['ZIP_NAME']}` — {os.environ['ZIP_BYTES']} bytes — SHA-256 `{os.environ['ZIP_SHA']}`.
+          - Both assets were independently re-downloaded and checked for size and SHA256. The ZIP was also compared byte-for-byte.
+          - ZIP provenance repair run: {os.environ['GITHUB_SERVER_URL']}/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}.
+
+          ## Status: PARTIAL
+
+          The required `RecognitionFullFlowOrchestrationIntegrationTest` and its twelve same-consumer negative cases are not present or run. This is a debug candidate; it does not claim device inference, API36, visual, or full-flow acceptance.
+          """
+          pathlib.Path('build/RELEASE_NOTES.md').write_text(notes, encoding='utf-8')
+          PY
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title 'YuJian P0 V1.1 26KF Debug APK' --notes-file build/RELEASE_NOTES.md --prerelease --verify-tag
