@@ -107,6 +107,10 @@ shared_contracts:
     domain: "EXECUTION"
     status: "ACTIVE_CLOSURE"
     refs: ["harness/task_contracts/YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1.md"]
+  YUJIAN-26KF-TRUE-RECOGNITION-TO-RESULT-P0-V1-1:
+    domain: "EXECUTION"
+    status: "ACTIVE_CLOSURE"
+    refs: ["harness/task_contracts/YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1.md"]
   ANDROID-AISTUDIO-FULL-PAGE-RESTORE-V1:
     domain: "DOMAIN"
     status: "ACTIVE_CLOSURE"
@@ -1681,6 +1685,11 @@ gate_contracts:
     contract_refs: ["YUJIAN-26KF-SYSTEM-LEVEL-RECOVERY-V2-4-R1", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE"]
     acceptance_domains: ["system_architecture", "source_call_graph", "async_lifecycle", "root_cause", "recovery_contract", "identity_ownership", "native_lifecycle", "stage_gate", "result_handoff", "evidence_integrity", "unit_test", "fault_injection", "sequential_attempts", "android_test_compile", "lint", "build", "api36_runtime", "apk_provenance"]
     exact_sha_required: true
+  G-YUJIAN-26KF-TRUE-RECOGNITION-TO-RESULT-P0-V1-1:
+    purpose: "Exact-SHA implementation and source/logic/test/APK closure of one real photo-to-Result recognition Attempt under the six frozen contracts, including ORB_ANCHOR measurement acceptance, Mask terminal ownership, real model/Mask/FishPath/Render/Glyph/Handoff identity and evidence-integrity logic. Device, API36 and visual acceptance are excluded and must remain NOT_RUN."
+    contract_refs: ["YUJIAN-26KF-TRUE-RECOGNITION-TO-RESULT-P0-V1-1", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE"]
+    acceptance_domains: ["source_audit", "call_graph", "async_execution", "state_ownership", "root_cause", "model_identity", "mask_gate", "fishpath", "render_receipt", "orb_to_glyph", "result_handoff", "evidence_integrity", "unit_test", "integration_test", "fault_injection", "sequential_attempts", "android_test_compile", "lint", "build", "model_asset", "apk_provenance", "runtime_not_run"]
+    exact_sha_required: true
   G-DET-FISH-V03-ANDROID-PRODUCTION-RELEASE-V1:
     purpose: "Exact-SHA acceptance of the authorized DET_FISH v0.3 Release publication and Android production integration, including immutable ZIP/ONNX/checkpoint provenance, inspected ONNX graph semantics, existing Classifier v0.2 parity, real SlimSAM Mask integration, real Android inference smoke, and APK-internal model hashes. No SAM weights are published; physical-device visual acceptance remains a separate product-owner activity."
     contract_refs: ["MODEL-DET-FISH-V03", "MODEL-RECOGNITION", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE"]
@@ -1922,6 +1931,10 @@ task_contract_bindings:
   YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1:
     contract_refs: ["YUJIAN-26KF-SYSTEM-LEVEL-RECOVERY-V2-4-R1", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE", "G-YUJIAN-26KF-SYSTEM-LEVEL-RECOVERY-V2-4-R1"]
     gate_id: "G-YUJIAN-26KF-SYSTEM-LEVEL-RECOVERY-V2-4-R1"
+    phase: "P6"
+  YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1:
+    contract_refs: ["YUJIAN-26KF-TRUE-RECOGNITION-TO-RESULT-P0-V1-1", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE", "G-YUJIAN-26KF-TRUE-RECOGNITION-TO-RESULT-P0-V1-1"]
+    gate_id: "G-YUJIAN-26KF-TRUE-RECOGNITION-TO-RESULT-P0-V1-1"
     phase: "P6"
   YUJIAN_ANDROID_DET_FISH_V03_PRODUCTION_RELEASE_AND_RUNTIME_INTEGRATION_V1:
     contract_refs: ["MODEL-DET-FISH-V03", "MODEL-RECOGNITION", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE", "G-DET-FISH-V03-ANDROID-PRODUCTION-RELEASE-V1"]
@@ -2263,8 +2276,8 @@ inventory:
   journey_count: 20
   child_surface_count: 81
   route_count: 22
-  task_count: 82
-  gate_count: 41
+  task_count: 83
+  gate_count: 42
   registry_created_from_pr_head: "ebb6b3904feaa0cf26b4fd4b83bc809a397085a2"
   last_synced_feature_matrix_sha: "098dcbacb0550852cf8330f68a2bb0f242a89627"
   last_synced_phase_task_state_machine_sha: "29442f2d89c880cc17c428442a596f76e76449f0"
