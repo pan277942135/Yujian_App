@@ -1,0 +1,327 @@
+name: Publish P0 V1.1 Debug Release Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact immutable product commit to build
+        required: true
+        default: 18e1a2ff1043723d4466ef8f5ca504124a5ced33
+        type: string
+      release_tag:
+        description: Existing release tag; must resolve to source_sha
+        required: true
+        default: v2.4-r1-debug-18e1a2ff
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-publish:
+    name: Build exact-tag APK and verify Release downloads
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout exact product source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          path: source
+          fetch-depth: 0
+
+      - name: Checkout committed delivery reports
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: delivery-main
+          sparse-checkout: harness/reports/YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_P0_V1_1
+          sparse-checkout-cone-mode: true
+
+      - name: Validate source, immutable tag, and empty asset slots
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$RELEASE_TAG" == "v2.4-r1-debug-${SOURCE_SHA:0:8}" ]]
+          test "$(git -C source rev-parse HEAD)" = "$SOURCE_SHA"
+          if ! git -C source show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            git -C source fetch origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          fi
+          test "$(git -C source rev-parse "$RELEASE_TAG^{commit}")" = "$SOURCE_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > build-release.json
+          export SOURCE_SHA RELEASE_TAG
+          python3 - <<'PY'
+          import json, os, pathlib
+          release = json.loads(pathlib.Path('build-release.json').read_text())
+          expected = {
+              f"YuJian_P0_V1.1_26KF_Debug_{os.environ['SOURCE_SHA'][:8]}.apk",
+              f"YuJian_P0_V1.1_26KF_Delivery_{os.environ['SOURCE_SHA'][:8]}.zip",
+          }
+          present = expected.intersection(asset['name'] for asset in release.get('assets', []))
+          assert not present, f'Refusing to overwrite existing Release assets: {sorted(present)}'
+          assert release['tag_name'] == os.environ['RELEASE_TAG']
+          print(f"RELEASE_EXISTS={release['html_url']}")
+          print(f"EXISTING_BINARY_ASSETS={len(release.get('assets', []))}")
+          PY
+
+      - name: Set up Python image verification dependency
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install Pillow for packaged asset checks
+        run: python -m pip install --disable-pip-version-check Pillow==11.3.0
+
+      - name: Bootstrap and verify production recognition assets
+        working-directory: source
+        run: |
+          set -euo pipefail
+          python3 scripts/bootstrap_android_recognition_assets.py
+          python3 scripts/verify_production_model.py
+          python3 scripts/verify_classifier_tensor_binding.py
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Resolve stable SDK AAPT2
+        working-directory: source
+        run: |
+          set -euo pipefail
+          YUJIAN_AAPT2="$ANDROID_HOME/build-tools/35.0.0/aapt2"
+          test -x "$YUJIAN_AAPT2"
+          echo "YUJIAN_AAPT2=$YUJIAN_AAPT2" >> "$GITHUB_ENV"
+
+      - name: Provision CI-only debug signing keystore
+        working-directory: source
+        run: |
+          set -euo pipefail
+          if [[ ! -s debug.keystore ]]; then
+            keytool -genkeypair -noprompt \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey >/dev/null
+
+      - name: Assemble exact-tag Debug APK
+        working-directory: source
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          BUILD_SHA: ${{ inputs.source_sha }}
+        run: >-
+          bash scripts/ci/with-gradle-memory-diagnostics.sh p0-exact-tag-release-apk
+          gradle -Pandroid.aapt2FromMavenOverride="$YUJIAN_AAPT2" :app:assembleDebug
+          --console=plain --stacktrace --no-daemon --max-workers=1
+
+      - name: Verify packaged APK and export model trace
+        working-directory: source
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          python3 scripts/verify_packaged_android_apk.py
+          python3 scripts/verify_classifier_tensor_binding.py --apk "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | sed -n '1p'
+
+      - name: Prepare APK and provenance
+        working-directory: source
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          PACKAGE="$ROOT/build/release-package"
+          ASSETS="$ROOT/build/release-assets"
+          REPORTS="$ROOT/delivery-main/harness/reports/YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_P0_V1_1"
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          APK_NAME="YuJian_P0_V1.1_26KF_Debug_${SOURCE_SHA:0:8}.apk"
+          ZIP_NAME="YuJian_P0_V1.1_26KF_Delivery_${SOURCE_SHA:0:8}.zip"
+          mkdir -p "$PACKAGE" "$ASSETS"
+          cp -a "$REPORTS/." "$PACKAGE/"
+          python3 scripts/export_apk_model_trace.py --apk "$APK" --output-dir "$PACKAGE" --build-sha "$SOURCE_SHA"
+          cp "$APK" "$PACKAGE/app-debug.apk"
+          cp "$APK" "$ASSETS/$APK_NAME"
+          mv "$PACKAGE/APK_BUILD_INFO.txt" "$PACKAGE/LOCAL_APK_BUILD_INFO.txt"
+          APK_SHA=$(sha256sum "$APK" | awk '{print $1}')
+          APK_BYTES=$(stat -c '%s' "$APK")
+          SIGNER_SHA=$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print $2; exit}')
+          PACKAGE_INFO=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | sed -n '1p')
+          export APK_SHA APK_BYTES SIGNER_SHA PACKAGE_INFO APK_NAME ZIP_NAME SOURCE_SHA RELEASE_TAG
+          python3 - <<'PY'
+          import os, pathlib
+          package = pathlib.Path(os.environ['GITHUB_WORKSPACE']) / 'build/release-package'
+          (package / 'APK_BUILD_INFO.txt').write_text(
+              '# Release APK Build Information\n\n'
+              f"- Build status: PASS (`:app:assembleDebug`, GitHub Actions run `{os.environ['GITHUB_RUN_ID']}`)\n"
+              f"- Exact product source SHA: `{os.environ['SOURCE_SHA']}`\n"
+              f"- Immutable release tag: `{os.environ['RELEASE_TAG']}`\n"
+              f"- Release asset: `{os.environ['APK_NAME']}`\n"
+              f"- APK bytes: `{os.environ['APK_BYTES']}`\n"
+              f"- APK SHA256: `{os.environ['APK_SHA']}`\n"
+              f"- APK signer SHA256: `{os.environ['SIGNER_SHA']}`\n"
+              f"- Package/version metadata: `{os.environ['PACKAGE_INFO'].strip()}`\n"
+              '- Environment: GitHub-hosted Ubuntu 24.04, Temurin JDK 17, Gradle 9.3.1, Android Build Tools 35.0.0.\n'
+              '- Packaged APK verification and classifier tensor binding passed; model trace is included.\n'
+              '- Device inference, API36 Emulator, instrumentation execution, PixelCopy, GPU and visual checks were not run.\n'
+              '- The original local-build record is preserved as `LOCAL_APK_BUILD_INFO.txt`.\n',
+              encoding='utf-8')
+          report_path = package / 'WORK_FINAL_REPORT.md'
+          report = report_path.read_text(encoding='utf-8')
+          replacements = {
+              'Release 页面已创建，但代理阻断 `uploads.github.com`，所以二进制资产尚未到达 Release。将由一个默认关闭、手动触发的 GitHub Actions 发布流程从不可变产品 Tag 构建并上传，再从 Release 回下载核验。':
+                  f"Release APK 由 GitHub Actions run `{os.environ['GITHUB_RUN_ID']}` 从不可变 Tag 构建并完成远端回下载校验。该动作不运行 API36、设备或视觉任务；完整 ZIP 回下载校验结果由同一 Run 的最后步骤记录。",
+              '（页面已创建，二进制资产待发布）。': '（页面可读，APK 与 ZIP 资产已发布并核验）。',
+              '（资产 URL 已定，等待 Runner 上传及回下载核验）。': '（资产已上传，独立回下载 SHA256 匹配）。',
+              '首个 CI Artifact 的下载被 GitHub 返回 `Forbidden`；它与本地 APK 分开记录。已创建的预发布无二进制资产；新的手动 Action 将在 GitHub Runner 上从准确 Tag 重建，并检查 Release 里预期资产尚不存在后再上传，不会覆盖现有资产。':
+                  f"Main CI run 46478686125 的 artifact 归档在本执行环境返回 `Forbidden`，因此未使用该归档；本次发布由 GitHub Actions run `{os.environ['GITHUB_RUN_ID']}` 从精确 Tag 构建，上传前确认没有同名资产。",
+              'Release 资产将由独立 Runner 从同一 Tag 重建；远端 SHA 匹配结果会记录在交付 ZIP 内报告和 Work State。':
+                  f"Release APK 由 GitHub Actions run `{os.environ['GITHUB_RUN_ID']}` 从精确 Tag 重建；APK 的远端 SHA 匹配通过，ZIP 最终回下载结果记录在该 Run 和 Work State。",
+          }
+          for old, new in replacements.items():
+              assert old in report, f'missing expected report text: {old[:80]}'
+              report = report.replace(old, new)
+          start = '<!-- RELEASE_ASSET_VERIFICATION_BEGIN -->'
+          end = '<!-- RELEASE_ASSET_VERIFICATION_END -->'
+          verification = (
+              f"Release APK `{os.environ['APK_NAME']}` was built from exact product SHA `{os.environ['SOURCE_SHA']}` "
+              f"in GitHub Actions run `{os.environ['GITHUB_RUN_ID']}`. APK size `{os.environ['APK_BYTES']}` bytes; "
+              f"SHA256 `{os.environ['APK_SHA']}`. The Release URL is `https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/tag/{os.environ['RELEASE_TAG']}`. "
+              f"Direct APK URL: `https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/{os.environ['APK_NAME']}`. "
+              f"Direct ZIP URL: `https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['RELEASE_TAG']}/{os.environ['ZIP_NAME']}`. "
+              'The APK has already been independently downloaded and SHA-checked before this delivery ZIP was prepared; the final workflow step independently downloads and checks both Release assets.'
+          )
+          assert start in report and end in report
+          report = report.replace(start + '\n' + report.split(start + '\n', 1)[1].split(end, 1)[0] + end,
+                                  start + '\n' + verification + '\n' + end)
+          report_path.write_text(report, encoding='utf-8')
+          PY
+          echo "APK_NAME=$APK_NAME" >> "$GITHUB_ENV"
+          echo "ZIP_NAME=$ZIP_NAME" >> "$GITHUB_ENV"
+          echo "APK_SHA=$APK_SHA" >> "$GITHUB_ENV"
+          echo "APK_BYTES=$APK_BYTES" >> "$GITHUB_ENV"
+
+      - name: Update release notes and upload APK
+        run: |
+          set -euo pipefail
+          cat > build/release-assets/RELEASE_NOTES.md <<EOF
+          # YuJian P0 V1.1 · 26KF Debug APK
+
+          - Exact product source: `$SOURCE_SHA`.
+          - APK: `$APK_NAME` — $APK_BYTES bytes — SHA-256 `$APK_SHA`.
+          - GitHub Actions run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID.
+          - The APK and delivery ZIP are uploaded and independently re-downloaded for hash verification.
+          - Local 682/682 JVM regression and packaged model/Tensor verification passed; Main CI run 46478686125 also passed its JVM, AndroidTest APK compile, package checks, Lint, and Release Kotlin steps.
+
+          ## Status: PARTIAL
+
+          The required `RecognitionFullFlowOrchestrationIntegrationTest` and its twelve same-consumer negative cases are not present or run. This is a debug candidate; it does not claim device inference, API36, visual, or full-flow acceptance.
+          EOF
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title 'YuJian P0 V1.1 26KF Debug APK' --notes-file build/release-assets/RELEASE_NOTES.md --prerelease --verify-tag
+          gh release upload "$RELEASE_TAG" "build/release-assets/$APK_NAME" --repo "$GITHUB_REPOSITORY"
+
+      - name: Independently download and verify the APK
+        run: |
+          set -euo pipefail
+          mkdir -p build/release-verification-apk
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$APK_NAME" --dir build/release-verification-apk
+          REMOTE_APK="build/release-verification-apk/$APK_NAME"
+          test "$(stat -c '%s' "$REMOTE_APK")" = "$APK_BYTES"
+          test "$(sha256sum "$REMOTE_APK" | awk '{print $1}')" = "$APK_SHA"
+          cmp --silent "build/release-assets/$APK_NAME" "$REMOTE_APK"
+          echo 'REMOTE_APK_DOWNLOAD_VERIFICATION=PASS'
+
+      - name: Package delivery ZIP with provenance and reports
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          PACKAGE=build/release-package
+          cat > "$PACKAGE/RELEASE_VERIFICATION.md" <<EOF
+          # GitHub Release Asset Verification
+
+          - Source SHA: `$SOURCE_SHA`
+          - Tag: `$RELEASE_TAG`
+          - Release URL: `$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$RELEASE_TAG`
+          - APK asset: `$APK_NAME` — $APK_BYTES bytes — SHA-256 `$APK_SHA`
+          - APK was downloaded again from the Release and byte-for-byte / SHA256 verified before this ZIP was assembled.
+          - ZIP SHA256 is intentionally kept outside the archive to avoid a self-referential checksum; the final workflow log reports it after the ZIP re-download.
+          - Release reports `PARTIAL`: full-flow integration test and twelve negative cases are not implemented; no device, API36, or visual checks were run.
+          EOF
+          python3 - <<'PY'
+          import hashlib, pathlib
+          root = pathlib.Path('build/release-package')
+          rows = []
+          for path in sorted(p for p in root.rglob('*') if p.is_file() and p.name != 'SHA256SUMS.txt'):
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              rows.append(f'{digest}  {path.relative_to(root).as_posix()}')
+          (root / 'SHA256SUMS.txt').write_text('\n'.join(rows) + '\n', encoding='utf-8')
+          PY
+          (cd "$PACKAGE" && sha256sum -c SHA256SUMS.txt)
+          (cd "$PACKAGE" && zip -X -q -r "../$ZIP_NAME" .)
+          unzip -t "build/$ZIP_NAME" | tail -n 1
+          cp "build/$ZIP_NAME" "build/release-assets/$ZIP_NAME"
+          ZIP_SHA=$(sha256sum "build/release-assets/$ZIP_NAME" | awk '{print $1}')
+          ZIP_BYTES=$(stat -c '%s' "build/release-assets/$ZIP_NAME")
+          echo "ZIP_SHA=$ZIP_SHA" >> "$GITHUB_ENV"
+          echo "ZIP_BYTES=$ZIP_BYTES" >> "$GITHUB_ENV"
+
+      - name: Upload delivery ZIP without overwriting assets
+        run: gh release upload "$RELEASE_TAG" "build/release-assets/$ZIP_NAME" --repo "$GITHUB_REPOSITORY"
+
+      - name: Independently download and verify both Release assets
+        run: |
+          set -euo pipefail
+          mkdir -p build/release-verification
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$APK_NAME" --pattern "$ZIP_NAME" --dir build/release-verification
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path('build/release-verification')
+          expected = {
+              os.environ['APK_NAME']: (int(os.environ['APK_BYTES']), os.environ['APK_SHA']),
+              os.environ['ZIP_NAME']: (int(os.environ['ZIP_BYTES']), os.environ['ZIP_SHA']),
+          }
+          for name, (size, digest) in expected.items():
+              path = root / name
+              actual_size = path.stat().st_size
+              actual_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              assert actual_size == size, (name, actual_size, size)
+              assert actual_digest == digest, (name, actual_digest, digest)
+              print(f'REMOTE_ASSET_VERIFIED name={name} bytes={actual_size} sha256={actual_digest}')
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > build/final-release.json
+          python3 - <<'PY'
+          import json, os, pathlib
+          release = json.loads(pathlib.Path('build/final-release.json').read_text())
+          assets = {asset['name']: asset for asset in release['assets']}
+          expected = [os.environ['APK_NAME'], os.environ['ZIP_NAME']]
+          assert all(name in assets for name in expected)
+          assert assets[os.environ['APK_NAME']]['size'] == int(os.environ['APK_BYTES'])
+          assert assets[os.environ['ZIP_NAME']]['size'] == int(os.environ['ZIP_BYTES'])
+          print(f"RELEASE_PAGE_URL={release['html_url']}")
+          print(f"APK_DIRECT_DOWNLOAD={assets[os.environ['APK_NAME']]['browser_download_url']}")
+          print(f"ZIP_DIRECT_DOWNLOAD={assets[os.environ['ZIP_NAME']]['browser_download_url']}")
+          print('REMOTE_APK_AND_ZIP_DOWNLOAD_VERIFICATION=PASS')
+          PY

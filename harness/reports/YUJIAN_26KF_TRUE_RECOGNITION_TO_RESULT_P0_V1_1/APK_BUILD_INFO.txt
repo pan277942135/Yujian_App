@@ -14,7 +14,9 @@
 - Build command: `JAVA_HOME=/tmp/yujian-temurin17 PATH=/tmp/yujian-temurin17/bin:$PATH SOURCE_SHA=18e1a2ff1043723d4466ef8f5ca504124a5ced33 BUILD_SHA=18e1a2ff1043723d4466ef8f5ca504124a5ced33 bash scripts/ci/with-gradle-memory-diagnostics.sh p0-final-18e1-apk ./gradlew --offline --init-script /tmp/yujian-agp-plugin-map.init.gradle :app:assembleDebug --console=plain --stacktrace --no-daemon --max-workers=1`
 - Diagnostic log: `build/diagnostics/gradle-p0-final-18e1-apk.log`
 - Packaged APK checks: APK structure, package/version, debug signature, classifier SHA/Tensor binding, detector SHA/size, SlimSAM encoder/decoder SHA/size, model release snapshot, and APK model trace all PASS.
-- GitHub Actions Main run: pending push; this local APK remains identified separately as built from exact product source `18e1a2ff1043723d4466ef8f5ca504124a5ced33`.
+- GitHub Actions Main run: PASS, run `46478686125`, head `bb185c6936ed689f7b13696be847a22446e6135b`; build, all-source unit tests, AndroidTest APK compile, packaged checks, Android lint, and Release Kotlin compile succeeded. API36/runtime/visual jobs were skipped by task scope.
+- CI Debug artifact name: `YuJian-debug-bb185c6936ed689f7b13696be847a22446e6135b-MODEL_CROP_M1_v0.2`, Actions archive size `196027289` bytes. `gh run download` returned `Forbidden`, so the artifact's internal APK was not read and has no asserted APK SHA/size here.
+- This file describes the independently built local APK from exact product code source `18e1a2ff1043723d4466ef8f5ca504124a5ced33`; its SHA is not the Release asset SHA. Direct upload from this environment is blocked at `uploads.github.com`; the dedicated manual Actions publisher will rebuild from the exact tag, compute the Release APK SHA/size, upload APK + ZIP, and re-download both assets for comparison.
 - Release tag planned: `v2.4-r1-debug-18e1a2ff`
 - Device/model inference, API36 Emulator, instrumentation, visual/GPU checks: NOT RUN.
 - Full-flow JVM orchestration integration test: NOT RUN; overall closure status remains PARTIAL.
