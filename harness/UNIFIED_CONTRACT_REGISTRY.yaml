@@ -599,7 +599,7 @@ feature_contracts:
         authority: "design/pages/recognition/result/motion/Recognition_Result_Motion_Spec_V1.md"
       runtime:
         status: "PARTIAL"
-        authority: "app/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt"
+        authority: "recognition-result-ui/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt"
       evidence:
         status: "PARTIAL"
         authority: "design/pages/recognition/result/review/Recognition_Result_Runtime_Alignment_Review_V1.md"
@@ -2266,6 +2266,6 @@ inventory:
   task_count: 82
   gate_count: 41
   registry_created_from_pr_head: "ebb6b3904feaa0cf26b4fd4b83bc809a397085a2"
-  last_synced_feature_matrix_sha: "256f7872a815d4e33b25f89de7068c1113cd9eb8"
+  last_synced_feature_matrix_sha: "098dcbacb0550852cf8330f68a2bb0f242a89627"
   last_synced_phase_task_state_machine_sha: "29442f2d89c880cc17c428442a596f76e76449f0"
   last_synced_experience_registry_sha: "79b8b0ddb162336ec0bb00ddca101952de6d1f43"

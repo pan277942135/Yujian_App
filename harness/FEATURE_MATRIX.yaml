@@ -408,7 +408,7 @@ features:
         authority: "design/pages/recognition/result/motion/Recognition_Result_Motion_Spec_V1.md"
       runtime:
         status: "PARTIAL"
-        authority: "app/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt"
+        authority: "recognition-result-ui/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt"
       evidence:
         status: "PARTIAL"
         authority: "design/pages/recognition/result/review/Recognition_Result_Runtime_Alignment_Review_V1.md"
@@ -450,7 +450,7 @@ features:
       - "result"
     implementation:
       registered_runtime_status: "PARTIAL"
-      runtime_authority: "app/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt"
+      runtime_authority: "recognition-result-ui/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt"
       execution_task_refs:
         - "YUJIAN_ANDROID_AISTUDIO_FULL_PAGE_RESTORE_AND_MAIN_INTEGRATION_V1"
         - "YUJIAN_LAKE_GLASS_V2_ASSET_PACK_ANDROID_RUNTIME_INTEGRATION_V1"
