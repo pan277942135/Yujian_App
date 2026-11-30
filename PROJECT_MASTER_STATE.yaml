@@ -85,7 +85,7 @@ recognition_main_journey:
 runtime_gates:
   exact_head:
     sha: 44bfec941a08003fa005b45457c442172a08112f
-    admission: Source validators and local Control Plane Admission are being finalized on the state-only checkpoint; product-source checks pass at H1. API36 runtime remains NOT_RUN and is not promoted to PASS.
+    admission: Control Plane Admission PASS on H3. Product-source local checks pass at H1; API36 runtime remains NOT_RUN and is not promoted to PASS.
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
@@ -326,7 +326,7 @@ state_update:
   initialized_at: '2026-11-22T11:07:35Z'
   last_updated_at: '2026-11-30T09:57:38Z'
   note: >-
-    R1 supersedes the canceled V2.4 task. Initial Main was e57371bb0263c59ee1c997ff6e1a98a3b0829fe0; task registration commit d6e72f406898ff9a969a939d8a3476aeb7efc79e and Result Runtime path correction commit 12bd86de0663b8c7519cdc98acca4890bdf90012 are on Main. The stale Result Runtime contract path was corrected and its single admission failure ID 1b6e4cafc2663e722bc9 is recorded FIX_VERIFIED (not a runtime pass). Feature Matrix, Phase Task Machine, Unified Contract (zero open gaps), Control Plane Registry and project state validators pass; fresh Admission after the state checkpoint is pending. Prior Work and all 25 historical issue entries are retained; exhausted failure 45cd7ad706826f20c96e was not retried. GitHub Actions/API read remains blocked by invalid token/proxy 403; Main write permission is unverified.
+    R1 supersedes the canceled V2.4 task. Initial Main was e57371bb0263c59ee1c997ff6e1a98a3b0829fe0; task registration commit d6e72f406898ff9a969a939d8a3476aeb7efc79e and Result Runtime path correction commit 12bd86de0663b8c7519cdc98acca4890bdf90012 are on Main. The stale Result Runtime contract path was corrected and its single admission failure ID 1b6e4cafc2663e722bc9 is recorded FIX_VERIFIED (not a runtime pass). Feature Matrix, Phase Task Machine, Unified Contract (zero open gaps), Control Plane Registry and project state validators pass; fresh Admission after the state checkpoint is pending. Prior Work and all 25 historical issue entries are retained; exhausted failure 45cd7ad706826f20c96e was not retried. GitHub Actions/API read remains blocked by invalid token/proxy 403. Ordinary Main fast-forward push H3 succeeded and remote main was verified; PR #346 head remained unchanged.
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
@@ -499,4 +499,6 @@ r1_delivery_evidence:
   tflite_hard_termination: NOT_VERIFIED
   runtime_evidence_zip: NOT_CREATED
   github_actions_api_read: BLOCKED_INVALID_TOKEN_AND_PROXY_403
+  main_fast_forward_push: PASS at H3 0d414579593c5975a1fef3e1ee3fa1147aa6c91f
+  pr346_head_unchanged: 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336
   overall: PARTIAL

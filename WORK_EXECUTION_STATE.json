@@ -5,18 +5,16 @@
   "blockers": [
     "API36_RUNTIME_NOT_RUN: no Emulator executable/system image and adb reports no attached devices; HUAWEI CMS-AL20 is not connected.",
     "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination is not verified; Encoder native-memory attribution remains unknown without profiler/device evidence.",
-    "GITHUB_ACTIONS_API_READ_BLOCKED: configured GH_TOKEN is invalid and api.github.com CONNECT returns 403; exact-head remote CI cannot be read.",
-    "GITHUB_MAIN_WRITE_UNVERIFIED: ordinary fast-forward push has not yet been attempted."
+    "GITHUB_ACTIONS_API_READ_BLOCKED: configured GH_TOKEN is invalid and api.github.com CONNECT returns 403; exact-head remote CI cannot be read."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-11-30T11:31:36Z",
+  "checkpoint_updated_at": "2026-11-30T11:33:05Z",
   "control_plane_revision": "12bd86de0663b8c7519cdc98acca4890bdf90012",
   "current_work": {
     "blockers": [
       "API36_RUNTIME_NOT_RUN: no Emulator executable/system image and adb reports no attached devices; HUAWEI CMS-AL20 is not connected.",
       "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination is not verified; Encoder native-memory attribution remains unknown without profiler/device evidence.",
-      "GITHUB_ACTIONS_API_READ_BLOCKED: configured GH_TOKEN is invalid and api.github.com CONNECT returns 403; exact-head remote CI cannot be read.",
-      "GITHUB_MAIN_WRITE_UNVERIFIED: ordinary fast-forward push has not yet been attempted."
+      "GITHUB_ACTIONS_API_READ_BLOCKED: configured GH_TOKEN is invalid and api.github.com CONNECT returns 403; exact-head remote CI cannot be read."
     ],
     "canonical_task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
     "exact_head": "44bfec941a08003fa005b45457c442172a08112f",
@@ -987,7 +985,15 @@
     "video_attachment": "302e51a0725b602704363f264b1c70dc.mp4 is available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392; source evidence is historical/pre-fix.",
     "visual_status": "Reference inventory/tokens/mapping/ROIs and diagnostic-only comparisons for six historical captures are recorded under artifacts/26kf_visual_reference_v1. Current source visual acceptance NOT_RUN.",
     "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence.",
-    "audit_reports_commit": "0687ccc093187eb1f29784d56a91498d9bacffb1"
+    "audit_reports_commit": "0687ccc093187eb1f29784d56a91498d9bacffb1",
+    "main_push": {
+      "status": "PASS",
+      "method": "ordinary fast-forward; no force push",
+      "pushed_commit": "0d414579593c5975a1fef3e1ee3fa1147aa6c91f",
+      "remote_main_verified_sha": "0d414579593c5975a1fef3e1ee3fa1147aa6c91f",
+      "pr346_head_before_and_after": "38097b5c5a72beb4fe5d3f9a5a24e6d970e63336",
+      "pr346_modified": false
+    }
   },
   "execution_v2": {
     "current_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
@@ -1438,11 +1444,11 @@
   "requested_task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
   "requested_task_title": "26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1",
   "schema_version": "1.0",
-  "source_sha": "0687ccc093187eb1f29784d56a91498d9bacffb1",
+  "source_sha": "0d414579593c5975a1fef3e1ee3fa1147aa6c91f",
   "stage": "LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN",
   "state_update": {
-    "last_updated_at": "2026-11-30T11:31:36Z",
-    "note": "Product code is H1 44bfec941a08003fa005b45457c442172a08112f. Audit and D09-D12 evidence are committed in state/report checkpoint H2 0687ccc093187eb1f29784d56a91498d9bacffb1; this H3 checkpoint contains only validated Work state provenance. Local exact-H1 results: 677/677 JVM tests, AndroidTest APK compilation, Debug APK, lint, Release Kotlin and packaged-model checks PASS. API36/device runtime NOT_RUN; TFLite hard termination NOT_VERIFIED; Encoder memory root cause UNKNOWN; GitHub Actions API read blocked.",
+    "last_updated_at": "2026-11-30T11:33:05Z",
+    "note": "Product code H1 44bfec941a08003fa005b45457c442172a08112f, audit/report checkpoint H2 0687ccc093187eb1f29784d56a91498d9bacffb1, and state provenance checkpoint H3 0d414579593c5975a1fef3e1ee3fa1147aa6c91f were pushed to Main by ordinary fast-forward; remote main was verified at H3 and PR #346 head remained unchanged at 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336. Exact-H1 local tests/build/APK checks passed. API36/device runtime remains NOT_RUN; TFLite hard termination NOT_VERIFIED; Encoder memory cause UNKNOWN; GitHub Actions API read remains blocked.",
     "previous_checkpoint_snapshot": {
       "last_updated_at": "2026-11-30T08:11:52Z",
       "note": "Exact code baseline cea24b53556fb1c83a65fda8b6da671a75dc68ad is pushed and tagged; Control Plane Admission Run #1727 and Android CI Run #4265 passed. Source-module JVM tests, AndroidTest compilation, Debug APK assembly, classifier/model checks, lint, Release Kotlin and artifact upload passed. The 187 MB artifact archive digest is recorded separately from the APK SHA256; APK file SHA256/bytes remain unverified because authenticated Actions artifact read access is unavailable. PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; comment and closure are blocked by missing authenticated GitHub API write access. API36/device runtime remains NOT_RUN; historical blocker and execution_v2 ledgers are preserved."
