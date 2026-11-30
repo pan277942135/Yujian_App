@@ -44,3 +44,5 @@
 6. 记录关闭 Commit 与仍存风险；**永远不删除历史行**。
 
 主工作树另有未推送状态/日志提交及未跟踪证据的历史报告；不能自动混进生产代码，也不能在未经实际核验时认定这些本地成果仍可访问。
+
+| H23 | Classifier logical tensor names (images / logits) did not match the frozen TFLite FlatBuffer names; real CMS-AL20 API36 evidence records serving_default_args_0 and serving_default_output_0_output, model SHA 29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18, source incident baseline 52aca20a49be6ab0f01d0b635988209cd5d55da0 | SOURCE_FIX_PASS at cf746e152e027e945494ddceee9f94ce63c7d8d3; MODEL_METADATA_PASS from the FlatBuffer gate on the unchanged committed model asset; real current-head interpreter, production Top1, Receipt consumer, API36 and exact-head CI remain PENDING until hosted evidence |

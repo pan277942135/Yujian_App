@@ -146,7 +146,12 @@ def validate_recorded_failures(state):
             if item["source_sha"] in sources:
                 errors.append("duplicate failed source SHA: " + str(key))
             sources.add(item["source_sha"])
-        if len(failures) >= MAX_ATTEMPTS and not issue.get("closed", False) and state.get("status") != "BLOCKED":
+        if (
+            len(failures) >= MAX_ATTEMPTS
+            and not issue.get("closed", False)
+            and issue.get("task_id") == state.get("task_id")
+            and state.get("status") != "BLOCKED"
+        ):
             errors.append("exhausted failure must be BLOCKED: " + str(key))
     return errors
 

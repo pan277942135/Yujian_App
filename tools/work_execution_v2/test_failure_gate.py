@@ -120,6 +120,19 @@ class CanonicalStateGuardTests(unittest.TestCase):
         saved["execution_v2"]["issues"]["forged-id"] = saved["execution_v2"]["issues"].pop(key)
         self.assertTrue(any("does not match" in e for e in validate_recorded_failures(saved)))
 
+    def test_exhausted_historical_issue_does_not_block_unrelated_active_task(self):
+        from failure_gate import validate_recorded_failures
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        record(self.path, event(SHA1))
+        self.advance_source(SHA2)
+        record(self.path, event(SHA2))
+        self.advance_source(SHA3)
+        record(self.path, event(SHA3, "distinct diagnosis"))
+        saved = json.loads(self.path.read_text(encoding="utf-8"))
+        saved["status"] = "RUNNING"
+        saved["task_id"] = "P5-03"
+        self.assertEqual(validate_recorded_failures(saved), [])
+
     def test_cli_returns_nonzero_after_third_failure(self):
         script = CURRENT / "failure_gate.py"
         for i, sha in enumerate((SHA1, SHA2, SHA3), 1):

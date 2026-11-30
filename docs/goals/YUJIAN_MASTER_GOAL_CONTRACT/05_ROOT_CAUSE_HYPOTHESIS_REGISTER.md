@@ -11,6 +11,8 @@
 | R07/H16 ARRIVAL 矩形 | 旧真机左下孤立矩形，路径首尾重合 | `between()` 小于1px退化、Geometry Host 锚点映射/错误重用 | 对同一 PhotoTransform 验证真实路径端点、控制点、闭合/落点及 PixelCopy | HISTORICAL_PENDING_REGRESSION |
 | R08/H13,H17 Evidence | 两份 ZIP 缺 `result_handoff.jsonl`、截图覆盖率低 | 可能是事件未产生、Recorder 未订阅、导出遗漏，不能直接判断哪一环 | 三方对照 ResultProducer/Recorder/Exporter、文件存在性/索引、事件数量、SHA/CRC，错误明确记录 | MISSING_FILE_CONFIRMED; CAUSE_PENDING |
 
+| R09/H23 Classifier tensor binding | HUAWEI CMS-AL20/API36 incident and classifier FlatBuffer: logical images/logits versus runtime serving_default_args_0/serving_default_output_0_output; frozen model SHA 29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18 | Production TensorFlow Lite binding is explicit and strict in cf746e152e027e945494ddceee9f94ce63c7d8d3; current task connects real Input/Output Receipts to pipeline and SessionStore consumer | scripts/verify_classifier_tensor_binding.py PASS against committed asset. Exact-head API36 Interpreter.run(), yellow_catfish Top1, confidence >=0.55, old-Attempt rejection, Receipt acceptance and hosted CI remain pending | SOURCE_FIX_PASS_AT_CF746; MODEL_METADATA_GATE_PASS; REAL_INFERENCE_PENDING |
+
 ### 必须处理的合同冲突
 **STATIC_RESULT vs 冻结 Snapshot Outcome**：当前设计同时存在低置信度业务静态 Result 与仅三个冻结底层 Outcome。任何方案须区分（a）新增非破坏性业务投影层；（b）独立 outcome 枚举的正式修订。不得未经控制面设计审批改变 V1 原始 6 合同、掩盖真实 Mask 质量或通过 ORB_ONLY 伪造静态结果。
 

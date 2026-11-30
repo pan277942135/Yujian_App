@@ -92,6 +92,12 @@ secrets {
 }
 
 dependencies {
+    implementation(project(":application-core"))
+    implementation(project(":recognition-domain"))
+    implementation(project(":recognition-runtime"))
+    implementation(project(":waterlight-renderer"))
+    implementation(project(":recognition-ui"))
+    implementation(project(":recognition-result-ui"))
     val composeBom = platform("androidx.compose:compose-bom:2025.01.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
@@ -120,6 +126,7 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
