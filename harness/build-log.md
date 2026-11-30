@@ -636,3 +636,10 @@
 - The local build APK remains a separate artifact: SHA256 `ec8a836435915fa9bc2865e98586359f79ed196a72ce69d3c3c23ee8422201b0`, 200503176 bytes. It is not the Release APK and its hash is not substituted for the Release asset hash.
 - Status remains `PARTIAL/BLOCKED`: `RecognitionFullFlowOrchestrationIntegrationTest` and the twelve same-consumer negative cases are not implemented/run. No API36, device, visual, GPU or runtime acceptance was run. User-supplied video and Evidence ZIP remain absent and their hashes unverified.
 - State update timestamp: `2026-11-30T19:19:29Z`. The report checkpoint SHA is `14675f313542bf1c8d3017471fb55afb63acc65d`; the dynamic Work State checkpoint follows it.
+
+
+## 2026-11-30 — Finalized Main state checkpoint admission
+
+- Exact Main checkpoint `d17b180b486fa14dc45b92be889b1edb77158ac8` passed local six-layer Control Plane Admission and GitHub Actions run `46494011760` (`https://github.com/pan277942135/Yujian_App/actions/runs/46494011760`).
+- Release product source remains immutable tag target `18e1a2ff1043723d4466ef8f5ca504124a5ced33`; no product source changed in the state checkpoint. The APK and ZIP remote re-download/hash verification remains PASS.
+- Full-flow orchestration integration and its twelve same-consumer negative cases remain NOT_RUN; overall status remains PARTIAL/BLOCKED.
