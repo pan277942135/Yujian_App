@@ -132,6 +132,7 @@ canonical_static_control_plane:
     - "harness/FEATURE_MATRIX.yaml"
     - "harness/PHASE_TASK_STATE_MACHINE.yaml"
     - "harness/UNIFIED_CONTRACT_REGISTRY.yaml"
+    - "harness/task_contracts/YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1.md"
     - "harness/UNIFIED_CONTRACT_SCHEMA_V1.md"
     - "harness/CONTRACT_RESOLUTION_PROTOCOL.md"
     - "harness/STATE_UPDATE_PROTOCOL.md"
