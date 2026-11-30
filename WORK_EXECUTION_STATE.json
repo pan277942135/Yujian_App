@@ -7,10 +7,12 @@
     "The failed module/spec is not visible in anonymous GitHub metadata. Compiler diagnostics artifact 15303830167 is listed, but artifact download requires authenticated GitHub actions:read; api.github.com is denied by this environment network proxy.",
     "No local Android SDK/ADB/Emulator/KVM: local :app compile, APK build, AndroidTest compile, lint, and Release Kotlin compile remain NOT_RUN.",
     "No HUAWEI CMS-AL20 is connected: physical GPU pixel acceptance and five-round device evidence remain NOT_RUN.",
-    "Canonical Work remains BLOCKED by exhausted failure 45cd7ad706826f20c96e (API36_AVD_RESOURCE_GATE / EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512), three recorded failures, unclosed. This Work did not retry that symptom."
+    "Canonical Work remains BLOCKED by exhausted failure 45cd7ad706826f20c96e (API36_AVD_RESOURCE_GATE / EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512), three recorded failures, unclosed. This Work did not retry that symptom.",
+    "Exact-head Debug artifact 15357455158 is uploaded, but authenticated Actions artifact readback is unavailable; APK inner SHA256 and byte size are not verified.",
+    "PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; authenticated GitHub API write access is unavailable for the requested comment and closure."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-11-30T07:26:13Z",
+  "checkpoint_updated_at": "2026-11-30T08:11:52Z",
   "control_plane_revision": "ef6adfdc854a0715c745d916a9b763966bfe85c9",
   "current_work": {
     "blockers": [
@@ -875,7 +877,65 @@
       "source_state_issue_count": 25
     },
     "mainline_static_control_plane_commit": "ef6adfdc854a0715c745d916a9b763966bfe85c9",
-    "mainline_exact_head_ci": "PENDING"
+    "mainline_exact_head_ci": {
+      "status": "PASS",
+      "source_sha": "cea24b53556fb1c83a65fda8b6da671a75dc68ad",
+      "run_id": "46375094171",
+      "run_number": 4265,
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46375094171",
+      "api36_business_smoke": "NOT_RUN_ON_MAIN_BY_WORKFLOW_CONDITION"
+    },
+    "mainline_baseline_finalization": {
+      "code_snapshot_sha": "cea24b53556fb1c83a65fda8b6da671a75dc68ad",
+      "code_snapshot_parent": "ef6adfdc854a0715c745d916a9b763966bfe85c9",
+      "source_pr_head_unchanged": "38097b5c5a72beb4fe5d3f9a5a24e6d970e63336",
+      "android_ci": {
+        "run_id": "46375094171",
+        "run_number": 4265,
+        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46375094171",
+        "conclusion": "SUCCESS"
+      },
+      "control_plane_admission": {
+        "run_id": "46375094200",
+        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46375094200",
+        "conclusion": "SUCCESS"
+      },
+      "android_checks": {
+        "source_module_unit_tests": "PASS",
+        "android_test_apk_compile": "PASS",
+        "debug_apk_assemble": "PASS",
+        "classifier_tensor_binding": "PASS",
+        "packaged_model_and_resources": "PASS",
+        "android_lint": "PASS",
+        "release_kotlin_compile": "PASS",
+        "debug_artifact_upload": "PASS",
+        "api36_business_smoke": "NOT_RUN_ON_MAIN_BY_WORKFLOW_CONDITION"
+      },
+      "debug_artifact": {
+        "id": "15357455158",
+        "name": "YuJian-debug-cea24b53556fb1c83a65fda8b6da671a75dc68ad-MODEL_CROP_M1_v0.2",
+        "ui_reported_archive_size": "187 MB",
+        "archive_sha256": "2fdb75090366b4e78bedf0ead40d02d5124ee48390aba82e8dc9bb93e6c752aa",
+        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46375094171#artifacts",
+        "apk_inner_sha256": null,
+        "apk_file_bytes": null,
+        "readback_status": "BLOCKED_AUTHENTICATED_ACTIONS_READ_REQUIRED"
+      },
+      "tag": {
+        "name": "yujian-mainline-baseline-2026-11-30",
+        "annotated_tag_object_sha": "c58402309d405f27751b168eefacb5b47daf7bc2",
+        "peeled_commit_sha": "cea24b53556fb1c83a65fda8b6da671a75dc68ad",
+        "remote_verified": true
+      },
+      "pr346": {
+        "status": "BLOCKED_AUTHENTICATED_GITHUB_API_WRITE_REQUIRED",
+        "head_sha": "38097b5c5a72beb4fe5d3f9a5a24e6d970e63336",
+        "comment_posted": false,
+        "closed": false
+      },
+      "known_nonblocking_contract_gap": "recognition_result_v1:runtime still references app/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt; current file is in recognition-result-ui; structural_errors=0, open_gaps=1.",
+      "device_runtime": "NOT_RUN"
+    }
   },
   "execution_v2": {
     "current_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
@@ -1235,19 +1295,19 @@
     },
     "schema_version": "1.0"
   },
-  "next_action": "Run exact-HEAD Main CI; verify all Android modules, AndroidTest compilation, lint, Release Kotlin, Debug APK, packaged model identity, size and SHA256.",
+  "next_action": "Reconnect authenticated GitHub Actions read and pull-request write access; verify the uploaded APK SHA256/byte size, then comment on and close PR #346 while retaining its source branch.",
   "phase": "P5",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_MAINLINE_BASELINE_CONSOLIDATION_V1",
   "requested_task_title": "Recent development consolidation and Main-only source baseline",
   "schema_version": "1.0",
-  "source_sha": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
-  "stage": "CODE_SNAPSHOT_COMMITTED_AWAITING_EXACT_HEAD_VALIDATION",
+  "source_sha": "cea24b53556fb1c83a65fda8b6da671a75dc68ad",
+  "stage": "BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE",
   "state_update": {
-    "last_updated_at": "2026-11-29T08:57:49Z",
-    "note": "Run #4261 (workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb; product source 3616382fe718360a794fcfdd668259c983116fa9) failed at Unit tests (all source modules). KVM preflight passed, but the smoke job skipped runner KVM check, exact APK download, APK hash verification and production AUTO smoke. AndroidTest APK/Release Kotlin/Debug APK steps were skipped. Compiler diagnostics artifact metadata is visible but contents cannot be fetched without authenticated GitHub actions:read; api.github.com is blocked by the environment proxy. Local recognition-runtime tests remain 101/101 PASS and API36 Python suites 99/99 PASS, but this is not full regression/runtime evidence. Canonical Work remains BLOCKED by exhausted issue 45cd7ad706826f20c96e; no retry was made."
+    "last_updated_at": "2026-11-30T08:11:52Z",
+    "note": "Exact code baseline cea24b53556fb1c83a65fda8b6da671a75dc68ad is pushed and tagged; Control Plane Admission Run #1727 and Android CI Run #4265 passed. Source-module JVM tests, AndroidTest compilation, Debug APK assembly, classifier/model checks, lint, Release Kotlin and artifact upload passed. The 187 MB artifact archive digest is recorded separately from the APK SHA256; APK file SHA256/bytes remain unverified because authenticated Actions artifact read access is unavailable. PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; comment and closure are blocked by missing authenticated GitHub API write access. API36/device runtime remains NOT_RUN; historical blocker and execution_v2 ledgers are preserved."
   },
-  "status": "RUNNING",
+  "status": "BLOCKED",
   "task_id": "P5-03",
   "work_id": "YUJIAN_MAINLINE_BASELINE_CONSOLIDATION_V1"
 }

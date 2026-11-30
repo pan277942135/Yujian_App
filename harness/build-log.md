@@ -566,3 +566,12 @@
 - Diagnostic artifact contents could not be fetched: GitHub CLI has no authenticated session, public artifact download URLs returned 404, and `api.github.com` access is denied by the active network proxy. Do not infer the failing test or change code based on the aggregate step alone.
 - Local evidence remains: `recognition-runtime` 101/101 JVM tests PASS (G01-G26); seven API36 Python suites 99/99 PASS; smoke harness negative controls PASS. These are not full regression or runtime acceptance. Local Android SDK/ADB/Emulator/KVM and the HUAWEI CMS-AL20 are unavailable. Current-source AUTO, real Mask/Fish Path, GPU pixels, Result 13.5, five-cycle run, APK and runtime Evidence ZIP are NOT_RUN/NOT_DELIVERED.
 - Canonical Work remains BLOCKED by exhausted failure `45cd7ad706826f20c96e` (three recorded `EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512` attempts); that symptom was not retried. Main and PR base are unchanged.
+
+
+## 2026-11-30 — Mainline baseline finalization checkpoint
+
+- Main code snapshot `cea24b53556fb1c83a65fda8b6da671a75dc68ad` is remotely verified and tagged as `yujian-mainline-baseline-2026-11-30`; the annotated tag peels to that code snapshot.
+- Control Plane Admission Run #1727 and exact-head Android CI Run #4265 passed. CI built and uploaded the Debug artifact, passed source-module JVM tests, AndroidTest APK compilation, packaged classifier/model checks, lint, and Release Kotlin compilation. Main’s workflow condition did not run API36 business smoke.
+- GitHub lists artifact `15357455158` at 187 MB with archive digest `2fdb75090366b4e78bedf0ead40d02d5124ee48390aba82e8dc9bb93e6c752aa`. This is not the APK inner digest. APK byte size and SHA256 are unverified because authenticated Actions artifact read access is unavailable.
+- PR #346 remains Draft/Open at unchanged head `38097b5c5a72beb4fe5d3f9a5a24e6d970e63336`. No comment or closure was performed because the session has no authenticated GitHub API write access. The source branch remains preserved.
+- API36 business runtime and HUAWEI device acceptance remain `NOT_RUN`; the overall Work is `BLOCKED` only on external APK readback and PR administration. Historical blockers and execution ledgers are retained.

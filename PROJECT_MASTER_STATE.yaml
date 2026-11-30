@@ -6,7 +6,7 @@ project:
   scope: 'YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2: PHOTO_FIRST_FRAME sequencing, PROCESSING_GEOMETRY/ORB_ANCHOR
     closure, AUTO recovery and exact-head API36 acceptance.'
 state_control:
-  execution_baseline_sha: 21295d95c3213acbe0da1de8557dfdab6ad20ce7
+  execution_baseline_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
   current_branch: main
   current_pr: null
   base_sha: 21295d95c3213acbe0da1de8557dfdab6ad20ce7
@@ -31,9 +31,8 @@ pull_requests:
     base_branch: fix/det-fish-v03-main-runtime-closure
     base_sha: 6ec43662ef76c6ffee8530148098649496ab7fb1
     head_sha: 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336
-    status: DRAFT_OPEN_READ_ONLY_MIGRATION_SOURCE
-    status_source: Source Lock fetch at Mainline baseline intake; this branch is retained read-only and will be closed only after exact-HEAD
-      CI/APK verification.
+    status: DRAFT_OPEN_CLOSE_PENDING_GITHUB_API_AUTH
+    status_source: Exact-HEAD CI and APK artifact upload passed, but this session is signed out of the GitHub API; the PR remains read-only and open until authenticated comment/close access is available.
     previous_state_observation:
       number: 346
       branch: fix/26kf-path-boundary-and-fish-gate-v1
@@ -89,20 +88,38 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: 21295d95c3213acbe0da1de8557dfdab6ad20ce7
-    admission: Mainline source lock captured; control-plane rules are committed, source snapshot and exact-head checks are pending.
+    sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
+    admission: Control Plane Admission passed on the Mainline checkpoint; the code baseline is cea24b53556fb1c83a65fda8b6da671a75dc68ad, with Work state remaining blocked only on authenticated artifact readback and PR administration.
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
       url: https://github.com/pan277942135/Yujian_App/actions/runs/44989215170
       source_sha: 3eb481c1f2ca4053fc58f87729f923fb70ef7f50
+    mainline_android_ci:
+      status: PASS
+      run_id: '46375094171'
+      run_number: 4265
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46375094171
+      source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
+      artifact_name: YuJian-debug-cea24b53556fb1c83a65fda8b6da671a75dc68ad-MODEL_CROP_M1_v0.2
+      artifact_id: '15357455158'
+      artifact_archive_sha256: 2fdb75090366b4e78bedf0ead40d02d5124ee48390aba82e8dc9bb93e6c752aa
+      artifact_ui_size: 187 MB
+      inner_apk_sha256: NOT_READ_AUTH_REQUIRED
+      api36_business_runtime: NOT_RUN
+    control_plane_admission:
+      status: PASS
+      run_id: '46375094200'
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46375094200
   historical_runtime_run:
     rule: Historical results cannot promote current exact HEAD to PASS.
     status: NOT_CONFIRMED
 apk_and_evidence:
-  source_head: 3616382fe718360a794fcfdd668259c983116fa9
-  exact_head_apk: 'No exact-head APK was delivered. Run #46243981070 skipped Debug APK assembly/upload after the aggregate unit-test
-    failure; local APK build is also unavailable because this workspace has no Android SDK. No runtime Evidence ZIP is available.'
+  source_head: cea24b53556fb1c83a65fda8b6da671a75dc68ad
+  exact_head_apk: >-
+    Debug APK built from cea24b53556fb1c83a65fda8b6da671a75dc68ad and uploaded in Android CI Run #4265 as artifact YuJian-debug-cea24b53556fb1c83a65fda8b6da671a75dc68ad-MODEL_CROP_M1_v0.2 (ID 15357455158, GitHub UI size 187 MB,
+    artifact archive SHA256 2fdb75090366b4e78bedf0ead40d02d5124ee48390aba82e8dc9bb93e6c752aa). This digest is for the artifact archive, not the APK. APK byte size and inner SHA256 are
+    not read because this session lacks authenticated Actions artifact access; no local APK attachment or direct Release asset is claimed.
   model_sha256: 29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18
   exact_head_api36_artifact: 'Run #46243981070 at workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb failed before API36 business
     instrumentation. No runtime Evidence ZIP or APK appears in its artifact table. Visible artifacts: resource package 15302997104,
@@ -123,14 +140,15 @@ current_work:
   id: YUJIAN_MAINLINE_BASELINE_CONSOLIDATION_V1
   phase: P5
   task_id: P5-03
-  exact_head: 21295d95c3213acbe0da1de8557dfdab6ad20ce7
-  status: RUNNING
-  stage: CODE_SNAPSHOT_COMMITTED_AWAITING_EXACT_HEAD_VALIDATION
+  exact_head: cea24b53556fb1c83a65fda8b6da671a75dc68ad
+  status: BLOCKED
+  stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
   requested_task_id: YUJIAN_MAINLINE_BASELINE_CONSOLIDATION_V1
   requested_task_title: Recent development consolidation and Main-only source baseline
   blockers:
-  - 'Exact-HEAD Android CI, APK provenance, final Main state checkpoint, tag, and PR #346 closure are pending.'
-  next_action: Run exact-HEAD Main CI, verify module tests and artifacts, then build or fetch the exact-source Debug APK.
+  - GitHub Actions artifact is uploaded, but authenticated artifact readback is unavailable; APK inner SHA256 and byte size remain unverified.
+  - PR #346 remains Draft/Open; posting the requested comment and closing it require authenticated GitHub pull-request write access.
+  next_action: Reconnect authenticated GitHub Actions read and PR write access; verify the uploaded APK checksum, then comment on and close PR #346 without changing its source branch.
 blockers:
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0
@@ -202,6 +220,22 @@ blockers:
   affected_gate: API36 baseline and one-photo 5-second acceptance.
   unblock_condition: Read exact-source runtime evidence or capture the task-specific hosted API36 fixed-photo baseline after Admission.
   independent_work_may_continue: false
+- id: MAINLINE-APK-ACTIONS-READ-001
+  severity: P0
+  area: APK_DELIVERY
+  status: OPEN
+  condition: Exact-head Debug artifact 15357455158 is uploaded, but authenticated GitHub Actions artifact readback is unavailable in this session; the APK inner SHA256 and byte size are unverified.
+  affected_gate: Direct APK download and APK-file checksum verification.
+  unblock_condition: Use an authenticated GitHub session with Actions read permission to download the artifact and verify its APK SHA256/size.
+  independent_work_may_continue: false
+- id: MAINLINE-PR346-CLOSE-AUTH-001
+  severity: P0
+  area: GITHUB_DELIVERY
+  status: OPEN
+  condition: PR #346 remains Draft/Open at unchanged head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; this session has no authenticated GitHub API write access for the requested comment/close.
+  affected_gate: PR #346 final comment and closure.
+  unblock_condition: Use an authenticated GitHub session with Issues/Pull Requests write permission, then comment and close while retaining the source branch.
+  independent_work_may_continue: false
 protected_invariants:
   product_scope:
   - Keep Detector, Classifier, SlimSAM, trusted Mask, P-star, PathLedger and Orb GPU material behavior unchanged unless a failing cross-layer
@@ -269,25 +303,46 @@ next_actions:
   action: Connect HUAWEI CMS-AL20 for physical GPU readback and five-round hardware acceptance; this environment has no device connection.
 - id: MAINLINE-BASELINE-EXACT-HEAD-CI
   owner: Codex
-  status: READY
-  action: Validate the consolidated Main snapshot, build/test the exact source, and capture Debug APK provenance.
+  status: COMPLETED
+  action: Main code snapshot cea24b53556fb1c83a65fda8b6da671a75dc68ad passed Control Plane Admission Run #1727 and Android CI Run #4265; the exact-source Debug artifact was uploaded.
+- id: MAINLINE-BASELINE-APK-READBACK
+  owner: Product Owner
+  status: BLOCKED
+  action: Restore authenticated GitHub Actions read access, download artifact 15357455158, and verify the APK file SHA256 and byte size.
+- id: MAINLINE-BASELINE-PR346-CLOSE
+  owner: Product Owner
+  status: BLOCKED
+  action: Restore authenticated GitHub pull-request write access, comment on and close PR #346, and keep its source branch unchanged.
 completion_rules:
 - Complete applicable deterministic cross-layer tests before final APK packaging.
 - Separate LOGIC_PASS, EMULATOR_PASS, EXACT_HEAD_CI_PASS and DEVICE_QA_PASS.
-- 'Keep PR #346 Open/Draft; never merge or mark ready for review in this Work.'
+- Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-30T07:26:13Z'
-  note: Product source 3616382fe718360a794fcfdd668259c983116fa9 fixes PHOTO_FIRST_FRAME/PROCESSING_GEOMETRY/ORB_ANCHOR Gate order, unified
-    PHOTO_STABLE/ORB_WAKE authorization, receipt-bound readiness, and API36 emulator preflight diagnostics. Local recognition-runtime
-    tests passed 101/101 (G01-G26); seven API36 Python suites passed 99/99; synthetic fail-closed runner harness passed only its negative
-    controls. Exact-head Run Mainline consolidation is running from the Main source lock; all pre-existing blocker and historical runtime
-    records remain retained.
+  last_updated_at: '2026-11-30T08:11:52Z'
+  note: >-
+    Mainline code snapshot cea24b53556fb1c83a65fda8b6da671a75dc68ad is pushed and tagged. Control Plane Admission Run #1727 and Android CI Run #4265 passed; source-module
+    JVM tests, AndroidTest APK compilation, Debug APK assembly, packaged model/Tensor checks, lint, Release Kotlin, and APK artifact upload
+    passed. The 187 MB GitHub Actions artifact archive is visible with digest 2fdb75090366b4e78bedf0ead40d02d5124ee48390aba82e8dc9bb93e6c752aa; the inner APK SHA256/byte size are not read
+    because authenticated Actions artifact access is unavailable. PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; no
+    comment was posted or closure attempted because this session has no authenticated GitHub API write access. API36/device runtime remains
+    NOT_RUN, and historical blockers/ledgers are retained.
   mainline_baseline:
-    stage: RUNNING
-    source_sha: 21295d95c3213acbe0da1de8557dfdab6ad20ce7
+    stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
+    source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
     control_plane_revision: ef6adfdc854a0715c745d916a9b763966bfe85c9
-    updated_at: '2026-11-30T07:26:13Z'
+    android_ci_run_id: '46375094171'
+    android_ci_result: PASS
+    control_plane_run_id: '46375094200'
+    control_plane_result: PASS
+    debug_artifact_id: '15357455158'
+    debug_artifact_name: YuJian-debug-cea24b53556fb1c83a65fda8b6da671a75dc68ad-MODEL_CROP_M1_v0.2
+    debug_artifact_archive_sha256: 2fdb75090366b4e78bedf0ead40d02d5124ee48390aba82e8dc9bb93e6c752aa
+    debug_artifact_ui_size: 187 MB
+    apk_inner_sha256: NOT_READ_AUTH_REQUIRED
+    pr346_status: DRAFT_OPEN_CLOSE_PENDING_GITHUB_API_AUTH
+    tag: yujian-mainline-baseline-2026-11-30
+    updated_at: '2026-11-30T08:11:52Z'
 agent_recovery:
   resume_order:
   - Keep the historical Registry OPEN_GAP unchanged; Admission PASS is recorded on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411
@@ -354,6 +409,26 @@ latest_photo_gate_v2_hosted_run:
   physical_huawei_five_cycle_gpu_acceptance: NOT_RUN
   diagnostic_access: GitHub CLI has no authenticated session; public artifact download routes returned 404 and api.github.com is blocked
     by the environment proxy.
+
+mainline_baseline_delivery:
+  code_snapshot_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
+  control_plane_commit: ef6adfdc854a0715c745d916a9b763966bfe85c9
+  android_ci_run_id: '46375094171'
+  android_ci_result: PASS
+  control_plane_run_id: '46375094200'
+  control_plane_result: PASS
+  debug_artifact_id: '15357455158'
+  debug_artifact_name: YuJian-debug-cea24b53556fb1c83a65fda8b6da671a75dc68ad-MODEL_CROP_M1_v0.2
+  debug_artifact_archive_sha256: 2fdb75090366b4e78bedf0ead40d02d5124ee48390aba82e8dc9bb93e6c752aa
+  debug_artifact_size_ui: 187 MB
+  apk_inner_sha256: NOT_READ_AUTH_REQUIRED
+  tag: yujian-mainline-baseline-2026-11-30
+  tag_peels_to: cea24b53556fb1c83a65fda8b6da671a75dc68ad
+  pr346: DRAFT_OPEN_CLOSE_PENDING_GITHUB_API_AUTH
+  api36_runtime: NOT_RUN
+  ready_for_device_test: true
+  overall_task_complete: false
+
 historical_mainline_transition:
   main_sha_at_source_lock: 21295d95c3213acbe0da1de8557dfdab6ad20ce7
   pr346_source_sha_at_source_lock: 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336
