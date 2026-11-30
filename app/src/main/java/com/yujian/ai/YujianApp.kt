@@ -237,6 +237,9 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
     val terminalLoggedAttempts = remember(activityContext) {
         java.util.Collections.synchronizedSet(mutableSetOf<String>())
     }
+    val scheduledPStarDeadlineAttempts = remember(revealSessionStore) {
+        java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    }
     var subjectResult by remember(revealSessionStore) {
         mutableStateOf(revealSessionStore.snapshot?.subjectResult ?: FishSubjectResult(SubjectStatus.IDLE))
     }
@@ -1116,15 +1119,23 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
 
     fun schedulePStarDeadlineRetry(attemptId: String) {
         val sessionId = recognitionSessionId ?: return
+        if (!scheduledPStarDeadlineAttempts.add(attemptId)) return
         val key = RecognitionRevealKey(sessionId, attemptId)
-        val initial = revealSessionStore.snapshot?.takeIf { it.matches(key) } ?: return
+        val initial = revealSessionStore.snapshot?.takeIf { it.matches(key) } ?: run {
+            scheduledPStarDeadlineAttempts.remove(attemptId)
+            return
+        }
         val remainingMs = (RecognitionAttemptDeadline.DEFAULT_TIMEOUT_MS -
             (SystemClock.uptimeMillis() - initial.attemptStartedUptimeMs)).coerceAtLeast(0L)
         scope.launch {
-            if (remainingMs > 0L) delay(remainingMs)
-            if (activeRecognitionAttemptId != attemptId || currentRoute != "recognizing") return@launch
-            revealSessionStore.expirePendingPathBinding(key, SystemClock.uptimeMillis())
-            retryReadyRecognitionHandoff(attemptId)
+            try {
+                if (remainingMs > 0L) delay(remainingMs)
+                if (activeRecognitionAttemptId != attemptId || currentRoute != "recognizing") return@launch
+                revealSessionStore.expirePendingPathBinding(key, SystemClock.uptimeMillis())
+                retryReadyRecognitionHandoff(attemptId)
+            } finally {
+                scheduledPStarDeadlineAttempts.remove(attemptId)
+            }
         }
     }
 
@@ -1600,6 +1611,13 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                 "CLASSIFIER_RESULT",
                                 RecognitionRevealKey(requireNotNull(recognitionSessionId), attemptId),
                             )
+                            if (result.ready && revealSessionStore.snapshot?.let {
+                                    it.matches(RecognitionRevealKey(requireNotNull(recognitionSessionId), attemptId)) &&
+                                        it.revealDecision == RecognitionRevealDecisionState.WAITING_PSTAR_PATH
+                                } == true
+                            ) {
+                                schedulePStarDeadlineRetry(attemptId)
+                            }
                             if (savedDecision != null) {
                                 productionResult = result
                                 prediction = result.prediction

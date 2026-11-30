@@ -1885,7 +1885,9 @@ class RecognitionRevealProductionRuntimeTest {
                     assertTrue("Poison recovery cannot begin while Native still owns resources",
                         oldNativeReturned && oldCleanupCompleted && oldSessionResourcesClosed &&
                             runtime.state.value.activeNativeRunLeaseCount == 0)
-                    runtime.recoverPoisonedRuntime()
+                    // Exercise the production readiness entrypoint; callers must not need
+                    // a test-only/manual recovery call after a safe poison closure.
+                    runtime.awaitReady()
                     recoveryCompleted = runtime.state.value.state == SlimSamRuntimeState.READY &&
                         !runtime.state.value.nativeSessionPoisoned &&
                         runtime.state.value.sessionGeneration > oldSessionGeneration

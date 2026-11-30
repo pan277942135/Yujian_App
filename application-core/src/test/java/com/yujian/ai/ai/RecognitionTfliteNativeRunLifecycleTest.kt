@@ -25,7 +25,9 @@ class RecognitionTfliteNativeRunLifecycleTest {
 
         assertFalse(lifecycle.nativeReturned(token))
         assertTrue(lifecycle.finish(token))
+        assertFalse(lifecycle.isSafeToReplace())
         lifecycle.confirmSessionClosed()
+        assertTrue(lifecycle.isSafeToReplace())
         assertEquals(
             listOf(
                 RecognitionTfliteNativeState.CREATED,
@@ -60,6 +62,21 @@ class RecognitionTfliteNativeRunLifecycleTest {
     }
 
     @Test
+    fun closeConfirmationIsRejectedWhileNativeOwnsTheSession() {
+        val lifecycle = RecognitionTfliteNativeRunLifecycle("model-session", { 10L })
+        val token = lifecycle.begin("infer-1", "attempt-1", null)
+        assertTrue(lifecycle.startNative(token, 12L, 16L))
+        assertFalse(lifecycle.requestClose())
+        assertThrows(IllegalStateException::class.java) { lifecycle.confirmSessionClosed() }
+        assertFalse(lifecycle.isSafeToReplace())
+
+        assertTrue(lifecycle.nativeReturned(token))
+        assertTrue(lifecycle.finish(token))
+        lifecycle.confirmSessionClosed()
+        assertTrue(lifecycle.isSafeToReplace())
+    }
+
+    @Test
     fun timeoutBeforeNativeSubmissionDoesNotClaimNativeCallStuck() {
         var now = 100L
         val events = mutableListOf<RecognitionTfliteNativeEvent>()
@@ -71,6 +88,34 @@ class RecognitionTfliteNativeRunLifecycleTest {
         assertFalse(lifecycle.isQuarantined())
         assertFalse(events.any { it.state == RecognitionTfliteNativeState.NATIVE_CALL_STUCK })
         assertFalse(lifecycle.finish(token))
+        assertFalse(lifecycle.isSafeToReplace())
         assertTrue(events.any { it.state == RecognitionTfliteNativeState.RESOURCE_RELEASED })
+    }
+
+    @Test
+    fun sessionSlotReplacesOnlyAfterSafeCloseConfirmation() {
+        class FakeSession : AutoCloseable {
+            var safeToReplace = false
+            var closeCalls = 0
+            override fun close() { closeCalls++ }
+        }
+
+        var created = 0
+        val slot = RecognitionTfliteSessionSlot(
+            create = { FakeSession().also { created++ } },
+            safeToReplace = { it.safeToReplace },
+        )
+        val first = slot.current()
+        assertTrue(first === slot.current())
+        assertEquals(0, first.closeCalls)
+        assertEquals(1, created)
+
+        first.safeToReplace = true
+        val second = slot.current()
+        assertFalse(first === second)
+        assertEquals(1, first.closeCalls)
+        assertEquals(2, created)
+        assertTrue(second === slot.current())
+        assertEquals(2, created)
     }
 }

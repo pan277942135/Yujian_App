@@ -130,6 +130,7 @@ class SlimSamRuntimeManager(
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val operationMutex = Mutex()
+    private val recoveryMutex = Mutex()
     private val activeOperations = AtomicInteger(0)
     private val runtimeGeneration = AtomicLong(1L)
     private val preloadLock = Any()
@@ -207,11 +208,16 @@ class SlimSamRuntimeManager(
     }
 
     suspend fun awaitReady() {
-        startPreload()
-        val job = synchronized(preloadLock) { preloadJob }
-        job?.join()
-        val snapshot = mutableState.value
-        if (snapshot.state != SlimSamRuntimeState.READY) {
+        for (readinessPass in 0..1) {
+            if (mutableState.value.state == SlimSamRuntimeState.DEGRADED_POISONED) {
+                recoverPoisonedRuntime()
+            }
+            startPreload()
+            val job = synchronized(preloadLock) { preloadJob }
+            job?.join()
+            val snapshot = mutableState.value
+            if (snapshot.state == SlimSamRuntimeState.READY) return
+            if (snapshot.state == SlimSamRuntimeState.DEGRADED_POISONED && readinessPass == 0) continue
             throw SlimSamModelException(
                 snapshot.errorCode ?: if (snapshot.state == SlimSamRuntimeState.DEGRADED_POISONED)
                     "NATIVE_SESSION_POISONED" else "SLIMSAM_RUNTIME_NOT_READY",
@@ -219,6 +225,7 @@ class SlimSamRuntimeManager(
                 snapshot.stage,
             )
         }
+        throw SlimSamModelException("SLIMSAM_RUNTIME_NOT_READY", "SlimSAM runtime did not reach READY", mutableState.value.stage)
     }
 
     suspend fun prepare(selected: SelectedImage, identity: RecognitionModelIdentity? = null) {
@@ -378,7 +385,8 @@ class SlimSamRuntimeManager(
     }
 
     /** Rebuilds the process Sessions only after the poisoned Native run and old resource close are confirmed. */
-    suspend fun recoverPoisonedRuntime() {
+    suspend fun recoverPoisonedRuntime() = recoveryMutex.withLock {
+        if (mutableState.value.state == SlimSamRuntimeState.READY) return@withLock
         val poisonedState = mutableState.value
         check(poisonedState.state == SlimSamRuntimeState.DEGRADED_POISONED) {
             "SlimSAM runtime recovery is only valid after Native Session poison"

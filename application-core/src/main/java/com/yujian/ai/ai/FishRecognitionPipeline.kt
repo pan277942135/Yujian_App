@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.util.Log
 import com.yujian.ai.model.RecognitionPrediction
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class RecognitionProgress(
     val phase: RecognitionPhase,
@@ -27,7 +29,12 @@ data class ProductionRecognitionResult(
 
 class FishRecognitionPipeline(context: Context) : AutoCloseable {
     private val detector = FishDetectorEngine(context)
-    private val classifier = FishRecognitionEngine(context)
+    private val classifierRunMutex = Mutex()
+    private val classifierSessions = RecognitionTfliteSessionSlot(
+        create = { FishRecognitionEngine(context) },
+        safeToReplace = FishRecognitionEngine::isSafeToReplaceSession,
+    )
+    @Volatile private var closed = false
 
     suspend fun recognize(bitmap: Bitmap): ProductionRecognitionResult =
         recognize(bitmap, onProgress = {})
@@ -43,6 +50,7 @@ class FishRecognitionPipeline(context: Context) : AutoCloseable {
         modelIdentity: RecognitionModelIdentity?,
         onDiagnostic: (String, String, String, Map<String, Any?>, Throwable?) -> Unit = { _, _, _, _, _ -> },
     ): ProductionRecognitionResult {
+        check(!closed) { "RECOGNITION_PIPELINE_CLOSED" }
         if (bitmap.width <= 0 || bitmap.height <= 0) {
             throw RecognitionStageFailureException(
                 RecognitionFailureCode.INVALID_PHOTO_GEOMETRY,
@@ -163,11 +171,16 @@ class FishRecognitionPipeline(context: Context) : AutoCloseable {
         val classifierStart = android.os.SystemClock.uptimeMillis()
         onDiagnostic("CLASSIFIER_START", "CLASSIFIER", "STARTED", mapOf("input_shape" to "[1,3,224,224]", "input_dtype" to "float32"), null)
         return try {
-            val prediction = try {
-                RecognitionModelWatchdog.execute(
-                    modelName = "CLASSIFIER",
-                    identity = modelIdentity,
-                ) { classifier.recognize(crop, traceContext, modelIdentity?.attemptDeadline, modelIdentity) }
+            val (prediction, classifierModelInfo) = try {
+                classifierRunMutex.withLock {
+                    check(!closed) { "RECOGNITION_PIPELINE_CLOSED" }
+                    val classifier = classifierSessions.current()
+                    val prediction = RecognitionModelWatchdog.execute(
+                        modelName = "CLASSIFIER",
+                        identity = modelIdentity,
+                    ) { classifier.recognize(crop, traceContext, modelIdentity?.attemptDeadline, modelIdentity) }
+                    prediction to classifier.modelInfo
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (timeout: RecognitionAttemptNativeTimeoutException) {
@@ -178,7 +191,11 @@ class FishRecognitionPipeline(context: Context) : AutoCloseable {
                 throw RecognitionStageFailureException(RecognitionFailureCode.MODEL_INFERENCE_FAILED, error)
             }
             modelIdentity?.let { identity ->
-                val (inputReceipt, outputReceipt) = validateClassifierReceipts(prediction, identity)
+                val (inputReceipt, outputReceipt) = validateClassifierReceipts(
+                    prediction = prediction,
+                    identity = identity,
+                    model = classifierModelInfo,
+                )
                 onDiagnostic(
                     "CLASSIFIER_RECEIPTS_ACCEPTED",
                     "CLASSIFIER",
@@ -250,15 +267,17 @@ class FishRecognitionPipeline(context: Context) : AutoCloseable {
     }
 
     override fun close() {
+        if (closed) return
+        closed = true
         detector.close()
-        classifier.close()
+        classifierSessions.close()
     }
 
     private fun validateClassifierReceipts(
         prediction: RecognitionPrediction,
         identity: RecognitionModelIdentity,
+        model: ProductionModelInfo,
     ): Pair<RecognitionModelTensorReceipt, RecognitionModelTensorReceipt> {
-        val model = classifier.modelInfo
         val input = requireNotNull(prediction.classifierInputReceipt) { "CLASSIFIER_INPUT_RECEIPT_MISSING" }
         val output = requireNotNull(prediction.classifierOutputReceipt) { "CLASSIFIER_OUTPUT_RECEIPT_MISSING" }
         val expectedCanonicalSha = identity.photoIdentity?.canonicalPixelSha256 ?: identity.photoSha256

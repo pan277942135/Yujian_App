@@ -97,6 +97,9 @@ class FishRecognitionEngine(private val context: Context) : AutoCloseable {
         onEvent = ::recordNativeLifecycleEvent,
     )
 
+    /** True only after the prior synchronous native call returned and Interpreter.close succeeded. */
+    internal fun isSafeToReplaceSession(): Boolean = nativeRunLifecycle.isSafeToReplace()
+
     private fun readProductionModelInfo(): ProductionModelInfo {
         fun assetBytes(name: String): ByteArray = context.assets.open(name).use { it.readBytes() }
         fun shape(source: JSONObject, key: String): List<Int> {

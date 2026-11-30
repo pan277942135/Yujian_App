@@ -49,6 +49,7 @@ internal class RecognitionTfliteNativeRunLifecycle(
     private var quarantined = false
     private var closeRequested = false
     private var sessionClosed = false
+    private var sessionCloseConfirmed = false
     private var sessionClosedEventRecorded = false
     private var lastToken: Token? = null
 
@@ -137,6 +138,8 @@ internal class RecognitionTfliteNativeRunLifecycle(
 
     @Synchronized
     fun confirmSessionClosed() {
+        check(sessionClosed && active == null) { "TFLITE_SESSION_CLOSE_CONFIRMATION_BEFORE_SAFE_CLOSE" }
+        sessionCloseConfirmed = true
         val token = lastToken
         if (sessionClosed && !sessionClosedEventRecorded && token != null) {
             sessionClosedEventRecorded = true
@@ -149,6 +152,10 @@ internal class RecognitionTfliteNativeRunLifecycle(
 
     @Synchronized
     fun hasActiveRun(): Boolean = active != null
+
+    /** A new Interpreter may replace this generation only after native return and close succeed. */
+    @Synchronized
+    fun isSafeToReplace(): Boolean = sessionClosed && sessionCloseConfirmed && active == null
 
     private fun emit(token: Token, state: RecognitionTfliteNativeState, detail: String? = null) {
         onEvent(
@@ -163,5 +170,29 @@ internal class RecognitionTfliteNativeRunLifecycle(
                 detail = detail,
             ),
         )
+    }
+}
+
+/** Serial caller-owned slot; an unsafe generation remains selected and cannot be replaced. */
+internal class RecognitionTfliteSessionSlot<T : AutoCloseable>(
+    private val create: () -> T,
+    private val safeToReplace: (T) -> Boolean,
+) : AutoCloseable {
+    private var current: T? = null
+
+    @Synchronized
+    fun current(): T {
+        val existing = current
+        if (existing == null) {
+            return create().also { current = it }
+        }
+        if (!safeToReplace(existing)) return existing
+        existing.close()
+        return create().also { current = it }
+    }
+
+    @Synchronized
+    override fun close() {
+        current?.close()
     }
 }

@@ -453,6 +453,7 @@ fun RecognitionProcessingScene(
     var pipelineError by remember(sceneKey) { mutableStateOf<Throwable?>(null) }
     var delivered by remember(sceneKey) { mutableStateOf(false) }
     var deliveryInProgress by remember(sceneKey) { mutableStateOf(false) }
+    val handoffDispatchGate = remember(sceneKey) { RecognitionHandoffDispatchGate() }
     var photoFrameCommittedAtMs by remember(sceneKey) { mutableStateOf<Long?>(null) }
     var photoGeometryVersion by remember(sceneKey) { mutableLongStateOf(0L) }
     var photoGeometryMeasuredAtMs by remember(sceneKey) { mutableLongStateOf(0L) }
@@ -504,12 +505,19 @@ fun RecognitionProcessingScene(
     }
     suspend fun dispatchFinished(result: ProductionRecognitionResult): Boolean {
         if (delivered || deliveryInProgress) {
-            Log.w(LOG_TAG, "RESULT_HANDOFF_REJECTED reason=${if (delivered) "ALREADY_DELIVERED" else "DELIVERY_IN_PROGRESS"} stage=${controller.currentStage}")
+            val reason = when {
+                delivered -> "ALREADY_DELIVERED"
+                else -> "DELIVERY_IN_PROGRESS"
+            }
+            Log.w(LOG_TAG, "RESULT_HANDOFF_REJECTED reason=$reason stage=${controller.currentStage}")
             return delivered
+        }
+        if (!handoffDispatchGate.tryBegin()) {
+            Log.w(LOG_TAG, "RESULT_HANDOFF_REJECTED reason=DISPATCH_ALREADY_ATTEMPTED stage=${controller.currentStage}")
+            return false
         }
         deliveryInProgress = true
         try {
-            while (latestPhotoPresentedAtMs == null && currentCoroutineContext().isActive) withFrameNanos { }
             Log.i(LOG_TAG, "RESULT_HANDOFF_ATTEMPT session=${sceneIdentity.sessionId} attempt=${sceneIdentity.attemptId} stage=${controller.currentStage} gate=${controller.gateSnapshot(recognitionMonotonicNowMs())}")
             currentFinishedCallback.value(result)
             val accepted = currentFinishedAcceptedCallback.value(result)
@@ -1296,19 +1304,7 @@ fun RecognitionProcessingScene(
         } else if (!delivered && !manualStepDiagnosticState.value) {
             realPhase = RecognitionPhase.FAILURE
             controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
-            while (isActive && !delivered && !dispatchFinished(result)) delay(250L)
-        }
-    }
-
-    LaunchedEffect(displayMode, playbackRevision, pipelineError, finishedResult) {
-        if (manualStepDiagnosticState.value || delivered || deliveryInProgress) return@LaunchedEffect
-        pipelineError?.let { error ->
-            delivered = true
-            onFailure(error)
-            return@LaunchedEffect
-        }
-        finishedResult?.takeIf { !it.ready }?.let { result ->
-            while (isActive && !delivered && !dispatchFinished(result)) delay(250L)
+            dispatchFinished(result)
         }
     }
 
@@ -1318,7 +1314,7 @@ fun RecognitionProcessingScene(
         if (manualStepDiagnosticState.value || delivered || deliveryInProgress) return@LaunchedEffect
         val result = finishedResult ?: return@LaunchedEffect
         if (!result.ready || revealDecision != RecognitionRevealDecisionState.STATIC_RESULT) return@LaunchedEffect
-        while (isActive && !delivered && !dispatchFinished(result)) delay(250L)
+        dispatchFinished(result)
     }
 
     // The visual clock must remain stable while the real detector/classifier advances.
@@ -1327,7 +1323,10 @@ fun RecognitionProcessingScene(
     LaunchedEffect(sceneKey, phaseOverride, photoFrameCommittedAtMs, displayMode, diagnosticReturnRevision) {
         if (stepDiagnosticActive && playbackController.mode == ScenePlaybackMode.MANUAL &&
             finishedResult?.ready == true
-        ) delivered = false
+        ) {
+            delivered = false
+            handoffDispatchGate.resetForDiagnosticReplay()
+        }
         if (photoFrameCommittedAtMs == null && phaseOverride == null) return@LaunchedEffect
         var lastGateReason: String? = null
         var lastGateLogMs = 0L
@@ -1400,15 +1399,15 @@ fun RecognitionProcessingScene(
                 val fishPathReady = latestRevealDecision.value != RecognitionRevealDecisionState.FISH_FOCUS_READY ||
                     controller.fishPathSnapshotReady()
                 if (nextSceneStage == RecognitionSceneStage.ORB_RETURN && latestFinishedResult.value?.ready == true &&
-                    controller.resultVisualReady(visualNowMs) && fishPathReady && !delivered && !diagnosticStepDisplayState.value) {
+                    controller.resultVisualReady(visualNowMs) && fishPathReady && !delivered &&
+                    !handoffDispatchGate.hasAttempted() && !diagnosticStepDisplayState.value) {
                     // The adaptive beats and real model result are both ready. Result
                     // continues from this same controller frame at ORB_RETURN.
                     Log.i(LOG_TAG, "delivering RESULT_READY at monotonic=$visualNowMs")
                     Log.i(LOG_TAG, "ORB_COMPLETION_START image=${image?.imageId} sha256=${image?.photoSha256}")
                     val accepted = dispatchFinished(requireNotNull(latestFinishedResult.value))
                     if (accepted) break
-                    Log.w(LOG_TAG, "RESULT_HANDOFF_REJECTED; retrying while the same Attempt remains active")
-                    delay(250L)
+                    Log.w(LOG_TAG, "RESULT_HANDOFF_REJECTED reason=APP_CALLBACK_REJECTED; App owns identity-gated retry")
                 }
             }
         } finally {
