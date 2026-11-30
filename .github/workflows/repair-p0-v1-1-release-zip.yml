@@ -20,6 +20,7 @@ jobs:
       APK_NAME: YuJian_P0_V1.1_26KF_Debug_18e1a2ff.apk
       ZIP_NAME: YuJian_P0_V1.1_26KF_Delivery_18e1a2ff.zip
       APK_BYTES: '200030771'
+      EXPECTED_OLD_ZIP_BYTES: '195888430'
       EXPECTED_APK_SHA: b85c308af068c9f0c49dce858be54c539c88dfc9e90c9650517cbfb6baa0f2c3
       EXPECTED_OLD_ZIP_SHA: 8034dce16d2069c8d5233157c59f0f6371a070ed009910e1aa2b6f3b40e98600
     steps:
@@ -44,6 +45,8 @@ jobs:
           assert set(assets) == expected, f'unexpected Release asset set: {sorted(assets)}'
           assert assets[os.environ['APK_NAME']]['digest'] == f"sha256:{os.environ['EXPECTED_APK_SHA']}"
           assert assets[os.environ['ZIP_NAME']]['digest'] == f"sha256:{os.environ['EXPECTED_OLD_ZIP_SHA']}"
+          assert assets[os.environ['APK_NAME']]['size'] == int(os.environ['APK_BYTES'])
+          assert assets[os.environ['ZIP_NAME']]['size'] == int(os.environ['EXPECTED_OLD_ZIP_BYTES'])
           print(f"RELEASE_PAGE_URL={release['html_url']}")
           print('EXISTING_APK_AND_ZIP_IDENTITIES_VERIFIED=PASS')
           PY
@@ -51,16 +54,18 @@ jobs:
       - name: Download and verify current Release assets
         run: |
           set -euo pipefail
+          trap 'rc=$?; printf "::error::Download and verify current Release assets failed (exit=%s, line=%s): %s\n" "$rc" "$LINENO" "$BASH_COMMAND"; exit "$rc"' ERR
           mkdir -p build/current
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern "$APK_NAME" --pattern "$ZIP_NAME" --dir build/current
           test "$(stat -c '%s' "build/current/$APK_NAME")" = "$APK_BYTES"
+          test "$(stat -c '%s' "build/current/$ZIP_NAME")" = "$EXPECTED_OLD_ZIP_BYTES"
           test "$(sha256sum "build/current/$APK_NAME" | awk '{print $1}')" = "$EXPECTED_APK_SHA"
           test "$(sha256sum "build/current/$ZIP_NAME" | awk '{print $1}')" = "$EXPECTED_OLD_ZIP_SHA"
           mkdir -p build/package
-          unzip -p "build/current/$ZIP_NAME" app-debug.apk > build/package/app-debug.apk
-          cmp --silent "build/current/$APK_NAME" build/package/app-debug.apk
           unzip -q "build/current/$ZIP_NAME" -d build/package
+          test -s build/package/app-debug.apk
+          cmp --silent "build/current/$APK_NAME" build/package/app-debug.apk
           echo 'EXISTING_APK_AND_ZIP_DOWNLOAD_VERIFICATION=PASS'
 
       - name: Correct provenance and repackage ZIP
