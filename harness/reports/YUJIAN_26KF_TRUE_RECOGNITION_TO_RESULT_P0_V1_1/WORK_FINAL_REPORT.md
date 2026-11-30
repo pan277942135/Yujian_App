@@ -2,7 +2,7 @@
 
 ## 1. 总体结果
 
-`PARTIAL`。生产代码整改、跨层审计、682 项 JVM 回归、本地 Debug APK 和静态模型资产核验已完成。GitHub Main 已快进推送，产品代码 Tag 已固定。GitHub Actions Main 运行 `46478686125` 成功；Release 页面已创建，但代理阻断 `uploads.github.com`，所以二进制资产尚未到达 Release。将由一个默认关闭、手动触发的 GitHub Actions 发布流程从不可变产品 Tag 构建并上传，再从 Release 回下载核验。按用户要求，本轮没有运行 API 36 Emulator、真机、PixelCopy、视频视觉比较或 GPU 验收。
+`PARTIAL`。生产代码整改、跨层审计、682 项 JVM 回归、精确 Tag Runner APK 构建及静态模型资产核验已完成。APK 和 Delivery ZIP 已发布到预发布 Release，并通过 Runner 与本地的远端重新下载、大小、SHA256 和逐字节核验。ZIP 首次生成的验证摘要含空字段；已先核验旧 ZIP SHA，再由修复流程生成并替换，当前 Release 中只有正确 APK 与 ZIP 两项资产。Main Android CI 运行 `46478686125` 成功；本轮没有运行 API 36 Emulator、真机、PixelCopy、视频视觉比较或 GPU 验收。
 
 未完成的验收项是强制要求的 `RecognitionFullFlowOrchestrationIntegrationTest` 及其同一个生产 Consumer 上的 12 个负向用例。现有生产流程由 Compose/App Gate Consumer、Controller、SessionStore 与 Result Handoff Consumer 分散持有；没有可注入的单一生产 Orchestrator，Result Consumer 依赖 Android Main Looper。不能用绕过生产 Consumer 的拼装测试冒充完整链路，因此不报告 `CODE_CLOSURE_PASS_APK_READY_FOR_DEVICE_TEST`、设备通过或全链路接受。
 
@@ -11,8 +11,9 @@
 - 执行开始时远端 Main：`7c96f71777375bf8e399d47ffe75d2bb3b1d6e43`。它已高于任务文档所列已知基线 `385ffea33b77cbb40946d76cf3277da695b20ce4`。
 - 产品代码提交：`18e1a2ff1043723d4466ef8f5ca504124a5ced33`。
 - 产品提交 Parent：`73768d45b8b262420a968725421f80664b3e1081`。
-- 最终推送的 Main 检查点：`bb185c6936ed689f7b13696be847a22446e6135b`。
-- 推送：普通快进，远端由 `7c96f717` 前进到 `bb185c69`；无强推。
+- 产品代码所在 Main 检查点：`bb185c6936ed689f7b13696be847a22446e6135b`；之后仅添加 Release 工作流和交付状态记录，未再修改 App 生产源码。
+- 产品代码推送：普通快进，远端由 `7c96f717` 前进到 `bb185c69`；无强推。
+- Release 发布工作流及 ZIP provenance 修复的 Main 检查点：`8980ff79fb8d5cb62a57fba94820e2b2cef2b814`。
 - Tag：`v2.4-r1-debug-18e1a2ff`，远端 peeled commit 已核验为产品代码提交 `18e1a2ff1043723d4466ef8f5ca504124a5ced33`。
 - 产品提交之后的 `ff2571ca` 与 `bb185c69` 是报告/控制面检查点，不包含 App 生产源码变化。
 - 最终工作区状态：待最终状态提交后核验。
@@ -87,10 +88,12 @@
 - Package：`com.yujian.ai.uiv2`；versionCode `6`；versionName `2.3.3-orb-wake-v1.1-20261103`。
 - Debug 签名证书 SHA256：`4fcea5e06af643972fb2f5c5af5293523d89080ad1194d6068d26ceb5701a2c6`；APK v2 签名核验通过。
 - APK 结构、YOLOX/TFLite/SlimSAM 资产身份/哈希、分类 Tensor 绑定、模型 Release Snapshot、APK 模型 Trace 均通过；详见 `APK_BUILD_INFO.txt` 与 `MODEL_ASSET_MANIFEST.json`。
-- Release 页面：`https://github.com/pan277942135/Yujian_App/releases/tag/v2.4-r1-debug-18e1a2ff`（页面已创建，二进制资产待发布）。
-- APK 直链：`https://github.com/pan277942135/Yujian_App/releases/download/v2.4-r1-debug-18e1a2ff/YuJian_P0_V1.1_26KF_Debug_18e1a2ff.apk`（资产 URL 已定，等待 Runner 上传及回下载核验）。
-- ZIP 直链：`https://github.com/pan277942135/Yujian_App/releases/download/v2.4-r1-debug-18e1a2ff/YuJian_P0_V1.1_26KF_Delivery_18e1a2ff.zip`（资产 URL 已定，等待 Runner 上传及回下载核验）。
-- 首个 CI Artifact 的下载被 GitHub 返回 `Forbidden`；它与本地 APK 分开记录。已创建的预发布无二进制资产；新的手动 Action 将在 GitHub Runner 上从准确 Tag 重建，并检查 Release 里预期资产尚不存在后再上传，不会覆盖现有资产。
+- Release 页面：`https://github.com/pan277942135/Yujian_App/releases/tag/v2.4-r1-debug-18e1a2ff`（可读，列有 APK 与 ZIP 两项资产）。
+- Release APK：`YuJian_P0_V1.1_26KF_Debug_18e1a2ff.apk`，`200030771` bytes，SHA256 `b85c308af068c9f0c49dce858be54c539c88dfc9e90c9650517cbfb6baa0f2c3`。
+- Release ZIP：`YuJian_P0_V1.1_26KF_Delivery_18e1a2ff.zip`，`195888836` bytes，SHA256 `893a1e1d38fc5bb194a15d7e403b96d591c58deda53f3fbc9934e693be644eb5`。
+- APK 直链：`https://github.com/pan277942135/Yujian_App/releases/download/v2.4-r1-debug-18e1a2ff/YuJian_P0_V1.1_26KF_Debug_18e1a2ff.apk`。
+- ZIP 直链：`https://github.com/pan277942135/Yujian_App/releases/download/v2.4-r1-debug-18e1a2ff/YuJian_P0_V1.1_26KF_Delivery_18e1a2ff.zip`。
+- 发布构建 Run `46489244357` 与 ZIP provenance 修复 Run `46491432449` 均成功。两个资产通过 Release API digest/大小核验、Runner 回下载验证和本地重新下载核验；ZIP 内 `SHA256SUMS.txt` 的 16 项全部通过，内含 APK 与 Release APK 完全一致。首次 Actions artifact 的独立下载曾返回 `Forbidden`；未把该 artifact 当作 Release APK 使用。
 
 ## 8. Evidence 与设备边界
 
@@ -104,9 +107,9 @@
 2. 已验证 FishPath 协调器、Contour/Mask/Glyph/Result 单项契约和 Evidence ZIP Helper；尚未把生产入口至 Result Consumer 的所有模块在一个真实生产编排测试中闭合。
 3. 当前结果是源码审计、JVM 局部逻辑和静态 APK 模型资产证据，不是设备全流通过。
 4. 用户真机测试重点观察 `PHOTO_FIRST_FRAME_PRESENTED`、`ORB_ANCHOR` 的 measured/accepted/gate 时间、Mask terminal owner/state、Decoder 输入身份、`PATH_BIND_ACCEPTED`、Contour A/B/C Render Receipt、1000ms 稳定窗口、原 FishPath Return 身份、真实 Glyph Path/Draw Receipt，以及 13.1–13.5 每项 ACK/Geometry/稳定 Receipt；保存 FIRST_FAILURE 与完整 Evidence ZIP。
-5. 已核验的本地 APK 对应精确产品代码提交 `18e1a2ff1043723d4466ef8f5ca504124a5ced33`，Tag 指向该提交。Release 资产将由独立 Runner 从同一 Tag 重建；远端 SHA 匹配结果会记录在交付 ZIP 内报告和 Work State。
+5. Release Tag `v2.4-r1-debug-18e1a2ff` 指向产品代码提交 `18e1a2ff1043723d4466ef8f5ca504124a5ced33`。Release APK 与 ZIP 的最终 SHA、大小和远端重新下载结论见本节与 `RELEASE_VERIFICATION.md`；ZIP 自身 SHA 存放在 Release 元数据、Release Notes 和 Work State，不写入 ZIP 内以避免自引用。
 
 <!-- RELEASE_ASSET_VERIFICATION_BEGIN -->
-GitHub Release 页面已创建，但 APK/ZIP 尚未上传。受 `uploads.github.com` 网络策略限制，本地上传失败；等待手动触发的 GitHub Runner 发布流程执行并回下载核验。
+Release APK `YuJian_P0_V1.1_26KF_Debug_18e1a2ff.apk`: 200030771 bytes; SHA256 `b85c308af068c9f0c49dce858be54c539c88dfc9e90c9650517cbfb6baa0f2c3`. Release ZIP `YuJian_P0_V1.1_26KF_Delivery_18e1a2ff.zip`: 195888836 bytes; SHA256 `893a1e1d38fc5bb194a15d7e403b96d591c58deda53f3fbc9934e693be644eb5`. Release URL: `https://github.com/pan277942135/Yujian_App/releases/tag/v2.4-r1-debug-18e1a2ff`. Both assets were independently downloaded from GitHub and matched the GitHub API digests, sizes, and local bytes. Publisher run `46489244357`; ZIP repair/verification run `46491432449`. Status remains `PARTIAL` because the full-flow integration test and twelve same-consumer negative cases are not implemented or run.
 <!-- RELEASE_ASSET_VERIFICATION_END -->
 
