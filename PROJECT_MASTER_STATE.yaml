@@ -1,25 +1,25 @@
 schema_version: '1.0'
-state_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_P0_V1_1
+state_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
 project:
   name: YuJian Android App
   repository: pan277942135/Yujian_App
-  scope: 'YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1: 26KF 真实识鱼流程 P0 整改、JVM 回归与 Debug APK 交付。'
+  scope: 'YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2: 生产全链路 Orchestrator、Result 双端事务补偿、正向全流程与 12 个同 Consumer 负向 JVM 测试及 Debug APK 文件交付。'
 state_control:
-  execution_baseline_sha: "d17b180b486fa14dc45b92be889b1edb77158ac8"
+  execution_baseline_sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
   current_branch: main
   current_pr: null
-  base_sha: "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43"
+  base_sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
   state_origin: 'initialized on this Work branch from canonical control-plane definitions; no prior branch-local state existed; migrated
     to Main-only state while preserving historical PR #346 state and issue ledgers'
 source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: "P0 V1.1 product source 18e1a2ff1043723d4466ef8f5ca504124a5ced33 is tagged and delivered as a pre-release. The Release APK SHA256 is b85c308af068c9f0c49dce858be54c539c88dfc9e90c9650517cbfb6baa0f2c3 (200030771 bytes); the verified Delivery ZIP SHA256 is 893a1e1d38fc5bb194a15d7e403b96d591c58deda53f3fbc9934e693be644eb5 (195888836 bytes). Publisher Run 46489244357 and ZIP repair/readback Run 46491432449 passed. Full-flow orchestration integration and twelve same-consumer negative cases remain NOT_RUN, so overall Work is BLOCKED/PARTIAL. API36/device/visual work is excluded; supplied video/Evidence ZIP are absent locally and their hashes remain unverified."
+  evidence_status: "V1.1 remains PARTIAL/BLOCKED with its verified pre-release preserved at source 18e1a2ff1043723d4466ef8f5ca504124a5ced33. V1.2 task text SHA256 419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a is registered at Main 25b109f0c613d9e8c7cc930937170c10b5459328; initial exact-head Admission exposed stale V1.1 dynamic state and state migration is in progress. No V1.2 product code or tests have started. New GitHub Release publication is not authorized absent N009; requested APK/ZIP file delivery will be separate."
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: "d17b180b486fa14dc45b92be889b1edb77158ac8"
+    head_sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
 pull_requests:
   PR346:
     number: 346
@@ -84,8 +84,8 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: "d17b180b486fa14dc45b92be889b1edb77158ac8"
-    admission: "Exact Main state checkpoint d17b180b486fa14dc45b92be889b1edb77158ac8 passed local six-layer Control Plane Admission and GitHub Actions run 46494011760. Product APK source remains immutable tag target 18e1a2ff1043723d4466ef8f5ca504124a5ced33; full-flow logic closure remains BLOCKED."
+    sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
+    admission: "V1.2 static task registration at exact Main 25b109f0c613d9e8c7cc930937170c10b5459328 passed Registry, Feature Matrix, Phase/Task and Unified Contract validation; first full Admission failed only because dynamic Project/Work state still referenced V1.1. Work State migration is in progress; no V1.2 product implementation or tests have run."
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
@@ -104,10 +104,10 @@ runtime_gates:
       inner_apk_sha256: NOT_READ_AUTH_REQUIRED
       api36_business_runtime: NOT_RUN
     control_plane_admission:
-      status: PASS
-      run_id: '46494011760'
-      url: https://github.com/pan277942135/Yujian_App/actions/runs/46494011760
-      exact_head: d17b180b486fa14dc45b92be889b1edb77158ac8
+      status: FAIL_WORK_STATE_STALE
+      exact_head: 25b109f0c613d9e8c7cc930937170c10b5459328
+      failure_id: 387653f0fae41beba925
+      local_result: WORK_EXECUTION_STATE_VALIDATION_FAILED
     p0_v1_1_release_assets:
       status: PASS_REMOTE_DOWNLOAD_AND_SHA256_VERIFIED
       product_source_sha: 18e1a2ff1043723d4466ef8f5ca504124a5ced33
@@ -177,14 +177,14 @@ apk_and_evidence:
     output finite scan 3,772.17ms, output hash 904.55ms, Decoder count 0. Runtime threads and picker activity component are pending
     compact annotation readback; no AUTO PASS claimed.
 current_work:
-  id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
+  id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
   phase: P6
-  task_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
-  exact_head: "d17b180b486fa14dc45b92be889b1edb77158ac8"
-  status: "BLOCKED"
-  stage: "RELEASE_ASSETS_VERIFIED_FULL_FLOW_INTEGRATION_GAP_REMAINS"
-  requested_task_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
-  requested_task_title: '26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1'
+  task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
+  exact_head: "25b109f0c613d9e8c7cc930937170c10b5459328"
+  status: "RECOVERING"
+  stage: "STATE_MIGRATION_AFTER_V1_2_REGISTRATION"
+  requested_task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
+  requested_task_title: '生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付 V1.2'
   prior_work_snapshot:
     id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
     exact_head: 44bfec941a08003fa005b45457c442172a08112f
@@ -193,11 +193,17 @@ current_work:
     stage: LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN
     note: R1 source fix and local 677/677 history are retained; API36/device runtime, native-memory attribution and hard TFLite termination remain unverified.
   blockers:
-    - The required RecognitionFullFlowOrchestrationIntegrationTest and its twelve same-consumer negative cases were not run; full-flow logic closure is incomplete.
-    - Task-supplied device video and Evidence ZIP are unavailable locally; their expected hashes remain unverified and no device reproduction is claimed.
-    - TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device execution is outside this Work.
-  next_action: "Implement RecognitionFullFlowOrchestrationIntegrationTest and twelve same-consumer negative cases; keep P0 V1.1 BLOCKED/PARTIAL until they pass."
+    - V1_2_ADMISSION_STATE_RECOVERY: First Admission at task-registration Main 25b109f0c613d9e8c7cc930937170c10b5459328 failed because the dynamic state still pointed to V1.1; migrate state and rerun admission before product work.
+  next_action: "Complete the V1.2 state migration, commit and push the state-only checkpoint, then rerun Main Admission before source audit or product changes."
 blockers:
+- id: P0-V1-2-ADMISSION-STATE-001
+  severity: P0
+  area: CONTROL_PLANE_ADMISSION
+  status: OPEN
+  condition: First V1.2 Admission at exact Main 25b109f0c613d9e8c7cc930937170c10b5459328 failed Work State validation because PROJECT_MASTER_STATE.yaml and WORK_EXECUTION_STATE.json still referenced V1.1.
+  affected_gate: G-YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2
+  unblock_condition: Migrate both Main-owned state pointers to V1.2, preserve the V1.1 snapshot and pass exact Main Admission.
+  independent_work_may_continue: false
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0
   area: SOURCE_LOCK
@@ -378,20 +384,32 @@ next_actions:
   action: Seven-layer source audit, F01-F12 matrix, call graph, Gate graph and event identity matrix committed in the P0 V1.1 report directory.
 - id: P0-V1-1-CODE-LOGIC-CLOSURE
   owner: Codex
-  status: READY
-  action: Implement RecognitionFullFlowOrchestrationIntegrationTest and twelve same-consumer negative cases; first expose or inject the real production Consumer boundary without bypassing Result handoff, then prove two-owner rollback.
+  status: SUPERSEDED_BY_P0_V1_2
+  action: The V1.1 integration gap is carried forward by V1.2, which requires production Orchestrator integration, Result dual-end transaction compensation, the full-flow test and twelve same-consumer negatives. V1.1 history remains unchanged.
 - id: P0-V1-1-TEST-APK-DELIVERY
   owner: Codex
   status: COMPLETED
   action: Release v2.4-r1-debug-18e1a2ff contains the exact-source APK and Delivery ZIP; publisher Run 46489244357 and repair/readback Run 46491432449 verified the assets and hashes. Full-flow logic closure remains a separate BLOCKED action.
+- id: P0-V1-2-ADMISSION-STATE
+  owner: Codex
+  status: READY
+  action: Migrate Project Master and Work State to V1.2 at registered Main 25b109f0c613d9e8c7cc930937170c10b5459328, preserve the V1.1 snapshot and failure ledger, then rerun exact Main Admission before source audit or product changes.
+- id: P0-V1-2-SOURCE-LOCK
+  owner: Codex
+  status: BLOCKED
+  action: After V1.2 Admission passes, verify exact current Main, product baseline, protected app/model/timing files and source inventory; record parent/source lock before modifying production code.
+- id: P0-V1-2-PRODUCTION-CLOSURE
+  owner: Codex
+  status: BLOCKED
+  action: Implement one production Orchestrator and Result dual-end transaction compensation; add the positive same-consumer full-flow test, twelve named negatives, transaction/parallel/Decoder/five-Attempt tests, then run required JVM regression, lint and exact-source APK checks.
 completion_rules:
 - Complete applicable deterministic cross-layer tests before final APK packaging.
 - Separate LOGIC_PASS, EMULATOR_PASS, EXACT_HEAD_CI_PASS and DEVICE_QA_PASS.
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: "2026-11-30T19:19:29Z"
-  note: "P0 V1.1 source 18e1a2ff1043723d4466ef8f5ca504124a5ced33 is tagged and published as a pre-release. The Release APK is 200030771 bytes, SHA256 b85c308af068c9f0c49dce858be54c539c88dfc9e90c9650517cbfb6baa0f2c3; Delivery ZIP is 195888836 bytes, SHA256 893a1e1d38fc5bb194a15d7e403b96d591c58deda53f3fbc9934e693be644eb5. Both passed remote and local re-download verification; ZIP manifest checks 16 files and its embedded APK matches the Release APK. Full-flow orchestration integration and twelve same-consumer negative cases remain NOT_RUN, so overall status is BLOCKED/PARTIAL."
+  last_updated_at: "2026-11-30T23:40:43Z"
+  note: "Initialized V1.2 task YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2 on task-registration Main 25b109f0c613d9e8c7cc930937170c10b5459328. V1.1 source 18e1a2ff1043723d4466ef8f5ca504124a5ced33 remains PARTIAL/BLOCKED and its release assets/hashes are preserved under p0_v1_1_work. V1.2 static validators passed (84 tasks, 43 gates, zero contract gaps). Initial Main Admission at 25b109f0 failed only because dynamic Project/Work pointers still referenced V1.1; the failure was recorded in the V1.2 failure ledger and state migration is in progress. No V1.2 production code or tests have run."
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
@@ -423,6 +441,19 @@ p0_v1_1_work:
   report_checkpoint_sha: "14675f313542bf1c8d3017471fb55afb63acc65d"
   latest_main_state_checkpoint_sha: "d17b180b486fa14dc45b92be889b1edb77158ac8"
   release_status: "TAG_AND_RELEASE_ASSETS_PUBLISHED; REMOTE_AND_LOCAL_SHA_VERIFIED; CODE_LOGIC_CLOSURE_BLOCKED"
+p0_v1_2_work:
+  task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
+  requested_baseline_sha: "8c14b4e97a789489893c3135271fd50428c83977"
+  source_baseline_sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
+  parent_sha: "8c14b4e97a789489893c3135271fd50428c83977"
+  control_plane_registration_sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
+  task_contract_sha256: "419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a"
+  static_control_plane_validation: PASS
+  initial_admission: FAIL_WORK_STATE_STALE
+  failure_id: "387653f0fae41beba925"
+  current_stage: STATE_MIGRATION_AFTER_V1_2_REGISTRATION
+  status: RECOVERING
+  n009_release_authorization: NOT_REQUESTED; NEW_RELEASE_NOT_AUTHORIZED
 agent_recovery:
   resume_order:
   - Keep the historical Registry OPEN_GAP unchanged; Admission PASS is recorded on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411

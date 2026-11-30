@@ -650,3 +650,9 @@
 - Registered the V1.2 task and exact-scope gate against existing recognition-flow and Result features, without changing V1.1's frozen task contract or model/timing contracts. Registry, Phase/Task State Machine and Unified Contract validators pass; 84 tasks, 43 gates, zero structural errors/open gaps.
 - No V1.2 production code or tests have started. New Release publication remains subject to the human N009 gate; this Work's requested APK/ZIP file delivery is separate.
 - `validate_control_plane_sync.py` was invoked while canonical Main files were intentionally modified but uncommitted; it compared the worktree against the old `origin/main` and reported the expected three-file divergence plus the not-yet-indexed task contract. This is a branch-divergence check, not the Main control-plane change validator; it was not retried. The required static validators and post-commit Main Admission are the applicable checks.
+
+## 2026-11-30 — V1.2 initial Admission failure and state recovery
+
+- Exact Main task-registration SHA `25b109f0c613d9e8c7cc930937170c10b5459328` was pushed by ordinary fast-forward from baseline `8c14b4e97a789489893c3135271fd50428c83977`. Static Registry, Phase/Task (84 tasks), Unified Contract (43 gates, zero gaps) and contract binding validation passed.
+- First `scripts/validate_control_plane_admission.py` on that exact Main SHA failed only at `WORK_EXECUTION_STATE_VALIDATION`: root Project/Work state still pointed to the prior V1.1 source and control-plane revision. Failure ID `387653f0fae41beba925` was recorded by `tools/work_execution_v2/failure_gate.py`; the check permits one state-migration repair. No V1.2 product source or test command has run.
+- The current state transition preserves the full V1.1 release and blocked-status evidence, binds V1.2 to registration SHA `25b109f0c613d9e8c7cc930937170c10b5459328`, and is pending the state-only checkpoint and exact Main Admission retry.
