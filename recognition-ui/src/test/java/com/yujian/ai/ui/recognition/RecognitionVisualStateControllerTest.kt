@@ -280,6 +280,9 @@ class RecognitionVisualStateControllerTest {
         val controller = SceneMotionCoordinator()
         controller.beginNewSession(identity, debugBuild = true, nowMs = 0L)
         controller.markPhotoFirstFramePresented(identity, 100L)
+        // PHOTO_STABLE cannot advance from the first-frame receipt alone; production also
+        // requires a measured processing geometry for this same photo identity.
+        controller.onPhotoTransformAvailable(true, identity, geometryVersion = 1L)
         controller.playDiagnosticAuto(0L, 100L)
 
         assertEquals(RecognitionSceneStage.PHOTO_STABLE, controller.currentSceneStage(3_099L))
@@ -497,6 +500,11 @@ class RecognitionVisualStateControllerTest {
         controller.beginStepPreview(RecognitionSceneStage.CONTOUR_A, 3_201L)
         controller.onPhotoTransformAvailable(true, identity, geometryVersion = geometryVersion + 1L)
         assertEquals(RecognitionSceneStage.ORB_RETURN, controller.currentSceneStage(3_202L))
+        assertEquals("WAITING_FOR_ORB_ANCHOR", controller.modelGates.waitingReason)
+        // Geometry version 8 invalidates the version 7 anchor. Re-measure the anchor before
+        // expecting the return-energy event gate to become the active blocker.
+        assertTrue(controller.onOrbAnchorAvailable(true, identity))
+        assertEquals(RecognitionSceneStage.ORB_RETURN, controller.currentSceneStage(3_203L))
         assertEquals("WAITING_FOR_RETURN_ENERGY_EVENT", controller.modelGates.waitingReason)
         assertFalse(controller.onFishContactPathAvailable(
             pathId, maskSha, 42L, geometryVersion, contact, identity,

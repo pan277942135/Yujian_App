@@ -592,7 +592,7 @@ fun RecognitionProcessingScene(
         sceneKey, photoFrameCommittedAtMs, assessment?.primary?.box, finishedResult, subjectResult.status,
         subjectResult.maskSha256, subjectBitmap?.generationId, trustedSubjectMask, contour,
         processingPhotoSnapshotForReveal, photoGeometryVersion, photoGeometryMeasuredAtMs,
-        photoGeometrySourceEventId, waterLightFrame.geometryVersion,
+        photoGeometrySourceEventId,
     ) {
         val detectorReady = assessment?.primary?.box?.let { box ->
             listOf(box.x1, box.y1, box.x2, box.y2).all(Float::isFinite) && box.x1 < box.x2 && box.y1 < box.y2
@@ -601,7 +601,7 @@ fun RecognitionProcessingScene(
         val slimSamTerminal = subjectResult.status == SubjectStatus.READY || subjectResult.status == SubjectStatus.FAILED
         val contourValid = trustedSubjectMask && contour.isNotEmpty()
         val viewport = processingPhotoSnapshotForReveal?.viewportBoundsInWindow?.let(::viewportIdentity)
-        val activeGeometryVersion = maxOf(waterLightFrame.geometryVersion, photoGeometryVersion)
+        val activeGeometryVersion = photoGeometryVersion
         controller.onDetectorTargetAvailable(detectorReady, sceneIdentity)
         controller.onPhotoTransformAvailable(
             activeGeometryVersion > 0L,
