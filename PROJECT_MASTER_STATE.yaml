@@ -85,7 +85,7 @@ recognition_main_journey:
 runtime_gates:
   exact_head:
     sha: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
-    admission: P0 V1.1 task registration is committed. Full admission for this exact Main checkpoint is pending; application-source baseline remains 385ffea33b77cbb40946d76cf3277da695b20ce4.
+    admission: PASS on state checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; source baseline 0a18dbf2d8aa6c8aa7a188920efedb945887b044; exact checkpoint was revalidated locally and remote Main matches.
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
@@ -340,12 +340,12 @@ next_actions:
   action: Restore authenticated GitHub pull-request write access, comment on and close PR #346, and keep its source branch unchanged.
 - id: P0-V1-1-ADMISSION
   owner: Codex
-  status: READY
-  action: Run scripts/validate_control_plane_admission.py on the registered Main checkpoint 0a18dbf2d8aa6c8aa7a188920efedb945887b044; do not start implementation until it passes.
+  status: COMPLETED
+  action: Control Plane Admission passed at local/remote Main checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; source baseline 0a18dbf2d8aa6c8aa7a188920efedb945887b044.
 - id: P0-V1-1-SOURCE-AUDIT
   owner: Codex
-  status: QUEUED
-  action: Complete seven-layer source audit, F01-F12 source matrix, call graph, event identity matrix and gate dependency graph.
+  status: READY
+  action: Complete seven-layer source audit, F01-F12 source matrix, call graph, event identity matrix and gate dependency graph from actual source.
 - id: P0-V1-1-CODE-LOGIC-CLOSURE
   owner: Codex
   status: QUEUED
@@ -360,7 +360,7 @@ completion_rules:
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-30T15:45:28Z'
+  last_updated_at: '2026-11-30T15:47:32Z'
   note: >-
     P0 V1.1 registered in Main at 0a18dbf2d8aa6c8aa7a188920efedb945887b044; application source baseline 385ffea33b77cbb40946d76cf3277da695b20ce4 includes protected R1 fix 44bfec941a08003fa005b45457c442172a08112f. Prior state and all historical ledgers remain intact. This active checkpoint is awaiting exact-source Admission; the latest baseline CI passed at 385ffea, but its inner APK was not read. Device evidence inputs are unavailable locally and local Gradle daemon startup failed before tasks ran.
     R1 supersedes the canceled V2.4 task. Initial Main was e57371bb0263c59ee1c997ff6e1a98a3b0829fe0; task registration commit d6e72f406898ff9a969a939d8a3476aeb7efc79e and Result Runtime path correction commit 12bd86de0663b8c7519cdc98acca4890bdf90012 are on Main. The stale Result Runtime contract path was corrected and its single admission failure ID 1b6e4cafc2663e722bc9 is recorded FIX_VERIFIED (not a runtime pass). Feature Matrix, Phase Task Machine, Unified Contract (zero open gaps), Control Plane Registry and project state validators pass; fresh Admission after the state checkpoint is pending. Prior Work and all 25 historical issue entries are retained; exhausted failure 45cd7ad706826f20c96e was not retried. GitHub Actions/API read remains blocked by invalid token/proxy 403. Ordinary Main fast-forward push H3 succeeded and remote main was verified; PR #346 head remained unchanged.
@@ -385,8 +385,8 @@ p0_v1_1_work:
   source_baseline_sha: 385ffea33b77cbb40946d76cf3277da695b20ce4
   control_plane_registration_sha: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
   parent_sha: 385ffea33b77cbb40946d76cf3277da695b20ce4
-  admission: PENDING
-  source_audit: PENDING
+  admission: PASS_ON_1627ac17059db416c73e9bf7094f74ce29674b02
+  source_audit: IN_PROGRESS_READ_ONLY
   local_gradle_status: BLOCKED_BEFORE_TASK_EXECUTION; prior failure ledger entry retained
   device_runtime: EXCLUDED_BY_TASK_NOT_RUN
   github_pr_346: OPEN_DRAFT_UNCHANGED

@@ -8,7 +8,7 @@
     "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device runtime is explicitly excluded from this Work."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-11-30T15:45:28Z",
+  "checkpoint_updated_at": "2026-11-30T15:47:32Z",
   "control_plane_revision": "0a18dbf2d8aa6c8aa7a188920efedb945887b044",
   "current_work": {
     "blockers": [
@@ -19,7 +19,7 @@
     "canonical_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
     "exact_head": "0a18dbf2d8aa6c8aa7a188920efedb945887b044",
     "id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
-    "next_action": "Run Control Plane Admission on this registered Main checkpoint, then complete the read-only seven-layer source audit before any production-code edit.",
+    "next_action": "Complete the read-only seven-layer source audit and required call/state/async/gate maps; no production edit until the audit artifacts are grounded in actual source.",
     "phase": "P6",
     "prior_task_snapshot": {
       "blockers": [
@@ -41,13 +41,13 @@
     },
     "requested_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
     "requested_task_title": "26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1",
-    "stage": "CONTROL_PLANE_REGISTERED_ADMISSION_PENDING",
+    "stage": "SOURCE_AUDIT_IN_PROGRESS",
     "status": "RUNNING",
     "task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1"
   },
   "dependencies": [],
   "evidence": {
-    "admission": "PENDING: the new P0 V1.1 task and Gate are registered on Main; run full Control Plane Admission after the state checkpoint commit.",
+    "admission": "CONTROL_PLANE_ADMISSION=PASS on local exact Main checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; remote origin/main re-fetched and verified at the same SHA. Registered task/gate, six control-plane layers, Feature Matrix, task state machine, Unified Contract, Project Master State, Work Execution State and Python syntax checks passed. Application code source baseline remains 0a18dbf2d8aa6c8aa7a188920efedb945887b044.",
     "admission_baseline": "Historical only: prior R1 admission ran against an earlier Work/source checkpoint and does not establish P0 V1.1 admission.",
     "android_test_compile": {
       "evidence": "/tmp/yujian-build-diagnostics/cafc289c-androidtest-postfix.log",
@@ -1020,7 +1020,7 @@
     "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence."
   },
   "execution_v2": {
-    "current_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
+    "current_admission_attempt": "CONTROL_PLANE_ADMISSION=PASS at local Main checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; remote origin/main verified at the same SHA; product/application source baseline remains 0a18dbf2d8aa6c8aa7a188920efedb945887b044.",
     "issues": {
       "154daccd66fc422594bb": {
         "closed": false,
@@ -1473,19 +1473,20 @@
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
       }
     },
+    "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Run Control Plane Admission on this registered Main checkpoint, then complete the read-only seven-layer source audit before any production-code edit.",
+  "next_action": "Complete the read-only seven-layer source audit and required call/state/async/gate maps; no production edit until the audit artifacts are grounded in actual source.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
   "requested_task_title": "26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1",
   "schema_version": "1.0",
   "source_sha": "0a18dbf2d8aa6c8aa7a188920efedb945887b044",
-  "stage": "CONTROL_PLANE_REGISTERED_ADMISSION_PENDING",
+  "stage": "SOURCE_AUDIT_IN_PROGRESS",
   "state_update": {
-    "last_updated_at": "2026-11-30T15:45:28Z",
-    "note": "P0 V1.1 registered on Main at 0a18dbf2d8aa6c8aa7a188920efedb945887b044; source code baseline is 385ffea33b77cbb40946d76cf3277da695b20ce4 and includes protected R1 fix 44bfec941a08003fa005b45457c442172a08112f. Prior R1 Work and the complete execution_v2 failure ledger are retained. This state checkpoint starts the new source audit; admission is pending. The user-provided device video/ZIP are unavailable locally, and the local Gradle GC-log daemon-start failure is recorded without retry.",
+    "last_updated_at": "2026-11-30T15:47:32Z",
+    "note": "Control Plane Admission passed at checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; remote origin/main was verified at the same SHA. The task is now in read-only seven-layer source audit at application baseline 0a18dbf2d8aa6c8aa7a188920efedb945887b044; no production changes have started.",
     "p0_v1_1_prior_task_snapshot": {
       "blockers": [
         "API36_RUNTIME_NOT_RUN: no Emulator executable/system image and adb reports no attached devices; HUAWEI CMS-AL20 is not connected.",
