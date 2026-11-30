@@ -8,7 +8,7 @@
     "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device runtime is excluded from this Work."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-11-30T17:50:51Z",
+  "checkpoint_updated_at": "2026-11-30T19:19:29Z",
   "control_plane_revision": "0a18dbf2d8aa6c8aa7a188920efedb945887b044",
   "current_work": {
     "blockers": [
@@ -17,9 +17,9 @@
       "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device runtime is excluded from this Work."
     ],
     "canonical_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
-    "exact_head": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",
+    "exact_head": "14675f313542bf1c8d3017471fb55afb63acc65d",
     "id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
-    "next_action": "Commit the scoped source and test changes, rerun the exact-source JVM suite, build :app:assembleDebug, verify packaged model assets/signature/SHA, and deliver the candidate with the full-flow integration gap stated explicitly.",
+    "next_action": "Implement RecognitionFullFlowOrchestrationIntegrationTest and the twelve same-consumer negative cases; retain the verified pre-release as a delivery artifact and keep full-flow status BLOCKED until those gates pass.",
     "phase": "P6",
     "prior_task_snapshot": {
       "blockers": [
@@ -41,7 +41,7 @@
     },
     "requested_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
     "requested_task_title": "26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1",
-    "stage": "FULL_JVM_REGRESSION_PASS_FULL_FLOW_INTEGRATION_GAP_APK_PENDING",
+    "stage": "RELEASE_ASSETS_VERIFIED_FULL_FLOW_INTEGRATION_GAP_REMAINS",
     "status": "BLOCKED",
     "task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1"
   },
@@ -1093,8 +1093,9 @@
         "73768d45b8b262420a968725421f80664b3e1081",
         "18e1a2ff1043723d4466ef8f5ca504124a5ced33"
       ],
-      "report_checkpoint_sha": "ff2571ca889f7ae8743149fc360db69d23546a78",
-      "main_push": "PENDING_ORDINARY_FAST_FORWARD"
+      "report_checkpoint_sha": "14675f313542bf1c8d3017471fb55afb63acc65d",
+      "main_push": "PASS_ORDINARY_FAST_FORWARD; exact product source 18e1a2ff preserved, later changes are release workflow and state/report only; no force push.",
+      "latest_main_sha_at_release_report_checkpoint": "14675f313542bf1c8d3017471fb55afb63acc65d"
     },
     "p0_v1_1_exact_source_jvm_regression": {
       "status": "PASS",
@@ -1139,9 +1140,34 @@
       "repository": "pan277942135/Yujian_App",
       "tag": "v2.4-r1-debug-18e1a2ff",
       "tag_target_source_sha": "18e1a2ff1043723d4466ef8f5ca504124a5ced33",
-      "tag_and_release": "CHECKED_ABSENT_UPLOAD_PENDING",
-      "apk_asset": "YuJian_Debug_18e1a2ff.apk",
-      "delivery_zip_asset": "YuJian_Debug_Delivery_18e1a2ff.zip"
+      "tag_immutable": true,
+      "tag_and_release": "PRE_RELEASE_CREATED_ASSETS_PUBLISHED_AND_VERIFIED",
+      "release_url": "https://github.com/pan277942135/Yujian_App/releases/tag/v2.4-r1-debug-18e1a2ff",
+      "publisher_run_id": "46489244357",
+      "publisher_run_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46489244357",
+      "publisher_run_result": "PASS",
+      "zip_repair_run_id": "46491432449",
+      "zip_repair_run_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46491432449",
+      "zip_repair_run_result": "PASS",
+      "apk_asset": {
+        "name": "YuJian_P0_V1.1_26KF_Debug_18e1a2ff.apk",
+        "size_bytes": 200030771,
+        "sha256": "b85c308af068c9f0c49dce858be54c539c88dfc9e90c9650517cbfb6baa0f2c3",
+        "direct_url": "https://github.com/pan277942135/Yujian_App/releases/download/v2.4-r1-debug-18e1a2ff/YuJian_P0_V1.1_26KF_Debug_18e1a2ff.apk",
+        "exact_product_source_sha": "18e1a2ff1043723d4466ef8f5ca504124a5ced33"
+      },
+      "delivery_zip_asset": {
+        "name": "YuJian_P0_V1.1_26KF_Delivery_18e1a2ff.zip",
+        "size_bytes": 195888836,
+        "sha256": "893a1e1d38fc5bb194a15d7e403b96d591c58deda53f3fbc9934e693be644eb5",
+        "direct_url": "https://github.com/pan277942135/Yujian_App/releases/download/v2.4-r1-debug-18e1a2ff/YuJian_P0_V1.1_26KF_Delivery_18e1a2ff.zip"
+      },
+      "remote_api_readable": true,
+      "remote_asset_names_sizes_digests": "PASS",
+      "runner_download_hash_size_and_byte_compare": "PASS",
+      "local_release_redownload_hash_size_and_byte_compare": "PASS",
+      "zip_integrity_manifest_and_embedded_apk": "PASS; 16 SHA256SUMS entries and embedded APK equals Release APK",
+      "work_status": "PARTIAL_BLOCKED_FULL_FLOW_TEST_GAP"
     }
   },
   "execution_v2": {
@@ -1601,17 +1627,17 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Run fresh Main Control Plane Admission, push the validated Main checkpoints by ordinary fast-forward, inspect the exact Main Android CI run, create immutable tag v2.4-r1-debug-18e1a2ff at product source 18e1a2ff1043723d4466ef8f5ca504124a5ced33, publish APK and delivery ZIP, then re-download and verify both assets. The full-flow orchestration integration gap remains blocked.",
+  "next_action": "Implement RecognitionFullFlowOrchestrationIntegrationTest and the twelve same-consumer negative cases; retain the verified pre-release as a delivery artifact and keep full-flow status BLOCKED until those gates pass.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
   "requested_task_title": "26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1",
   "schema_version": "1.0",
-  "source_sha": "ff2571ca889f7ae8743149fc360db69d23546a78",
-  "stage": "EXACT_SOURCE_JVM_PASS_APK_LOCAL_VERIFIED_RELEASE_PENDING_FULL_FLOW_INTEGRATION_GAP",
+  "source_sha": "14675f313542bf1c8d3017471fb55afb63acc65d",
+  "stage": "RELEASE_ASSETS_VERIFIED_FULL_FLOW_INTEGRATION_GAP_REMAINS",
   "state_update": {
-    "last_updated_at": "2026-11-30T17:50:51Z",
-    "note": "P0 V1.1 product source 18e1a2ff1043723d4466ef8f5ca504124a5ced33 is committed on Main after admitted base 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; exact-source JVM regression passed 682/682 and the Debug APK from that source passed model, tensor, package, signature and SHA checks. APK SHA256 ec8a836435915fa9bc2865e98586359f79ed196a72ce69d3c3c23ee8422201b0; 200503176 bytes. Main publication and GitHub Release upload/readback are pending. Full-flow orchestration integration and twelve same-consumer negative cases remain NOT_RUN, so overall status stays BLOCKED/PARTIAL.",
+    "last_updated_at": "2026-11-30T19:19:29Z",
+    "note": "P0 V1.1 product source 18e1a2ff1043723d4466ef8f5ca504124a5ced33 is tagged and published as a pre-release. Release APK 200030771 bytes SHA256 b85c308af068c9f0c49dce858be54c539c88dfc9e90c9650517cbfb6baa0f2c3; Delivery ZIP 195888836 bytes SHA256 893a1e1d38fc5bb194a15d7e403b96d591c58deda53f3fbc9934e693be644eb5. Publisher run 46489244357 and ZIP repair/readback run 46491432449 succeeded. Both files were independently downloaded from GitHub and verified against API digests, sizes, and bytes; ZIP manifest 16/16 passed and its embedded APK matches the Release APK. The required full-flow orchestration integration and twelve same-consumer negative cases remain NOT_RUN, so status remains BLOCKED/PARTIAL.",
     "p0_v1_1_prior_task_snapshot": {
       "blockers": [
         "API36_RUNTIME_NOT_RUN: no Emulator executable/system image and adb reports no attached devices; HUAWEI CMS-AL20 is not connected.",

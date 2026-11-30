@@ -624,3 +624,15 @@
 - Control Plane Admission after state/report update passed at Main checkpoint `7c96f71777375bf8e399d47ffe75d2bb3b1d6e43`; Work-state, Project Master State, and Unified Contract validators passed. The product source commit and exact-SHA test rerun are pending.
 - The required `RecognitionFullFlowOrchestrationIntegrationTest` and its twelve same-consumer negative cases were not added or run. The production Result consumer requires Android Main Looper, and the current production orchestration is distributed across Compose/App/runtime owners. This is a declared integration blocker; the 682 JVM passes do not imply a full flow pass.
 - No API36 Emulator, instrumentation, Huawei device, PixelCopy, video, GPU, or runtime Evidence export was run. User-provided video/ZIP hashes remain unverified references; Native memory attribution and hard TFLite termination remain unknown/unverified.
+
+
+## 2026-11-30 — P0 V1.1 Release APK and Delivery ZIP verified
+
+- Product source SHA: `18e1a2ff1043723d4466ef8f5ca504124a5ced33`; immutable Tag `v2.4-r1-debug-18e1a2ff` peels to that commit. No product source changes followed it.
+- Release page: https://github.com/pan277942135/Yujian_App/releases/tag/v2.4-r1-debug-18e1a2ff
+- Publisher GitHub Actions Run `46489244357` built the exact-tag APK, uploaded both assets, and independently downloaded and verified them. APK `YuJian_P0_V1.1_26KF_Debug_18e1a2ff.apk`: 200030771 bytes, SHA256 `b85c308af068c9f0c49dce858be54c539c88dfc9e90c9650517cbfb6baa0f2c3`.
+- ZIP provenance repair/readback Run `46491432449` checked the previous ZIP against its API digest before replacement, corrected the empty metadata fields, and re-uploaded the canonical asset. ZIP `YuJian_P0_V1.1_26KF_Delivery_18e1a2ff.zip`: 195888836 bytes, SHA256 `893a1e1d38fc5bb194a15d7e403b96d591c58deda53f3fbc9934e693be644eb5`.
+- Final remote API metadata reported exactly two assets with the names, sizes, and digests above. Runner and local re-downloads matched those digests and byte sizes; ZIP integrity passed, all 16 `SHA256SUMS.txt` entries passed, and embedded `app-debug.apk` matched the standalone Release APK byte-for-byte.
+- The local build APK remains a separate artifact: SHA256 `ec8a836435915fa9bc2865e98586359f79ed196a72ce69d3c3c23ee8422201b0`, 200503176 bytes. It is not the Release APK and its hash is not substituted for the Release asset hash.
+- Status remains `PARTIAL/BLOCKED`: `RecognitionFullFlowOrchestrationIntegrationTest` and the twelve same-consumer negative cases are not implemented/run. No API36, device, visual, GPU or runtime acceptance was run. User-supplied video and Evidence ZIP remain absent and their hashes unverified.
+- State update timestamp: `2026-11-30T19:19:29Z`. The report checkpoint SHA is `14675f313542bf1c8d3017471fb55afb63acc65d`; the dynamic Work State checkpoint follows it.
