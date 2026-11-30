@@ -142,6 +142,16 @@ jobs:
           python3 scripts/verify_classifier_tensor_binding.py --apk "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | sed -n '1p'
+          if TRACE_OUTPUT=$(python3 scripts/export_apk_model_trace.py --apk "$APK" --output-dir "$GITHUB_WORKSPACE/build/model-trace-preflight" --build-sha "$SOURCE_SHA" 2>&1); then
+            printf '%s\n' "$TRACE_OUTPUT"
+          else
+            TRACE_STATUS=$?
+            printf '%s\n' "$TRACE_OUTPUT"
+            printf '%s\n' "$TRACE_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+            TRACE_ANNOTATION=$(TRACE_OUTPUT="$TRACE_OUTPUT" python3 -c 'import os; s=os.environ["TRACE_OUTPUT"]; print(s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")[:3000])')
+            echo "::error title=APK model trace failed::$TRACE_ANNOTATION"
+            exit "$TRACE_STATUS"
+          fi
 
       - name: Prepare APK and provenance
         working-directory: source
