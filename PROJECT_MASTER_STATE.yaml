@@ -5,7 +5,7 @@ project:
   repository: pan277942135/Yujian_App
   scope: 'YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1: 全链路系统级审计、根因修复、跨层恢复、完整回归与 Exact-HEAD Debug APK。'
 state_control:
-  execution_baseline_sha: 12bd86de0663b8c7519cdc98acca4890bdf90012
+  execution_baseline_sha: 44bfec941a08003fa005b45457c442172a08112f
   current_branch: main
   current_pr: null
   base_sha: e57371bb0263c59ee1c997ff6e1a98a3b0829fe0
@@ -14,10 +14,7 @@ state_control:
 source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: 'Latest PFF/API36 run #46243981070 used workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb (product source 3616382fe718360a794fcfdd668259c983116fa9).
-    KVM host preflight passed; Build failed at Unit tests (all source modules), so API36 business instrumentation, APK delivery, and
-    runtime Evidence ZIP did not run. Artifact metadata is recorded below; diagnostic contents are not accessible without authenticated
-    actions:read. Earlier Run #46223420160 remains historical and is not current evidence.'
+  evidence_status: 'R1 product source H1 44bfec941a08003fa005b45457c442172a08112f passes local exact-source JVM tests (677/677), AndroidTest APK compilation, Debug APK packaging, lint, Release Kotlin, and packaged model/tensor checks. The APK is locally available with SHA256 d5311ed03eb47554b191af76401e2538b09bba379b4735ce6ac6e8654d43cb2d. API36 business runtime and Huawei device acceptance were not run because no emulator/system image or device is attached. GitHub Actions API read is blocked; no remote R1 CI PASS is claimed.'
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
@@ -87,8 +84,8 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: 12bd86de0663b8c7519cdc98acca4890bdf90012
-    admission: Result Runtime contract path was corrected in the R1 control-plane fix; fresh Main Admission is pending this state checkpoint. No R1 runtime evidence is claimed.
+    sha: 44bfec941a08003fa005b45457c442172a08112f
+    admission: Source validators and local Control Plane Admission are being finalized on the state-only checkpoint; product-source checks pass at H1. API36 runtime remains NOT_RUN and is not promoted to PASS.
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
@@ -139,15 +136,17 @@ current_work:
   id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
   phase: P6
   task_id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
-  exact_head: 12bd86de0663b8c7519cdc98acca4890bdf90012
-  status: RUNNING
-  stage: RESULT_RUNTIME_PATH_GAP_FIXED_FRESH_ADMISSION_NEXT
+  exact_head: 44bfec941a08003fa005b45457c442172a08112f
+  status: BLOCKED
+  stage: LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN
   requested_task_id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
   requested_task_title: '26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1'
   blockers:
-  - GitHub Actions/API read is unavailable: configured GH_TOKEN is invalid and api.github.com CONNECT returns 403.
-  - Main write permission is not yet verified; no-op push dry-run only reported up-to-date.
-  next_action: Run fresh Main Control Plane Admission, then complete the read-only F0 system source map before production edits.
+  - API36 runtime NOT_RUN: no Emulator executable/system image and no attached adb devices; HUAWEI CMS-AL20 is unavailable.
+  - TFLite hard native termination is NOT_VERIFIED; SlimSAM Encoder Native Heap cause remains UNKNOWN without profiler/device evidence.
+  - GitHub Actions API read is blocked by invalid GH_TOKEN and proxy HTTP 403; remote exact-head CI cannot be checked.
+  - Ordinary Main fast-forward push remains to be attempted.
+  next_action: Run the exact-H1 APK on API36 with production AUTO and capture runtime evidence; perform Huawei hardware acceptance when connected. Keep native termination and memory attribution unresolved until measured.
 blockers:
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0
@@ -257,8 +256,16 @@ next_actions:
   action: State checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411 passed Control Plane Admission for source 316de1b705fb54ee7d6e2114259ec1f87773aedf.
 - id: R1-F0-SOURCE-MAP-01
   owner: Codex
-  status: READY
-  action: Complete the R1 read-only source/dependency map, asynchronous wait inventory, seven-layer audit, and failure root-cause mapping on the admitted Main SHA.
+  status: COMPLETED
+  action: Read-only source/dependency map, asynchronous wait inventory, seven-layer audit and F01-F12 failure map are stored in harness/reports/YUJIAN_26KF_SYSTEM_LEVEL_RECOVERY_V2_4_R1/.
+- id: R1-PRODUCTION-REPAIR-02
+  owner: Codex
+  status: COMPLETED
+  action: H1 production fixes, 677 JVM tests, AndroidTest compile, lint, Release Kotlin, APK packaging and packaged-model checks completed locally; see R1 delivery evidence and D09-D11.
+- id: R1-API36-DEVICE-03
+  owner: Product Owner
+  status: BLOCKED
+  action: Run exact-H1 APK through API36 production AUTO and collect runtime evidence; connect HUAWEI CMS-AL20 for hardware GPU and stability acceptance. Current environment has no emulator/system image or device.
 - id: P0-DELIVERY-03
   owner: Codex
   status: COMPLETED
@@ -474,3 +481,22 @@ historical_mainline_transition:
       and production AUTO instrumentation were skipped after Build failed. API36 runtime result is NOT_RUN.'
     model_validation: Historical packaged-model checks remain valid only for their recorded source; current-source real Detector/Classifier/SlimSAM/Decoder/Mask/AUTO/Result
       evidence is NOT_RUN.
+
+r1_delivery_evidence:
+  product_source_commit: 44bfec941a08003fa005b45457c442172a08112f
+  commit_parent: 12bd86de0663b8c7519cdc98acca4890bdf90012
+  local_jvm: 677/677 PASS; 0 failed, 0 errors, 0 skipped
+  android_test_compile: PASS for application-core, waterlight-renderer, recognition-ui, and app
+  debug_apk: /workspace/Yujian_P0_V2_4_R1_debug.apk
+  apk_sha256: d5311ed03eb47554b191af76401e2538b09bba379b4735ce6ac6e8654d43cb2d
+  apk_size_bytes: 200196265
+  lint: PASS
+  release_kotlin_compile: PASS
+  packaged_classifier_tensor_gate: PASS
+  api36_runtime: NOT_RUN; emulator/system image absent and adb device list empty
+  physical_huawei_acceptance: NOT_RUN
+  native_memory_root_cause: UNKNOWN
+  tflite_hard_termination: NOT_VERIFIED
+  runtime_evidence_zip: NOT_CREATED
+  github_actions_api_read: BLOCKED_INVALID_TOKEN_AND_PROXY_403
+  overall: PARTIAL
