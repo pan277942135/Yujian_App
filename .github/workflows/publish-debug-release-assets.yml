@@ -150,6 +150,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
+          trap 'rc=$?; printf "::error::Prepare APK and provenance failed (exit=%s, line=%s): %s\n" "$rc" "$LINENO" "$BASH_COMMAND"; exit "$rc"' ERR
           ROOT="$GITHUB_WORKSPACE"
           PACKAGE="$ROOT/build/release-package"
           ASSETS="$ROOT/build/release-assets"
