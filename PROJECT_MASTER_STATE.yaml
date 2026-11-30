@@ -1,20 +1,20 @@
 schema_version: '1.0'
-state_id: YUJIAN_APP_PR346_CROSS_LAYER_CLOSURE_V4_1
+state_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_P0_V1_1
 project:
   name: YuJian Android App
   repository: pan277942135/Yujian_App
   scope: 'YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1: 全链路系统级审计、根因修复、跨层恢复、完整回归与 Exact-HEAD Debug APK。'
 state_control:
-  execution_baseline_sha: 44bfec941a08003fa005b45457c442172a08112f
+  execution_baseline_sha: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
   current_branch: main
   current_pr: null
-  base_sha: e57371bb0263c59ee1c997ff6e1a98a3b0829fe0
+  base_sha: 385ffea33b77cbb40946d76cf3277da695b20ce4
   state_origin: 'initialized on this Work branch from canonical control-plane definitions; no prior branch-local state existed; migrated
     to Main-only state while preserving historical PR #346 state and issue ledgers'
 source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: 'R1 product source H1 44bfec941a08003fa005b45457c442172a08112f passes local exact-source JVM tests (677/677), AndroidTest APK compilation, Debug APK packaging, lint, Release Kotlin, and packaged model/tensor checks. The APK is locally available with SHA256 d5311ed03eb47554b191af76401e2538b09bba379b4735ce6ac6e8654d43cb2d. API36 business runtime and Huawei device acceptance were not run because no emulator/system image or device is attached. GitHub Actions API read is blocked; no remote R1 CI PASS is claimed.'
+  evidence_status: 'P0 V1.1 is active on Main. Application source baseline 385ffea33b77cbb40946d76cf3277da695b20ce4 includes protected R1 fix 44bfec941a08003fa005b45457c442172a08112f. Main CI Run 46410429723 passed at 385ffea33b77cbb40946d76cf3277da695b20ce4; Debug artifact 15376123294 (196,021,240-byte archive) is listed, but its APK payload has not been independently downloaded or hashed. API36/device runtime is excluded by this Work. The user-specified video and Evidence ZIP are not present in the current workspace; no device reproduction is claimed. A local Gradle daemon startup failure at the 385ff source SHA is recorded; no tests ran.'
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
@@ -28,7 +28,7 @@ pull_requests:
     base_sha: 6ec43662ef76c6ffee8530148098649496ab7fb1
     head_sha: 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336
     status: DRAFT_OPEN_CLOSE_PENDING_GITHUB_API_AUTH
-    status_source: Exact-HEAD CI and APK artifact upload passed, but this session is signed out of the GitHub API; the PR remains read-only and open until authenticated comment/close access is available.
+    status_source: PR #346 was rechecked through authenticated GitHub access and remains Draft/Open at its unchanged head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; it is left untouched as historical read-only context for P0 V1.1.
     previous_state_observation:
       number: 346
       branch: fix/26kf-path-boundary-and-fish-gate-v1
@@ -84,8 +84,8 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: 44bfec941a08003fa005b45457c442172a08112f
-    admission: Control Plane Admission PASS on H3. Product-source local checks pass at H1; API36 runtime remains NOT_RUN and is not promoted to PASS.
+    sha: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
+    admission: P0 V1.1 task registration is committed. Full admission for this exact Main checkpoint is pending; application-source baseline remains 385ffea33b77cbb40946d76cf3277da695b20ce4.
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
@@ -107,10 +107,24 @@ runtime_gates:
       status: PASS
       run_id: '46375094200'
       url: https://github.com/pan277942135/Yujian_App/actions/runs/46375094200
+  p0_v1_1_source_baseline_ci:
+    status: PASS_BASELINE_ONLY_NOT_CURRENT_TASK_HEAD
+    run_id: '46410429723'
+    url: https://github.com/pan277942135/Yujian_App/actions/runs/46410429723
+    source_sha: 385ffea33b77cbb40946d76cf3277da695b20ce4
+    debug_artifact_id: '15376123294'
+    debug_artifact_archive_size_bytes: 196021240
+    inner_apk_sha256: NOT_VERIFIED
+    api36_runtime: SKIPPED_NOT_RUN
   historical_runtime_run:
     rule: Historical results cannot promote current exact HEAD to PASS.
     status: NOT_CONFIRMED
 apk_and_evidence:
+  p0_v1_1_registration_head: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
+  p0_v1_1_application_source_baseline: 385ffea33b77cbb40946d76cf3277da695b20ce4
+  p0_v1_1_video_status: NOT_PRESENT_IN_CURRENT_WORKSPACE; expected_sha256=d187d454d4988a6a32121d7295f2eedb90fdebbf5c79f91506aadcffbe80b5f1
+  p0_v1_1_evidence_zip_status: NOT_PRESENT_IN_CURRENT_WORKSPACE; expected_sha256=b50ad3024f2ba65a522275425cb4b0511b9132db2f03a72846e8495cb44b9fd8
+  p0_v1_1_baseline_ci_artifact: run=46410429723 artifact_id=15376123294 archive_size_bytes=196021240 inner_apk_sha256=NOT_VERIFIED
   source_head: cea24b53556fb1c83a65fda8b6da671a75dc68ad
   exact_head_apk: >-
     Debug APK built from cea24b53556fb1c83a65fda8b6da671a75dc68ad and uploaded in Android CI Run #4265 as artifact YuJian-debug-cea24b53556fb1c83a65fda8b6da671a75dc68ad-MODEL_CROP_M1_v0.2 (ID 15357455158, GitHub UI size 187 MB,
@@ -133,20 +147,26 @@ apk_and_evidence:
     output finite scan 3,772.17ms, output hash 904.55ms, Decoder count 0. Runtime threads and picker activity component are pending
     compact annotation readback; no AUTO PASS claimed.
 current_work:
-  id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
+  id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
   phase: P6
-  task_id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
-  exact_head: 44bfec941a08003fa005b45457c442172a08112f
-  status: BLOCKED
-  stage: LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN
-  requested_task_id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
-  requested_task_title: '26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1'
+  task_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
+  exact_head: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
+  status: RUNNING
+  stage: CONTROL_PLANE_REGISTERED_ADMISSION_PENDING
+  requested_task_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
+  requested_task_title: '26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1'
+  prior_work_snapshot:
+    id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
+    exact_head: 44bfec941a08003fa005b45457c442172a08112f
+    checkpoint_head: 385ffea33b77cbb40946d76cf3277da695b20ce4
+    status: BLOCKED
+    stage: LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN
+    note: R1 source fix and local 677/677 history are retained; API36/device runtime, native-memory attribution and hard TFLite termination remain unverified.
   blockers:
-  - API36 runtime NOT_RUN: no Emulator executable/system image and no attached adb devices; HUAWEI CMS-AL20 is unavailable.
-  - TFLite hard native termination is NOT_VERIFIED; SlimSAM Encoder Native Heap cause remains UNKNOWN without profiler/device evidence.
-  - GitHub Actions API read is blocked by invalid GH_TOKEN and proxy HTTP 403; remote exact-head CI cannot be checked.
-  - Ordinary Main fast-forward push remains to be attempted.
-  next_action: Run the exact-H1 APK on API36 with production AUTO and capture runtime evidence; perform Huawei hardware acceptance when connected. Keep native termination and memory attribution unresolved until measured.
+    - Device video and Evidence ZIP named by the task are unavailable locally; preserve expected hashes and do not claim device reproduction.
+    - Local Gradle daemon GC log startup failure was observed at source 385ffea33b77cbb40946d76cf3277da695b20ce4; preserve the single-source failure and do not retry without a distinct diagnosis.
+    - TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device execution is outside this Work.
+  next_action: Run exact-checkpoint Control Plane Admission, then complete the read-only seven-layer source audit before editing production code.
 blockers:
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0
@@ -288,8 +308,8 @@ next_actions:
     cause open.
 - id: API36-V34-HEAP-CONTRACT-01
   owner: Codex
-  status: READY
-  action: Push the V3.4 source and state checkpoint to the existing PR
+  status: SUPERSEDED_BY_P0_V1_1
+  action: Historical V3.4 emulator work is excluded from P0 V1.1; retain its independent retry ledger and do not run API36 in this Work.
 - id: PHOTO-GATE-V2-PUSH-01
   owner: Codex
   status: COMPLETED
@@ -300,8 +320,8 @@ next_actions:
   action: Run
 - id: PHOTO-GATE-V2-DIAG-04
   owner: Product Owner
-  status: READY
-  action: Provide authenticated access to Run
+  status: SUPERSEDED_BY_P0_V1_1
+  action: P0 V1.1 uses its own exact-source checks; retain the prior Run diagnostics as historical evidence.
 - id: PHOTO-GATE-V2-HUAWEI-03
   owner: Product Owner
   status: BLOCKED
@@ -318,14 +338,31 @@ next_actions:
   owner: Product Owner
   status: BLOCKED
   action: Restore authenticated GitHub pull-request write access, comment on and close PR #346, and keep its source branch unchanged.
+- id: P0-V1-1-ADMISSION
+  owner: Codex
+  status: READY
+  action: Run scripts/validate_control_plane_admission.py on the registered Main checkpoint 0a18dbf2d8aa6c8aa7a188920efedb945887b044; do not start implementation until it passes.
+- id: P0-V1-1-SOURCE-AUDIT
+  owner: Codex
+  status: QUEUED
+  action: Complete seven-layer source audit, F01-F12 source matrix, call graph, event identity matrix and gate dependency graph.
+- id: P0-V1-1-CODE-LOGIC-CLOSURE
+  owner: Codex
+  status: QUEUED
+  action: Repair confirmed P0-A/P0-B/P0-C production causes and add the requested production-orchestration integration coverage.
+- id: P0-V1-1-TEST-APK-DELIVERY
+  owner: Codex
+  status: QUEUED
+  action: Run exact-source tests/build/lint/model checks, package the Debug APK, publish exact-Main GitHub delivery and record hashes.
 completion_rules:
 - Complete applicable deterministic cross-layer tests before final APK packaging.
 - Separate LOGIC_PASS, EMULATOR_PASS, EXACT_HEAD_CI_PASS and DEVICE_QA_PASS.
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-30T09:57:38Z'
+  last_updated_at: '2026-11-30T15:45:28Z'
   note: >-
+    P0 V1.1 registered in Main at 0a18dbf2d8aa6c8aa7a188920efedb945887b044; application source baseline 385ffea33b77cbb40946d76cf3277da695b20ce4 includes protected R1 fix 44bfec941a08003fa005b45457c442172a08112f. Prior state and all historical ledgers remain intact. This active checkpoint is awaiting exact-source Admission; the latest baseline CI passed at 385ffea, but its inner APK was not read. Device evidence inputs are unavailable locally and local Gradle daemon startup failed before tasks ran.
     R1 supersedes the canceled V2.4 task. Initial Main was e57371bb0263c59ee1c997ff6e1a98a3b0829fe0; task registration commit d6e72f406898ff9a969a939d8a3476aeb7efc79e and Result Runtime path correction commit 12bd86de0663b8c7519cdc98acca4890bdf90012 are on Main. The stale Result Runtime contract path was corrected and its single admission failure ID 1b6e4cafc2663e722bc9 is recorded FIX_VERIFIED (not a runtime pass). Feature Matrix, Phase Task Machine, Unified Contract (zero open gaps), Control Plane Registry and project state validators pass; fresh Admission after the state checkpoint is pending. Prior Work and all 25 historical issue entries are retained; exhausted failure 45cd7ad706826f20c96e was not retried. GitHub Actions/API read remains blocked by invalid token/proxy 403. Ordinary Main fast-forward push H3 succeeded and remote main was verified; PR #346 head remained unchanged.
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
@@ -343,6 +380,16 @@ state_update:
     pr346_status: DRAFT_OPEN_CLOSE_PENDING_GITHUB_API_AUTH
     tag: yujian-mainline-baseline-2026-11-30
     updated_at: '2026-11-30T08:11:52Z'
+p0_v1_1_work:
+  task_id: YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1
+  source_baseline_sha: 385ffea33b77cbb40946d76cf3277da695b20ce4
+  control_plane_registration_sha: 0a18dbf2d8aa6c8aa7a188920efedb945887b044
+  parent_sha: 385ffea33b77cbb40946d76cf3277da695b20ce4
+  admission: PENDING
+  source_audit: PENDING
+  local_gradle_status: BLOCKED_BEFORE_TASK_EXECUTION; prior failure ledger entry retained
+  device_runtime: EXCLUDED_BY_TASK_NOT_RUN
+  github_pr_346: OPEN_DRAFT_UNCHANGED
 agent_recovery:
   resume_order:
   - Keep the historical Registry OPEN_GAP unchanged; Admission PASS is recorded on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411
