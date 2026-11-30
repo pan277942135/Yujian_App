@@ -14,7 +14,7 @@ state_control:
 source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: "V1.1 remains PARTIAL/BLOCKED with its verified pre-release preserved at source 18e1a2ff1043723d4466ef8f5ca504124a5ced33. V1.2 task text SHA256 419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a is registered at Main 25b109f0c613d9e8c7cc930937170c10b5459328; initial exact-head Admission exposed stale V1.1 dynamic state and state migration is in progress. No V1.2 product code or tests have started. New GitHub Release publication is not authorized absent N009; requested APK/ZIP file delivery will be separate."
+  evidence_status: "V1.1 remains PARTIAL/BLOCKED with its verified pre-release preserved at source 18e1a2ff1043723d4466ef8f5ca504124a5ced33. V1.2 task text SHA256 419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a is registered at Main 25b109f0c613d9e8c7cc930937170c10b5459328; V1.2 state checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 passed local and remote Main Admission. No V1.2 product code or tests have started; source lock/audit is next. New GitHub Release publication is not authorized absent N009; requested APK/ZIP file delivery will be separate."
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
@@ -85,7 +85,7 @@ recognition_main_journey:
 runtime_gates:
   exact_head:
     sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
-    admission: "V1.2 static task registration at exact Main 25b109f0c613d9e8c7cc930937170c10b5459328 passed Registry, Feature Matrix, Phase/Task and Unified Contract validation; first full Admission failed only because dynamic Project/Work state still referenced V1.1. Work State migration is in progress; no V1.2 product implementation or tests have run."
+    admission: "V1.2 task registration at 25b109f0c613d9e8c7cc930937170c10b5459328 and state checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 passed local six-layer Admission and GitHub Actions run 46539511355. The initial stale-state failure is retained and FIX_VERIFIED; product source baseline remains 25b109f0c613d9e8c7cc930937170c10b5459328. No V1.2 product tests have run; source lock and audit are next."
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
@@ -104,10 +104,12 @@ runtime_gates:
       inner_apk_sha256: NOT_READ_AUTH_REQUIRED
       api36_business_runtime: NOT_RUN
     control_plane_admission:
-      status: FAIL_WORK_STATE_STALE
-      exact_head: 25b109f0c613d9e8c7cc930937170c10b5459328
-      failure_id: 387653f0fae41beba925
-      local_result: WORK_EXECUTION_STATE_VALIDATION_FAILED
+      status: PASS
+      run_id: '46539511355'
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46539511355
+      exact_head: ee479166d133c5391a80ca5e88f0f7646a569e23
+      local_result: CONTROL_PLANE_ADMISSION_PASS
+      recovered_failure_id: 387653f0fae41beba925
     p0_v1_1_release_assets:
       status: PASS_REMOTE_DOWNLOAD_AND_SHA256_VERIFIED
       product_source_sha: 18e1a2ff1043723d4466ef8f5ca504124a5ced33
@@ -181,8 +183,8 @@ current_work:
   phase: P6
   task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
   exact_head: "25b109f0c613d9e8c7cc930937170c10b5459328"
-  status: "RECOVERING"
-  stage: "STATE_MIGRATION_AFTER_V1_2_REGISTRATION"
+  status: "RUNNING"
+  stage: "V1_2_ADMITTED_SOURCE_LOCK_READY"
   requested_task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
   requested_task_title: '生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付 V1.2'
   prior_work_snapshot:
@@ -192,18 +194,18 @@ current_work:
     status: BLOCKED
     stage: LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN
     note: R1 source fix and local 677/677 history are retained; API36/device runtime, native-memory attribution and hard TFLite termination remain unverified.
-  blockers:
-    - V1_2_ADMISSION_STATE_RECOVERY: First Admission at task-registration Main 25b109f0c613d9e8c7cc930937170c10b5459328 failed because the dynamic state still pointed to V1.1; migrate state and rerun admission before product work.
-  next_action: "Complete the V1.2 state migration, commit and push the state-only checkpoint, then rerun Main Admission before source audit or product changes."
+  blockers: []
+  next_action: "Run the V1.2 source lock and read-only production call-chain audit from Main baseline 25b109f0c613d9e8c7cc930937170c10b5459328; protect model/timing contracts, then implement only the unified production Orchestrator and Result transaction gaps."
 blockers:
 - id: P0-V1-2-ADMISSION-STATE-001
   severity: P0
   area: CONTROL_PLANE_ADMISSION
-  status: OPEN
+  status: RESOLVED
   condition: First V1.2 Admission at exact Main 25b109f0c613d9e8c7cc930937170c10b5459328 failed Work State validation because PROJECT_MASTER_STATE.yaml and WORK_EXECUTION_STATE.json still referenced V1.1.
   affected_gate: G-YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2
   unblock_condition: Migrate both Main-owned state pointers to V1.2, preserve the V1.1 snapshot and pass exact Main Admission.
   independent_work_may_continue: false
+  resolution_evidence: State checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 passed local and remote Control Plane Admission; run 46539511355.
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0
   area: SOURCE_LOCK
@@ -392,12 +394,12 @@ next_actions:
   action: Release v2.4-r1-debug-18e1a2ff contains the exact-source APK and Delivery ZIP; publisher Run 46489244357 and repair/readback Run 46491432449 verified the assets and hashes. Full-flow logic closure remains a separate BLOCKED action.
 - id: P0-V1-2-ADMISSION-STATE
   owner: Codex
-  status: READY
-  action: Migrate Project Master and Work State to V1.2 at registered Main 25b109f0c613d9e8c7cc930937170c10b5459328, preserve the V1.1 snapshot and failure ledger, then rerun exact Main Admission before source audit or product changes.
+  status: COMPLETED
+  action: V1.2 state migration committed at ee479166d133c5391a80ca5e88f0f7646a569e23; local Admission and GitHub run 46539511355 passed. The initial stale-state failure remains recorded and is FIX_VERIFIED.
 - id: P0-V1-2-SOURCE-LOCK
   owner: Codex
-  status: BLOCKED
-  action: After V1.2 Admission passes, verify exact current Main, product baseline, protected app/model/timing files and source inventory; record parent/source lock before modifying production code.
+  status: READY
+  action: Verify exact current Main, product baseline, protected app/model/timing files and source inventory; record parent/source lock before modifying production code.
 - id: P0-V1-2-PRODUCTION-CLOSURE
   owner: Codex
   status: BLOCKED
@@ -408,8 +410,8 @@ completion_rules:
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: "2026-11-30T23:40:43Z"
-  note: "Initialized V1.2 task YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2 on task-registration Main 25b109f0c613d9e8c7cc930937170c10b5459328. V1.1 source 18e1a2ff1043723d4466ef8f5ca504124a5ced33 remains PARTIAL/BLOCKED and its release assets/hashes are preserved under p0_v1_1_work. V1.2 static validators passed (84 tasks, 43 gates, zero contract gaps). Initial Main Admission at 25b109f0 failed only because dynamic Project/Work pointers still referenced V1.1; the failure was recorded in the V1.2 failure ledger and state migration is in progress. No V1.2 production code or tests have run."
+  last_updated_at: "2026-11-30T23:51:04Z"
+  note: "V1.2 state checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 passed local six-layer Admission and GitHub run 46539511355. The initial stale-state failure ID 387653f0fae41beba925 is retained and FIX_VERIFIED in execution_v2. Earlier Page Freeze Pipeline Run 46538225015 failed at its Control Plane Admission step on prior Main 25b109f0; downstream W1 checks were skipped, so it is not W1 test evidence. V1.1 source 18e1a2ff1043723d4466ef8f5ca504124a5ced33 and its release/test evidence remain preserved. No V1.2 product code or tests have run; source lock and production call-chain audit are next."
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
@@ -451,9 +453,16 @@ p0_v1_2_work:
   static_control_plane_validation: PASS
   initial_admission: FAIL_WORK_STATE_STALE
   failure_id: "387653f0fae41beba925"
-  current_stage: STATE_MIGRATION_AFTER_V1_2_REGISTRATION
-  status: RECOVERING
+  initial_admission_remote_run_id: "46538225097"
+  initial_admission_related_workflow_run_id: "46538225015"
+  initial_admission_related_workflow_result: FAIL_AT_CONTROL_PLANE_ADMISSION; W1_TESTS_SKIPPED
+  current_stage: V1_2_ADMITTED_SOURCE_LOCK_READY
+  status: RUNNING
   n009_release_authorization: NOT_REQUESTED; NEW_RELEASE_NOT_AUTHORIZED
+  admission: PASS_LOCAL_AND_REMOTE
+  admission_state_checkpoint_sha: "ee479166d133c5391a80ca5e88f0f7646a569e23"
+  admission_run_id: "46539511355"
+  admission_run_url: https://github.com/pan277942135/Yujian_App/actions/runs/46539511355
 agent_recovery:
   resume_order:
   - Keep the historical Registry OPEN_GAP unchanged; Admission PASS is recorded on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411

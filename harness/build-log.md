@@ -656,3 +656,10 @@
 - Exact Main task-registration SHA `25b109f0c613d9e8c7cc930937170c10b5459328` was pushed by ordinary fast-forward from baseline `8c14b4e97a789489893c3135271fd50428c83977`. Static Registry, Phase/Task (84 tasks), Unified Contract (43 gates, zero gaps) and contract binding validation passed.
 - First `scripts/validate_control_plane_admission.py` on that exact Main SHA failed only at `WORK_EXECUTION_STATE_VALIDATION`: root Project/Work state still pointed to the prior V1.1 source and control-plane revision. Failure ID `387653f0fae41beba925` was recorded by `tools/work_execution_v2/failure_gate.py`; the check permits one state-migration repair. No V1.2 product source or test command has run.
 - The current state transition preserves the full V1.1 release and blocked-status evidence, binds V1.2 to registration SHA `25b109f0c613d9e8c7cc930937170c10b5459328`, and is pending the state-only checkpoint and exact Main Admission retry.
+
+## 2026-11-30 — V1.2 state migration admitted
+
+- State-only checkpoint `ee479166d133c5391a80ca5e88f0f7646a569e23` binds Project Master and Work State to P0 V1.2, keeps product/source baseline `25b109f0c613d9e8c7cc930937170c10b5459328`, and preserves the V1.1 task snapshot, release hashes, reports and prior failure ledger.
+- Full local Control Plane Admission passed on `ee479166d133c5391a80ca5e88f0f7646a569e23`; GitHub run `46539511355` passed on the same exact checkpoint. Failure `387653f0fae41beba925` was marked `FIX_VERIFIED` after this evidence.
+- Earlier Page Freeze Pipeline W1 Contract Run `46538225015` at registration SHA `25b109f0c613d9e8c7cc930937170c10b5459328` failed in its Control Plane Admission step for the same stale V1.1 Work State; W1 schema tests were skipped. This is retained as prior-SHA admission failure; no W1 schema result is claimed. The task's product scope remains unchanged.
+- V1.2 production code and tests have not started. Next is source lock and a read-only audit of actual App/Compose/Controller/SessionStore/Result call paths.

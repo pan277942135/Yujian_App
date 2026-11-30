@@ -2,20 +2,16 @@
   "$schema": "./harness/WORK_EXECUTION_STATE_SCHEMA_V1.json",
   "base_branch": "main",
   "base_sha": "25b109f0c613d9e8c7cc930937170c10b5459328",
-  "blockers": [
-    "V1_2_ADMISSION_STATE_RECOVERY: Main Admission at task-registration SHA 25b109f0 failed only because Project Master and Work State still pointed to V1.1; migrate the dynamic pointers, then rerun admission before product work."
-  ],
+  "blockers": [],
   "branch": "main",
-  "checkpoint_updated_at": "2026-11-30T23:40:43Z",
+  "checkpoint_updated_at": "2026-11-30T23:51:04Z",
   "control_plane_revision": "25b109f0c613d9e8c7cc930937170c10b5459328",
   "current_work": {
-    "blockers": [
-      "V1_2_ADMISSION_STATE_RECOVERY: Main Admission at task-registration SHA 25b109f0 failed only because Project Master and Work State still pointed to V1.1; migrate the dynamic pointers, then rerun admission before product work."
-    ],
+    "blockers": [],
     "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
     "exact_head": "25b109f0c613d9e8c7cc930937170c10b5459328",
     "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-    "next_action": "Migrate Project Master and Work State to V1.2 at the registered Main baseline, preserve the V1.1 snapshot and failed-admission ledger entry, then rerun exact Main Admission.",
+    "next_action": "Run the V1.2 source lock and read-only production call-chain audit from Main baseline 25b109f0c613d9e8c7cc930937170c10b5459328; protect model/timing contracts, then implement only the unified production Orchestrator and Result transaction gaps.",
     "phase": "P6",
     "prior_task_snapshot": {
       "blockers": [
@@ -54,13 +50,13 @@
     },
     "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
     "requested_task_title": "生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付",
-    "stage": "STATE_MIGRATION_AFTER_V1_2_REGISTRATION",
-    "status": "RECOVERING",
+    "stage": "V1_2_ADMITTED_SOURCE_LOCK_READY",
+    "status": "RUNNING",
     "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
   },
   "dependencies": [],
   "evidence": {
-    "admission": "CONTROL_PLANE_ADMISSION=FAIL at exact Main task-registration checkpoint 25b109f0c613d9e8c7cc930937170c10b5459328: static Registry, Feature Matrix, Phase/Task and Unified Contract passed, but WORK_EXECUTION_STATE_VALIDATION found stale V1.1 source/control-plane pointers after the V1.2 task contract registration. This Work is migrating the main-owned state before retrying admission.",
+    "admission": "CONTROL_PLANE_ADMISSION=PASS on Main state checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 with Work/product source baseline 25b109f0c613d9e8c7cc930937170c10b5459328. Local six-layer admission and GitHub Actions control-plane-admission Run 46539511355 both passed. V1.1 history remains preserved; V1.2 source audit and implementation may begin.",
     "admission_baseline": "Historical only: prior R1 admission ran against an earlier Work/source checkpoint and does not establish P0 V1.1 admission.",
     "android_test_compile": {
       "evidence": "/tmp/yujian-build-diagnostics/cafc289c-androidtest-postfix.log",
@@ -952,7 +948,21 @@
         "exact_head": "25b109f0c613d9e8c7cc930937170c10b5459328",
         "failed_layer": "WORK_EXECUTION_STATE_VALIDATION",
         "result": "FAIL_WORK_STATE_STALE",
-        "static_layers": "PASS"
+        "static_layers": "PASS",
+        "remote_run": {
+          "run_id": "46538225097",
+          "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46538225097",
+          "result": "FAIL_WORK_STATE_STALE",
+          "exact_head": "25b109f0c613d9e8c7cc930937170c10b5459328"
+        },
+        "related_workflow_run": {
+          "run_id": "46538225015",
+          "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46538225015",
+          "workflow": "Page Freeze Pipeline W1 Contract",
+          "result": "FAIL_AT_CONTROL_PLANE_ADMISSION",
+          "exact_head": "25b109f0c613d9e8c7cc930937170c10b5459328",
+          "w1_schema_validation": "SKIPPED_AFTER_ADMISSION_FAILURE"
+        }
       },
       "n009_release_gate": "HUMAN_AUTHORIZATION_REQUIRED; no Release publication requested or performed",
       "requested_baseline_sha": "8c14b4e97a789489893c3135271fd50428c83977",
@@ -960,7 +970,16 @@
       "task_contract_path": "harness/task_contracts/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2.md",
       "task_contract_sha256": "419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a",
       "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-      "task_registration_commit": "25b109f0c613d9e8c7cc930937170c10b5459328"
+      "task_registration_commit": "25b109f0c613d9e8c7cc930937170c10b5459328",
+      "admission_recovery": {
+        "result": "PASS_LOCAL_AND_REMOTE",
+        "exact_state_checkpoint": "ee479166d133c5391a80ca5e88f0f7646a569e23",
+        "local_result": "CONTROL_PLANE_ADMISSION=PASS",
+        "run_id": "46539511355",
+        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46539511355"
+      },
+      "state_migration_checkpoint": "ee479166d133c5391a80ca5e88f0f7646a569e23",
+      "source_lock_status": "PENDING"
     },
     "packaged_apk_verification": "PENDING final merged exact-HEAD APK.",
     "performance_after": "NOT_RUN; no same-device post-fix run exists. Do not claim device performance improvement.",
@@ -1314,7 +1333,7 @@
         "task_id": "YUJIAN_API36_V34_HEAP_CONTRACT_AND_FULL_RUNTIME_ACCEPTANCE"
       },
       "387653f0fae41beba925": {
-        "closed": false,
+        "closed": true,
         "failures": [
           {
             "evidence": "Local scripts/validate_control_plane_admission.py at exact Main 25b109f0c613d9e8c7cc930937170c10b5459328 reported static Registry, Feature Matrix, Phase/Task, Unified Contract and Project Master PASS, then WORK_EXECUTION_STATE_VALIDATION=FAIL for code/contract changes after stale source_sha and canonical control-plane changes after stale control_plane_revision. No product code or tests had run.",
@@ -1322,6 +1341,10 @@
             "source_sha": "25b109f0c613d9e8c7cc930937170c10b5459328"
           }
         ],
+        "fix_evidence": {
+          "evidence": "State migration was committed at exact Main checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23. scripts/validate_control_plane_admission.py passed locally on that exact checkpoint; GitHub control-plane-admission Run 46539511355 also succeeded on ee479166d133c5391a80ca5e88f0f7646a569e23. V1.1 history remains preserved; V1.2 work is admitted.",
+          "source_sha": "25b109f0c613d9e8c7cc930937170c10b5459328"
+        },
         "gate_id": "G-YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2",
         "symptom_key": "INITIAL_ADMISSION_WORK_STATE_STALE_AFTER_V1_2_REGISTRATION",
         "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
@@ -1677,17 +1700,17 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Migrate Project Master and Work State to V1.2 at the registered Main baseline, preserve the V1.1 snapshot and failed-admission ledger entry, then rerun exact Main Admission.",
+  "next_action": "Run the V1.2 source lock and read-only production call-chain audit from Main baseline 25b109f0c613d9e8c7cc930937170c10b5459328; protect model/timing contracts, then implement only the unified production Orchestrator and Result transaction gaps.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
   "requested_task_title": "生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付",
   "schema_version": "1.0",
   "source_sha": "25b109f0c613d9e8c7cc930937170c10b5459328",
-  "stage": "STATE_MIGRATION_AFTER_V1_2_REGISTRATION",
+  "stage": "V1_2_ADMITTED_SOURCE_LOCK_READY",
   "state_update": {
-    "last_updated_at": "2026-11-30T23:40:43Z",
-    "note": "Initialized P0 V1.2 at task-registration Main SHA 25b109f0c613d9e8c7cc930937170c10b5459328. The exact user task contract is SHA-256 419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a. P0 V1.1 remains preserved as a PARTIAL/BLOCKED history snapshot and its release assets remain verified. First admission at the registration SHA failed Work State validation because dynamic pointers still named V1.1; this state migration and the failure ledger record are in progress. No V1.2 code or tests have run.",
+    "last_updated_at": "2026-11-30T23:51:04Z",
+    "note": "V1.2 task registration and state migration are admitted. The state-only Main checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 passed local six-layer admission and GitHub control-plane-admission Run 46539511355. The initial stale-state Admission failure ID 387653f0fae41beba925 is retained and marked FIX_VERIFIED in execution_v2. V1.1 release/test history remains preserved. No V1.2 production code or tests have run; next step is source lock and production call-chain audit at baseline 25b109f0c613d9e8c7cc930937170c10b5459328. Related Page Freeze Pipeline W1 Contract Run 46538225015 at the prior registration SHA 25b109f0c613d9e8c7cc930937170c10b5459328 stopped at its Control Plane Admission step for the same stale Work State; W1 schema checks were skipped. It is recorded as a prior-SHA admission failure and is not represented as a W1 contract result for the admitted checkpoint.",
     "p0_v1_1_final_snapshot": {
       "admission": "CONTROL_PLANE_ADMISSION=PASS on exact Main checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; the finalized release state checkpoint d17b180b486fa14dc45b92be889b1edb77158ac8 also passed local six-layer admission and GitHub Actions run 46494011760. The full-flow integration gate remains blocked.",
       "base_sha": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",
@@ -1802,9 +1825,18 @@
     "previous_checkpoint_snapshot": {
       "last_updated_at": "2026-11-30T08:11:52Z",
       "note": "Exact code baseline cea24b53556fb1c83a65fda8b6da671a75dc68ad is pushed and tagged; Control Plane Admission Run #1727 and Android CI Run #4265 passed. Source-module JVM tests, AndroidTest compilation, Debug APK assembly, classifier/model checks, lint, Release Kotlin and artifact upload passed. The 187 MB artifact archive digest is recorded separately from the APK SHA256; APK file SHA256/bytes remain unverified because authenticated Actions artifact read access is unavailable. PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; comment and closure are blocked by missing authenticated GitHub API write access. API36/device runtime remains NOT_RUN; historical blocker and execution_v2 ledgers are preserved."
+    },
+    "p0_v1_2_admission_checkpoint": {
+      "registration_sha": "25b109f0c613d9e8c7cc930937170c10b5459328",
+      "state_checkpoint_sha": "ee479166d133c5391a80ca5e88f0f7646a569e23",
+      "local_admission": "PASS",
+      "remote_run_id": "46539511355",
+      "remote_result": "SUCCESS",
+      "failure_id": "387653f0fae41beba925",
+      "failure_resolution": "FIX_VERIFIED after V1.2 state migration"
     }
   },
-  "status": "RECOVERING",
+  "status": "RUNNING",
   "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
   "work_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
 }
