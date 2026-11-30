@@ -575,3 +575,12 @@
 - GitHub lists artifact `15357455158` at 187 MB with archive digest `2fdb75090366b4e78bedf0ead40d02d5124ee48390aba82e8dc9bb93e6c752aa`. This is not the APK inner digest. APK byte size and SHA256 are unverified because authenticated Actions artifact read access is unavailable.
 - PR #346 remains Draft/Open at unchanged head `38097b5c5a72beb4fe5d3f9a5a24e6d970e63336`. No comment or closure was performed because the session has no authenticated GitHub API write access. The source branch remains preserved.
 - API36 business runtime and HUAWEI device acceptance remain `NOT_RUN`; the overall Work is `BLOCKED` only on external APK readback and PR administration. Historical blockers and execution ledgers are retained.
+
+
+## 2026-11-30 — V2.4 R1 task registration and Main source lock
+
+- User canceled the prior standalone V2.4 request and authorized `YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1`; the complete attached contract is checked in byte-identically at `harness/task_contracts/YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1.md` (SHA-256 `173ae6c2df64fa3a4ebcd16722af5e6708653462ded4fa7472f87e93b9ee879a`).
+- Main/source lock: local and `origin/main` both began at `e57371bb0263c59ee1c997ff6e1a98a3b0829fe0` with a clean tracked worktree; the latest Mainline code snapshot remains `cea24b53556fb1c83a65fda8b6da671a75dc68ad`. The read-only PR source branch ref remains `38097b5c5a72beb4fe5d3f9a5a24e6d970e63336`. Current PR metadata could not be refreshed because `gh auth status` reports an invalid configured token and `api.github.com` CONNECT returned 403; no PR operation was attempted.
+- R1 task/feature/phase/contract/gate bindings were registered in the Main control plane at `d6e72f406898ff9a969a939d8a3476aeb7efc79e`. Feature Matrix, Phase/Task Machine, Unified Contract and Control Plane Registry validators passed. Unified Contract reports one existing open path gap for `recognition_result_v1:runtime` (old app path).
+- The prior Work snapshot is retained in the Work-state history field and the existing `execution_v2` ledger remains unchanged at 25 issues. Failure ID `45cd7ad706826f20c96e` was not retried.
+- Fresh Control Plane Admission is pending the Main Work-state checkpoint. No production code or tests have been changed or run for R1 yet.

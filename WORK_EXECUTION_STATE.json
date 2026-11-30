@@ -1,43 +1,52 @@
 {
   "$schema": "./harness/WORK_EXECUTION_STATE_SCHEMA_V1.json",
   "base_branch": "main",
-  "base_sha": "21295d95c3213acbe0da1de8557dfdab6ad20ce7",
+  "base_sha": "e57371bb0263c59ee1c997ff6e1a98a3b0829fe0",
   "blockers": [
-    "Hosted Run #4261 (workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb; product source 3616382fe718360a794fcfdd668259c983116fa9) failed at Unit tests (all source modules). API36 business instrumentation did not start; no APK or runtime Evidence ZIP was delivered.",
-    "The failed module/spec is not visible in anonymous GitHub metadata. Compiler diagnostics artifact 15303830167 is listed, but artifact download requires authenticated GitHub actions:read; api.github.com is denied by this environment network proxy.",
-    "No local Android SDK/ADB/Emulator/KVM: local :app compile, APK build, AndroidTest compile, lint, and Release Kotlin compile remain NOT_RUN.",
-    "No HUAWEI CMS-AL20 is connected: physical GPU pixel acceptance and five-round device evidence remain NOT_RUN.",
-    "Canonical Work remains BLOCKED by exhausted failure 45cd7ad706826f20c96e (API36_AVD_RESOURCE_GATE / EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512), three recorded failures, unclosed. This Work did not retry that symptom.",
-    "Exact-head Debug artifact 15357455158 is uploaded, but authenticated Actions artifact readback is unavailable; APK inner SHA256 and byte size are not verified.",
-    "PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; authenticated GitHub API write access is unavailable for the requested comment and closure."
+    "GITHUB_ACTIONS_API_READ_BLOCKED: gh reports the configured GH_TOKEN is invalid; api.github.com CONNECT requests return 403. Git fetch works, but exact-head Actions checks and artifacts cannot currently be read.",
+    "GITHUB_MAIN_WRITE_UNVERIFIED: the no-op push dry-run was up-to-date and does not prove write permission; an ordinary fast-forward push remains to be attempted after checks."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-11-30T08:11:52Z",
-  "control_plane_revision": "ef6adfdc854a0715c745d916a9b763966bfe85c9",
+  "checkpoint_updated_at": "2026-11-30T09:53:19Z",
+  "control_plane_revision": "d6e72f406898ff9a969a939d8a3476aeb7efc79e",
   "current_work": {
-    "blockers": [
-      "Hosted Run #4261 (workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb; product source 3616382fe718360a794fcfdd668259c983116fa9) failed at Unit tests (all source modules). API36 business instrumentation did not start; no APK or runtime Evidence ZIP was delivered.",
-      "The failed module/spec is not visible in anonymous GitHub metadata. Compiler diagnostics artifact 15303830167 is listed, but artifact download requires authenticated GitHub actions:read; api.github.com is denied by this environment network proxy.",
-      "No local Android SDK/ADB/Emulator/KVM: local :app compile, APK build, AndroidTest compile, lint, and Release Kotlin compile remain NOT_RUN.",
-      "No HUAWEI CMS-AL20 is connected: physical GPU pixel acceptance and five-round device evidence remain NOT_RUN.",
-      "Canonical Work remains BLOCKED by exhausted failure 45cd7ad706826f20c96e (API36_AVD_RESOURCE_GATE / EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512), three recorded failures, unclosed. This Work did not retry that symptom."
-    ],
-    "canonical_task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",
-    "current_validated_tree_note": "Product source commit 3616382fe718360a794fcfdd668259c983116fa9 contains the PHOTO_FIRST_FRAME → PROCESSING_GEOMETRY ordering fix, receipt-bound ORB_ANCHOR readiness and API36 probe diagnostics. Local recognition-runtime JVM tests: 101/101 PASS (G01-G26); API36 Python suites: 99/99 PASS; synthetic fail-closed harness passes only negative-control checks. Run #4261 tested workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb and failed the aggregate all-source-module unit-test step before API36 business instrumentation; failing module/spec not available from unauthenticated metadata. No current-source AUTO, Mask, Fish Path, Result 13.5, APK, runtime Evidence ZIP, or five-cycle evidence is verified. The canonical Work remains BLOCKED by exhausted issue 45cd7ad706826f20c96e; no retry was made.",
-    "delivery_guard_status": "BLOCKED_BY_RUN_4261_ALL_SOURCE_MODULE_UNIT_TEST_FAILURE_AND_EXISTING_EXHAUSTED_HEAP_FAILURE_45CD; API36 runtime and APK/Evidence ZIP were not delivered.",
-    "exact_head": "3616382fe718360a794fcfdd668259c983116fa9",
-    "id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2",
-    "next_action": "Obtain authenticated Run #4261 job logs or download compiler diagnostics artifact 15303830167; identify the failing Gradle module/test before any source change or same-gate rerun. Keep API36 runtime, APK/Evidence ZIP delivery, and Huawei five-cycle acceptance NOT_RUN; preserve the exhausted 45cd stop.",
+    "id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
     "phase": "P6",
-    "requested_task_id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2",
-    "requested_task_title": "PHOTO_FIRST_FRAME Gate order, PROCESSING_GEOMETRY/ORB_ANCHOR closure, AUTO reveal and exact-head API36 acceptance",
-    "stage": "HOSTED_EXACT_HEAD_UNIT_TESTS_FAILED_API36_RUNTIME_NOT_RUN_CANONICAL_STOP_RETAINED",
-    "status": "BLOCKED",
-    "latest_workflow_head": "c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb"
+    "task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
+    "canonical_task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
+    "requested_task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
+    "requested_task_title": "26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1",
+    "exact_head": "d6e72f406898ff9a969a939d8a3476aeb7efc79e",
+    "status": "RUNNING",
+    "stage": "SOURCE_LOCK_AND_CONTROL_PLANE_REGISTRATION_COMPLETE_FRESH_ADMISSION_NEXT",
+    "blockers": [
+      "GITHUB_ACTIONS_API_READ_BLOCKED: gh reports the configured GH_TOKEN is invalid; api.github.com CONNECT requests return 403. Git fetch works, but exact-head Actions checks and artifacts cannot currently be read.",
+      "GITHUB_MAIN_WRITE_UNVERIFIED: the no-op push dry-run was up-to-date and does not prove write permission; an ordinary fast-forward push remains to be attempted after checks."
+    ],
+    "next_action": "Run fresh Main admission, then begin F0 source mapping.",
+    "prior_task_snapshot": {
+      "blockers": [
+        "Hosted Run #4261 (workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb; product source 3616382fe718360a794fcfdd668259c983116fa9) failed at Unit tests (all source modules). API36 business instrumentation did not start; no APK or runtime Evidence ZIP was delivered.",
+        "The failed module/spec is not visible in anonymous GitHub metadata. Compiler diagnostics artifact 15303830167 is listed, but artifact download requires authenticated GitHub actions:read; api.github.com is denied by this environment network proxy.",
+        "No local Android SDK/ADB/Emulator/KVM: local :app compile, APK build, AndroidTest compile, lint, and Release Kotlin compile remain NOT_RUN.",
+        "No HUAWEI CMS-AL20 is connected: physical GPU pixel acceptance and five-round device evidence remain NOT_RUN.",
+        "Canonical Work remains BLOCKED by exhausted failure 45cd7ad706826f20c96e (API36_AVD_RESOURCE_GATE / EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512), three recorded failures, unclosed. This Work did not retry that symptom."
+      ],
+      "canonical_task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2",
+      "current_validated_tree_note": "Product source commit 3616382fe718360a794fcfdd668259c983116fa9 contains the PHOTO_FIRST_FRAME → PROCESSING_GEOMETRY ordering fix, receipt-bound ORB_ANCHOR readiness and API36 probe diagnostics. Local recognition-runtime JVM tests: 101/101 PASS (G01-G26); API36 Python suites: 99/99 PASS; synthetic fail-closed harness passes only negative-control checks. Run #4261 tested workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb and failed the aggregate all-source-module unit-test step before API36 business instrumentation; failing module/spec not available from unauthenticated metadata. No current-source AUTO, Mask, Fish Path, Result 13.5, APK, runtime Evidence ZIP, or five-cycle evidence is verified. The canonical Work remains BLOCKED by exhausted issue 45cd7ad706826f20c96e; no retry was made.",
+      "delivery_guard_status": "BLOCKED_BY_RUN_4261_ALL_SOURCE_MODULE_UNIT_TEST_FAILURE_AND_EXISTING_EXHAUSTED_HEAP_FAILURE_45CD; API36 runtime and APK/Evidence ZIP were not delivered.",
+      "exact_head": "3616382fe718360a794fcfdd668259c983116fa9",
+      "id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2",
+      "next_action": "Obtain authenticated Run #4261 job logs or download compiler diagnostics artifact 15303830167; identify the failing Gradle module/test before any source change or same-gate rerun. Keep API36 runtime, APK/Evidence ZIP delivery, and Huawei five-cycle acceptance NOT_RUN; preserve the exhausted 45cd stop.",
+      "phase": "P6",
+      "requested_task_id": "YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2",
+      "requested_task_title": "PHOTO_FIRST_FRAME Gate order, PROCESSING_GEOMETRY/ORB_ANCHOR closure, AUTO reveal and exact-head API36 acceptance",
+      "stage": "HOSTED_EXACT_HEAD_UNIT_TESTS_FAILED_API36_RUNTIME_NOT_RUN_CANONICAL_STOP_RETAINED",
+      "status": "BLOCKED",
+      "latest_workflow_head": "c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb"
+    }
   },
-  "dependencies": [
-    "P5-02"
-  ],
+  "dependencies": [],
   "evidence": {
     "admission": "CONTROL_PLANE_ADMISSION=PASS on state checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411 with product source 316de1b705fb54ee7d6e2114259ec1f87773aedf; Registry, Feature Matrix, Phase/Task, Unified Contract structure, Control Plane Sync, Project Master State and Work Execution State pass; structural_errors=0; the unchanged historical RecognitionResultScreen path remains one non-blocking OPEN_GAP.",
     "admission_baseline": "CONTROL_PLANE_ADMISSION=PASS at 3eb481c1f2ca4053fc58f87729f923fb70ef7f50; structural_errors=0; historical OPEN_GAP=1 is not an Admission failure. Current recovered-state Admission is the next required check.",
@@ -935,6 +944,17 @@
       },
       "known_nonblocking_contract_gap": "recognition_result_v1:runtime still references app/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt; current file is in recognition-result-ui; structural_errors=0, open_gaps=1.",
       "device_runtime": "NOT_RUN"
+    },
+    "r1_source_lock_and_control_plane": {
+      "initial_local_main_sha": "e57371bb0263c59ee1c997ff6e1a98a3b0829fe0",
+      "initial_origin_main_sha": "e57371bb0263c59ee1c997ff6e1a98a3b0829fe0",
+      "static_registration_sha": "d6e72f406898ff9a969a939d8a3476aeb7efc79e",
+      "code_snapshot_sha": "cea24b53556fb1c83a65fda8b6da671a75dc68ad",
+      "pr346_branch_ref_sha": "38097b5c5a72beb4fe5d3f9a5a24e6d970e63336",
+      "pr346_current_metadata": "NOT_RECHECKED_GITHUB_API_UNAVAILABLE",
+      "r1_contract_sha256": "173ae6c2df64fa3a4ebcd16722af5e6708653462ded4fa7472f87e93b9ee879a",
+      "fresh_admission": "PENDING_AFTER_STATE_CHECKPOINT",
+      "state_checkpoint_timestamp": "2026-11-30T09:53:19Z"
     }
   },
   "execution_v2": {
@@ -1295,19 +1315,23 @@
     },
     "schema_version": "1.0"
   },
-  "next_action": "Reconnect authenticated GitHub Actions read and pull-request write access; verify the uploaded APK SHA256/byte size, then comment on and close PR #346 while retaining its source branch.",
-  "phase": "P5",
+  "next_action": "Run Main Control Plane Admission on this checkpoint. If PASS, execute the read-only F0 source map and seven-layer audit before changing production code.",
+  "phase": "P6",
   "repository": "pan277942135/Yujian_App",
-  "requested_task_id": "YUJIAN_MAINLINE_BASELINE_CONSOLIDATION_V1",
-  "requested_task_title": "Recent development consolidation and Main-only source baseline",
+  "requested_task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
+  "requested_task_title": "26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1",
   "schema_version": "1.0",
-  "source_sha": "cea24b53556fb1c83a65fda8b6da671a75dc68ad",
-  "stage": "BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE",
+  "source_sha": "d6e72f406898ff9a969a939d8a3476aeb7efc79e",
+  "stage": "SOURCE_LOCK_AND_CONTROL_PLANE_REGISTRATION_COMPLETE_FRESH_ADMISSION_NEXT",
   "state_update": {
-    "last_updated_at": "2026-11-30T08:11:52Z",
-    "note": "Exact code baseline cea24b53556fb1c83a65fda8b6da671a75dc68ad is pushed and tagged; Control Plane Admission Run #1727 and Android CI Run #4265 passed. Source-module JVM tests, AndroidTest compilation, Debug APK assembly, classifier/model checks, lint, Release Kotlin and artifact upload passed. The 187 MB artifact archive digest is recorded separately from the APK SHA256; APK file SHA256/bytes remain unverified because authenticated Actions artifact read access is unavailable. PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; comment and closure are blocked by missing authenticated GitHub API write access. API36/device runtime remains NOT_RUN; historical blocker and execution_v2 ledgers are preserved."
+    "last_updated_at": "2026-11-30T09:53:19Z",
+    "note": "R1 is the active Main-only Work. Task contract and static bindings are committed at d6e72f406898ff9a969a939d8a3476aeb7efc79e; exact contract SHA and initial source lock are recorded under evidence. Fresh Main Admission is the next action; production code/tests have not started. Prior task checkpoint note is retained below.",
+    "previous_checkpoint_snapshot": {
+      "last_updated_at": "2026-11-30T08:11:52Z",
+      "note": "Exact code baseline cea24b53556fb1c83a65fda8b6da671a75dc68ad is pushed and tagged; Control Plane Admission Run #1727 and Android CI Run #4265 passed. Source-module JVM tests, AndroidTest compilation, Debug APK assembly, classifier/model checks, lint, Release Kotlin and artifact upload passed. The 187 MB artifact archive digest is recorded separately from the APK SHA256; APK file SHA256/bytes remain unverified because authenticated Actions artifact read access is unavailable. PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; comment and closure are blocked by missing authenticated GitHub API write access. API36/device runtime remains NOT_RUN; historical blocker and execution_v2 ledgers are preserved."
+    }
   },
-  "status": "BLOCKED",
-  "task_id": "P5-03",
-  "work_id": "YUJIAN_MAINLINE_BASELINE_CONSOLIDATION_V1"
+  "status": "RUNNING",
+  "task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
+  "work_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1"
 }

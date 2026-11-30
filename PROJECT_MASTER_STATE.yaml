@@ -3,13 +3,12 @@ state_id: YUJIAN_APP_PR346_CROSS_LAYER_CLOSURE_V4_1
 project:
   name: YuJian Android App
   repository: pan277942135/Yujian_App
-  scope: 'YUJIAN_PHOTO_FIRST_FRAME_GATE_ORDER_AND_API36_FIVE_CYCLE_V2: PHOTO_FIRST_FRAME sequencing, PROCESSING_GEOMETRY/ORB_ANCHOR
-    closure, AUTO recovery and exact-head API36 acceptance.'
+  scope: 'YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1: 全链路系统级审计、根因修复、跨层恢复、完整回归与 Exact-HEAD Debug APK。'
 state_control:
-  execution_baseline_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
+  execution_baseline_sha: d6e72f406898ff9a969a939d8a3476aeb7efc79e
   current_branch: main
   current_pr: null
-  base_sha: 21295d95c3213acbe0da1de8557dfdab6ad20ce7
+  base_sha: e57371bb0263c59ee1c997ff6e1a98a3b0829fe0
   state_origin: 'initialized on this Work branch from canonical control-plane definitions; no prior branch-local state existed; migrated
     to Main-only state while preserving historical PR #346 state and issue ledgers'
 source_of_truth:
@@ -88,8 +87,8 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
-    admission: Control Plane Admission passed on the Mainline checkpoint; the code baseline is cea24b53556fb1c83a65fda8b6da671a75dc68ad, with Work state remaining blocked only on authenticated artifact readback and PR administration.
+    sha: d6e72f406898ff9a969a939d8a3476aeb7efc79e
+    admission: R1 task contract and static control-plane registration only; fresh Main Admission is pending the state checkpoint. No R1 runtime evidence is claimed.
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
@@ -137,18 +136,18 @@ apk_and_evidence:
     output finite scan 3,772.17ms, output hash 904.55ms, Decoder count 0. Runtime threads and picker activity component are pending
     compact annotation readback; no AUTO PASS claimed.
 current_work:
-  id: YUJIAN_MAINLINE_BASELINE_CONSOLIDATION_V1
-  phase: P5
-  task_id: P5-03
-  exact_head: cea24b53556fb1c83a65fda8b6da671a75dc68ad
-  status: BLOCKED
-  stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
-  requested_task_id: YUJIAN_MAINLINE_BASELINE_CONSOLIDATION_V1
-  requested_task_title: Recent development consolidation and Main-only source baseline
+  id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
+  phase: P6
+  task_id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
+  exact_head: d6e72f406898ff9a969a939d8a3476aeb7efc79e
+  status: RUNNING
+  stage: SOURCE_LOCK_AND_CONTROL_PLANE_REGISTRATION_COMPLETE_FRESH_ADMISSION_NEXT
+  requested_task_id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
+  requested_task_title: '26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1'
   blockers:
-  - GitHub Actions artifact is uploaded, but authenticated artifact readback is unavailable; APK inner SHA256 and byte size remain unverified.
-  - PR #346 remains Draft/Open; posting the requested comment and closing it require authenticated GitHub pull-request write access.
-  next_action: Reconnect authenticated GitHub Actions read and PR write access; verify the uploaded APK checksum, then comment on and close PR #346 without changing its source branch.
+  - GitHub Actions/API read is unavailable: configured GH_TOKEN is invalid and api.github.com CONNECT returns 403.
+  - Main write permission is not yet verified; no-op push dry-run only reported up-to-date.
+  next_action: Run fresh Main Control Plane Admission, then complete the read-only F0 system source map before production edits.
 blockers:
 - id: P0-2-HISTORY-UNAVAILABLE-001
   severity: P0
@@ -256,11 +255,10 @@ next_actions:
   owner: Codex
   status: COMPLETED
   action: State checkpoint ad7e735948edb81839c1f769e00e0d458d0ed411 passed Control Plane Admission for source 316de1b705fb54ee7d6e2114259ec1f87773aedf.
-- id: P0-ROOT-CAUSE-02
+- id: R1-F0-SOURCE-MAP-01
   owner: Codex
   status: READY
-  action: Trace Gate authorization, four-model receipts, PhotoIdentity, atomic path binding, snapshot commit and native ownership in
-    current production callers.
+  action: Complete the R1 read-only source/dependency map, asynchronous wait inventory, seven-layer audit, and failure root-cause mapping on the admitted Main SHA.
 - id: P0-DELIVERY-03
   owner: Codex
   status: COMPLETED
@@ -319,14 +317,9 @@ completion_rules:
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-30T08:11:52Z'
+  last_updated_at: '2026-11-30T09:51:46Z'
   note: >-
-    Mainline code snapshot cea24b53556fb1c83a65fda8b6da671a75dc68ad is pushed and tagged. Control Plane Admission Run #1727 and Android CI Run #4265 passed; source-module
-    JVM tests, AndroidTest APK compilation, Debug APK assembly, packaged model/Tensor checks, lint, Release Kotlin, and APK artifact upload
-    passed. The 187 MB GitHub Actions artifact archive is visible with digest 2fdb75090366b4e78bedf0ead40d02d5124ee48390aba82e8dc9bb93e6c752aa; the inner APK SHA256/byte size are not read
-    because authenticated Actions artifact access is unavailable. PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; no
-    comment was posted or closure attempted because this session has no authenticated GitHub API write access. API36/device runtime remains
-    NOT_RUN, and historical blockers/ledgers are retained.
+    R1 supersedes the canceled V2.4 task. The original Main was e57371bb0263c59ee1c997ff6e1a98a3b0829fe0; the R1 contract/control-plane registration is committed at d6e72f406898ff9a969a939d8a3476aeb7efc79e; no product source was changed in that commit. Static validators passed with one pre-existing Result Runtime path gap. A fresh Admission on the state checkpoint is pending. Prior Work and all 25 execution_v2 issue records are retained; exhausted failure 45cd7ad706826f20c96e was not retried. GitHub Actions/API read is blocked by the invalid configured token and proxy 403; Main push permission is not yet established.
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
