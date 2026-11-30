@@ -41,7 +41,9 @@
 
 ## Candidate source changes and logic evidence
 
-- Exact source commit is assigned after the scoped product commit; at audit time the candidate is the working-tree diff based on Main `7c96f71777375bf8e399d47ffe75d2bb3b1d6e43`.
+- Exact product source commit: `18e1a2ff1043723d4466ef8f5ca504124a5ced33`; parent: `73768d45b8b262420a968725421f80664b3e1081`; admitted Main base: `7c96f71777375bf8e399d47ffe75d2bb3b1d6e43`.
+- Product change chain: `bfbe978a` (P0-A/P0-B and logic tests) → `b3478c0c` (local committed-model snapshot provenance) → `73768d45` (correct SlimSAM manifest byte counts) → `18e1a2ff` (deterministic native-termination lifecycle test barrier). Model weights, frozen model SHAs, model parameters, and Tensor schemas are unchanged.
+- Exact-source JVM results, APK build identity and binary verification are recorded in `UNIT_TEST_REPORT.md`, `APK_BUILD_INFO.txt` and `MODEL_ASSET_MANIFEST.json`.
 - Runtime tests: `RecognitionPhotoGateOrderTest`, `RecognitionGateDeadlineTrackerTest`, and `Stage04ArrivalPathWithoutMaskTest`.
 - UI tests: `ProductionAutoFixesP0Test` and `RecognitionVisualStateControllerTest`.
 - Eight-module JVM command and per-module counts are in `UNIT_TEST_REPORT.md` after exact-source rerun.

@@ -1,0 +1,20 @@
+# APK Build Information
+
+- Build status: PASS (`:app:assembleDebug`, `BUILD SUCCESSFUL`)
+- Build timestamp (APK file mtime): 2026-11-30T17:42:38Z
+- Exact product source SHA: `18e1a2ff1043723d4466ef8f5ca504124a5ced33`
+- Parent: `73768d45b8b262420a968725421f80664b3e1081`
+- Local build environment: Temurin JDK 17.0.21.1; Gradle wrapper 9.3.1; Android SDK Build Tools 35.0.0; compileSdk/targetSdk 35
+- Package: `com.yujian.ai.uiv2`
+- Version: versionCode `6`; versionName `2.3.3-orb-wake-v1.1-20261103`
+- APK signer: Android Debug certificate, SHA-256 `4fcea5e06af643972fb2f5c5af5293523d89080ad1194d6068d26ceb5701a2c6`; verified with APK Signature Scheme v2
+- APK bytes: `200503176`
+- APK SHA256: `ec8a836435915fa9bc2865e98586359f79ed196a72ce69d3c3c23ee8422201b0`
+- SourceRevision was set using `SOURCE_SHA=18e1a2ff1043723d4466ef8f5ca504124a5ced33` and `BUILD_SHA=18e1a2ff1043723d4466ef8f5ca504124a5ced33`.
+- Build command: `JAVA_HOME=/tmp/yujian-temurin17 PATH=/tmp/yujian-temurin17/bin:$PATH SOURCE_SHA=18e1a2ff1043723d4466ef8f5ca504124a5ced33 BUILD_SHA=18e1a2ff1043723d4466ef8f5ca504124a5ced33 bash scripts/ci/with-gradle-memory-diagnostics.sh p0-final-18e1-apk ./gradlew --offline --init-script /tmp/yujian-agp-plugin-map.init.gradle :app:assembleDebug --console=plain --stacktrace --no-daemon --max-workers=1`
+- Diagnostic log: `build/diagnostics/gradle-p0-final-18e1-apk.log`
+- Packaged APK checks: APK structure, package/version, debug signature, classifier SHA/Tensor binding, detector SHA/size, SlimSAM encoder/decoder SHA/size, model release snapshot, and APK model trace all PASS.
+- GitHub Actions Main run: pending push; this local APK remains identified separately as built from exact product source `18e1a2ff1043723d4466ef8f5ca504124a5ced33`.
+- Release tag planned: `v2.4-r1-debug-18e1a2ff`
+- Device/model inference, API36 Emulator, instrumentation, visual/GPU checks: NOT RUN.
+- Full-flow JVM orchestration integration test: NOT RUN; overall closure status remains PARTIAL.

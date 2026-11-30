@@ -1,26 +1,26 @@
 # Unit Test Report
 
-## Full JVM regression
+## Final exact-source JVM regression
 
-Command (from repository root; JDK 17, Gradle wrapper 9.3.1, authenticated network proxy with the system CA trust store):
+Product source SHA: `18e1a2ff1043723d4466ef8f5ca504124a5ced33`
+Parent SHA: `73768d45b8b262420a968725421f80664b3e1081`
+JDK: Temurin 17.0.21.1
+Gradle wrapper: 9.3.1
+
+Command:
 
 ```bash
 JAVA_HOME=/tmp/yujian-temurin17 PATH=/tmp/yujian-temurin17/bin:$PATH \
-bash scripts/ci/with-gradle-memory-diagnostics.sh p0-full-jvm-proxied \
-./gradlew --init-script /tmp/yujian-agp-plugin-map.init.gradle \
-  -Dhttp.proxyHost=proxy -Dhttp.proxyPort=8080 \
-  -Dhttps.proxyHost=proxy -Dhttps.proxyPort=8080 \
-  '-Dhttp.nonProxyHosts=localhost|127.0.0.1' \
-  -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts \
-  -Djavax.net.ssl.trustStorePassword=changeit \
+bash scripts/ci/with-gradle-memory-diagnostics.sh p0-final-18e1-jvm \
+./gradlew --offline --init-script /tmp/yujian-agp-plugin-map.init.gradle \
   :recognition-domain:test :recognition-runtime:test \
   :application-core:testDebugUnitTest :waterlight-renderer:testDebugUnitTest \
   :recognition-ui:testDebugUnitTest :recognition-result-components:testDebugUnitTest \
   :recognition-result-ui:testDebugUnitTest :app:testDebugUnitTest \
-  --console=plain --stacktrace --no-daemon --max-workers=1
+  --rerun-tasks --console=plain --stacktrace --no-daemon --max-workers=1
 ```
 
-Result: `BUILD SUCCESSFUL`, exit 0, 2m59s. The diagnostic log is `build/diagnostics/gradle-p0-full-jvm-proxied.log`.
+Result: `BUILD SUCCESSFUL`, exit 0, 7m 6s; 139 Gradle actions executed. Diagnostic log: `build/diagnostics/gradle-p0-final-18e1-jvm.log`.
 
 | Module | Tests | Failures | Errors | Skipped |
 |---|---:|---:|---:|---:|
@@ -34,17 +34,20 @@ Result: `BUILD SUCCESSFUL`, exit 0, 2m59s. The diagnostic log is `build/diagnost
 | app | 126 | 0 | 0 | 0 |
 | **Total** | **682** | **0** | **0** | **0** |
 
-`recognition-result-components` has no JVM test sources; Gradle reported `NO-SOURCE`, not a skipped test. The 682 current tests are five more than the historical 677/677 baseline. The five added tests are in `recognition-runtime` (Gate acceptance/measurement boundaries and stale geometry/terminal coverage); no historical test was removed or skipped.
+`recognition-result-components` has no JVM test sources; Gradle reported `NO-SOURCE`, not skipped tests. The current suite is five tests above the historical 677/677 baseline. Those five new tests are in `recognition-runtime`; no historical test was removed or skipped.
 
-## Targeted P0 commands
+## Targeted P0 coverage
 
-- `:recognition-runtime:test --tests RecognitionPhotoGateOrderTest --tests RecognitionGateDeadlineTrackerTest` — PASS after correcting two compile errors in the newly added stale-geometry test.
-- Earlier combined targeted Runtime/UI tests for `RecognitionPhotoGateOrderTest`, `RecognitionGateDeadlineTrackerTest`, `Stage04ArrivalPathWithoutMaskTest`, `ProductionAutoFixesP0Test`, and `RecognitionVisualStateControllerTest` — PASS.
+- `:recognition-runtime:test --tests RecognitionPhotoGateOrderTest --tests RecognitionGateDeadlineTrackerTest` — PASS.
+- `:application-core:testDebugUnitTest --tests com.yujian.ai.ai.subject.SlimSamNativeRunLifecycleTest.unconfirmedNativeTerminationPoisonsSessionAndRetainsResourcesUntilReturn --rerun-tasks` — PASS on the final worktree before the full run.
+- The final full run above includes the Gate, Mask terminal ownership, fish path binding, reveal contract, evidence exporter, and native lifecycle suites.
 
-## Initial environment failure (retained)
+## Flaky-test correction and earlier attempt
 
-The first full run used Gradle offline mode and stopped before `application-core` tests because `androidx.tracing:tracing:1.0.0` was not cached. This was dependency resolution, not a test assertion. The online rerun using the configured proxy and system CA trust store downloaded the dependency and completed the entire suite. Certificate validation remained enabled.
+An exact-source run at `73768d45b8b262420a968725421f80664b3e1081` exposed a race in `unconfirmedNativeTerminationPoisonsSessionAndRetainsResourcesUntilReturn`: the test observed the watchdog callback before the asynchronous `setTerminate` control call returned, then attempted cleanup. Production correctly rejected closing RunOptions too early. The test now waits for an explicit `setTerminate` return latch before cleanup; production guards and assertions remain intact. The targeted rerun and final 682-test suite pass.
+
+An earlier full-suite attempt after the classifier snapshot update was canceled before completion (exit 130) when the SlimSAM manifest byte-count mismatch was found; it is not counted as a test result. The subsequent full run at `73768d45b8b262420a968725421f80664b3e1081` failed only on the lifecycle-test race described above; the test was synchronized and the final run passed. Detector golden cases were not run because the Main checkout lacks their fixture (`golden_cases=NOT_RUN_MISSING_MAIN`).
 
 ## Scope limits
 
-This was a JVM unit-test run. It did not run Android instrumentation, API36 Emulator, real model inference, Native termination, device drawing, PixelCopy, GPU visual checks, or five-device-Attempt stability. The required `RecognitionFullFlowOrchestrationIntegrationTest` is absent; see `FULL_FLOW_LOGIC_TEST_REPORT.md`.
+This is JVM coverage only. It did not run Android instrumentation, an API36 Emulator, real model inference, Native hard termination, device drawing, PixelCopy, GPU visual checks, or five-device-Attempt stability. The required `RecognitionFullFlowOrchestrationIntegrationTest` and its twelve same-consumer negative cases are absent; see `FULL_FLOW_LOGIC_TEST_REPORT.md`.

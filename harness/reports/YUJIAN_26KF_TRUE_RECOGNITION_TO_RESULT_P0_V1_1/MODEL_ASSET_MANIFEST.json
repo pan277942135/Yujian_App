@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0",
+  "task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
+  "source_commit": "18e1a2ff1043723d4466ef8f5ca504124a5ced33",
+  "apk": {
+    "file_name": "YuJian_Debug_18e1a2ff.apk",
+    "size_bytes": 200503176,
+    "sha256": "ec8a836435915fa9bc2865e98586359f79ed196a72ce69d3c3c23ee8422201b0",
+    "build_variant": "debug",
+    "package_name": "com.yujian.ai.uiv2",
+    "version_code": 6,
+    "version_name": "2.3.3-orb-wake-v1.1-20261103"
+  },
+  "classifier": {
+    "model_id": "MODEL_CROP_M1_v0.2",
+    "sha256": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18",
+    "bytes": 6244908,
+    "tensor_contract_sha256": "78f74bd1deddfb4815e2a80db7ae83774abc10be4e68b822902172ed91c9fd1b",
+    "inputs": [
+      {
+        "logical_name": "images",
+        "runtime_name": "serving_default_args_0",
+        "shape": [
+          1,
+          3,
+          224,
+          224
+        ],
+        "dtype": "float32",
+        "layout": "NCHW"
+      }
+    ],
+    "outputs": [
+      {
+        "logical_name": "logits",
+        "runtime_name": "serving_default_output_0_output",
+        "shape": [
+          1,
+          15
+        ],
+        "dtype": "float32"
+      }
+    ]
+  },
+  "detector": {
+    "model_id": null,
+    "sha256": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1",
+    "bytes": 3753998,
+    "input_shape": [
+      1,
+      3,
+      416,
+      416
+    ],
+    "output_shape": [
+      1,
+      3549,
+      6
+    ]
+  },
+  "slimsam": {
+    "model_id": "Xenova/slimsam-77-uniform",
+    "revision": "5850ab45f587c112167512ffef949107115e26a0",
+    "encoder": {
+      "apk_path": "assets/slimsam/vision_encoder_quantized.onnx",
+      "size_bytes": 8882165,
+      "sha256": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971"
+    },
+    "decoder": {
+      "apk_path": "assets/slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+      "size_bytes": 4903810,
+      "sha256": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2"
+    },
+    "preprocessor_config": {
+      "apk_path": "assets/slimsam/preprocessor_config.json",
+      "size_bytes": 466,
+      "sha256": "225545a743c654e3c495ec6f545a0eaba57c8ba3fbbd8483b3cb1c0fc58db517"
+    },
+    "manifest_sha256": "269f457e90a55a9e7947dd1e33d6b9151bb6dc86759cd95bde1d83202a08beb2"
+  },
+  "assets": [
+    {
+      "apk_path": "assets/fish_detector_yolox_nano_v0_1.onnx",
+      "size_bytes": 3753998,
+      "sha256": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1"
+    },
+    {
+      "apk_path": "assets/detector_metadata.json",
+      "size_bytes": 3255235,
+      "sha256": "91482359627ba909ab9ba42a434d8d7f48090e1339eaef1da9f247aa9f0ccd28"
+    },
+    {
+      "apk_path": "assets/recognition_pipeline_v1.json",
+      "size_bytes": 733,
+      "sha256": "c5183e2a3f2bdf0ef3d613060ea1cff6c3bd6b5d4d334920d4ab850f97b031cc"
+    },
+    {
+      "apk_path": "assets/fish_classifier.tflite",
+      "size_bytes": 6244908,
+      "sha256": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18"
+    },
+    {
+      "apk_path": "assets/fish_classifier_v0_2.metadata.json",
+      "size_bytes": 909,
+      "sha256": "4f5ed860106dd213eef02081f92a8d53ef52cc4f8d63b34a2c67575b613bd01d"
+    },
+    {
+      "apk_path": "assets/class_map.json",
+      "size_bytes": 2705,
+      "sha256": "dcf7ef7b85e7a88fda6669cf5681e41413755a73d4367c2c90a5d5861bc95d5e"
+    },
+    {
+      "apk_path": "assets/tensor_contract.json",
+      "size_bytes": 345,
+      "sha256": "78f74bd1deddfb4815e2a80db7ae83774abc10be4e68b822902172ed91c9fd1b"
+    },
+    {
+      "apk_path": "assets/model_release_contract.json",
+      "size_bytes": 1059,
+      "sha256": "0524b2c4b01b4ed411454f37491153799862e09b3b5da639fac84a83e2281e84"
+    },
+    {
+      "apk_path": "assets/slimsam/vision_encoder_quantized.onnx",
+      "size_bytes": 8882165,
+      "sha256": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971"
+    },
+    {
+      "apk_path": "assets/slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+      "size_bytes": 4903810,
+      "sha256": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2"
+    },
+    {
+      "apk_path": "assets/slimsam/slimsam_model_manifest.json",
+      "size_bytes": 2607,
+      "sha256": "269f457e90a55a9e7947dd1e33d6b9151bb6dc86759cd95bde1d83202a08beb2"
+    },
+    {
+      "apk_path": "assets/slimsam/preprocessor_config.json",
+      "size_bytes": 466,
+      "sha256": "225545a743c654e3c495ec6f545a0eaba57c8ba3fbbd8483b3cb1c0fc58db517"
+    }
+  ],
+  "verification": {
+    "packaged_android_assets": "PASS",
+    "classifier_tensor_binding": "PASS",
+    "apk_model_trace": "PASS",
+    "slimsam_manifest_sizes_and_sha256": "PASS",
+    "apk_zip_integrity": "PASS",
+    "signature": "PASS"
+  }
+}
