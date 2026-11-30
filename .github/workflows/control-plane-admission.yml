@@ -1,12 +1,12 @@
 name: control-plane-admission
-# Non-main branches are admitted through pull_request or manual dispatch; this avoids duplicate push+PR runs.
+# Product and control-plane Work are maintained directly on Main.
 
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
     branches: [main]
   push:
-    branches: [main, 'qa/**']
+    branches: [main]
   workflow_dispatch:
   merge_group:
     types: [checks_requested]

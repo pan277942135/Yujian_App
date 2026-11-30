@@ -146,11 +146,12 @@ def validate_state(state: dict, v: Validation) -> None:
     control = state.get("state_control", {})
     current_head = control.get("execution_baseline_sha") or control.get("current_head")
     v.require(isinstance(current_head, str) and RE_SHA40.fullmatch(current_head), "state_control.execution_baseline_sha must be a 40-character SHA")
-    v.require(bool(control.get("current_branch")), "state_control.current_branch is required")
+    v.require(control.get("current_branch") == "main", "state_control.current_branch must be main")
     if control.get("base_sha"):
         v.require(RE_SHA40.fullmatch(str(control["base_sha"])), "state_control.base_sha must be a 40-character SHA")
 
     current_pr = control.get("current_pr")
+    v.require(current_pr is None, "state_control.current_pr must be null on the Main-only development line")
     if current_pr is not None:
         v.require(isinstance(current_pr, int) and current_pr > 0, "state_control.current_pr must be positive")
         pr = state.get("pull_requests", {}).get(f"PR{current_pr}", {})
@@ -203,7 +204,7 @@ def validate_state(state: dict, v: Validation) -> None:
 
     env_branch = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME")
     if env_branch and control.get("current_branch") and env_branch not in {control["current_branch"], "HEAD"}:
-        v.error(f"workflow branch {env_branch!r} != state branch {control['current_branch']!r}")
+        v.error(f"workflow branch {env_branch!r} != Main state branch {control['current_branch']!r}")
 
     git_head = git_output("rev-parse", "HEAD")
     if git_head:

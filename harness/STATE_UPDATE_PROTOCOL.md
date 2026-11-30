@@ -372,17 +372,18 @@ structural registry PASS is not a runtime or release PASS. Missing/partial contr
 remain explicit and are governed by the Phase/Task State Machine.
 
 
-## V1.1 — Static / Dynamic Boundary
-The Control Plane defines rules; it does not store live Work progress.
+## V1.2 — Mainline Static / Dynamic Boundary
+The Control Plane defines rules; the two Main-owned state files record live Work progress.
 
 - Static on main: registry, Feature Matrix, Phase/Task Machine, Unified Contract, Evidence/Recovery rules and canonical design authorities.
-- Dynamic on a Work branch: PROJECT_MASTER_STATE.yaml, generic WORK_EXECUTION_STATE.json, checkpoints, logs, CI/runtime observations, evidence and APK provenance.
-- A Work status change never requires a main Control Plane commit.
-- A task/design/contract/gate/recovery rule change requires a Control Plane change on main first, followed by branch resynchronization and re-admission.
+- Dynamic on main: `PROJECT_MASTER_STATE.yaml`, root `WORK_EXECUTION_STATE.json`, checkpoints, logs, CI/runtime observations, evidence and APK provenance.
+- Work status changes update the Main-owned state and checkpoint; they do not create a product branch.
+- A task/design/contract/gate/recovery rule change is validated and committed on main before dependent Work is admitted again.
+- Product branches, including PR #346's source branch, are read-only migration inputs and do not receive new Work commits.
 
 
 ## Work State Migration V1.1
-Legacy feature-specific Work state paths such as `docs/qa/recognition_main_journey/WORK_EXECUTION_STATE.json` are retired. Every active Work branch uses root `WORK_EXECUTION_STATE.json`.
+Legacy feature-specific Work state paths such as `docs/qa/recognition_main_journey/WORK_EXECUTION_STATE.json` are retired. The active Work uses root `WORK_EXECUTION_STATE.json` on `main`.
 
 Required identity fields: `work_id`, `branch`, `control_plane_revision`, `base_sha`, `phase`, `task_id`, `stage`, `status`, `source_sha` and `next_action`.
 
@@ -390,7 +391,7 @@ The Work state records the live pointer; the Phase/Task Machine records the stat
 
 ## Work V2 failure convergence (optional field in existing state)
 
-`execution_v2` is an optional structured field in the existing branch-local
+`execution_v2` is an optional structured field in the existing Main-owned
 `WORK_EXECUTION_STATE.json`, not an independent authority. The field stores
 a stable failure ID from (task_id, gate_id, symptom_key), failed source SHAs,
 hypotheses and evidence. Before each repair, the Work must run the

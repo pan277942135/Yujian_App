@@ -3,7 +3,7 @@
 **状态：FROZEN｜正式冻结**  
 **规范类型：跨 Work 执行约束（Cross-cutting Work Execution Standard）**  
 **适用范围：** `pan277942135/Yujian_App` 后续所有 CodeX Work、源码修复、Runtime 集成、CI 验收、APK 构建和交付任务。  
-**生效方式：** 由 `AGENTS.md` 启动指引和 `CONTROL_PLANE_REGISTRY.yaml` 六层控制面引用；产品分支同步 canonical control plane 后生效。
+**生效方式：** 由 `AGENTS.md` 启动指引和 `CONTROL_PLANE_REGISTRY.yaml` 六层控制面引用；在 `main` 上作为唯一可写产品开发线生效。
 
 ## 1. 目的与权威边界
 
@@ -16,7 +16,7 @@
 - `harness/STATE_UPDATE_PROTOCOL.md` 的状态、证据和检查点协议；
 - 已冻结的产品、识别、模型、26KF、Runtime、Result、Evidence 合同。
 
-发生冲突时必须停止并按 canonical main 控制面和对应领域冻结合同解决，不得自行降低验收标准。
+发生冲突时必须停止并按 canonical main 控制面和对应领域冻结合同解决，不得自行降低验收标准。产品实现、测试和动态 Work 状态均直接在 `main` 上维护；历史产品分支只作为只读迁移来源。
 
 ## 2. 六项冻结原则
 
@@ -106,7 +106,7 @@ YuJian 生产识鱼主线保持：
 每轮 Work 必须：
 
 1. 明确一个主要目标、修改范围和禁止修改范围。
-2. 记录 canonical control-plane revision、branch、Exact-HEAD 和父 Commit。
+2. 记录 canonical control-plane revision、`main` branch、Exact-HEAD 和父 Commit。
 3. 先分析真实失败证据，再实施最小修复。
 4. 只运行与改动范围相匹配的测试；需要完整验收时再运行完整链路。
 5. 明确报告相对上一轮的可验证进步；没有进步不得以增加代码、日志或测试数量冒充进展。
@@ -161,10 +161,10 @@ NEXT_ACTION:
 
 ## 5. 生效与变更
 
-- 本规范对 YuJian_App 后续所有 Work 生效，包括 PR #346 后续工作和新建产品分支。
-- 规范由 `main` 上的 canonical Control Plane 引用；产品分支必须按既有 Control Plane Sync 和 Admission 流程同步后执行。
+- 本规范对 YuJian_App 后续所有 Work 生效，包括 PR #346 迁移后的 Mainline 工作。
+- 规范由 `main` 上的 canonical Control Plane 引用；Work 从 `main` 执行并通过 Main Admission。
 - 本规范不改变当前 PR #346 的业务范围，不授权修改已冻结产品/模型/26KF 合同，也不改变当前 Work 的 Exact-HEAD 验收要求。
-- 任何修改本规范的提议必须走 main-first Control Plane Change；不得在产品分支创建竞争版本。
+- 任何修改本规范的提议必须作为 Main 上的 Control Plane Change；不得在产品分支创建竞争版本。
 - 本规范不要求为了“规范落地”中断正在进行的有效 Work。
 
 **最终原则：研发体系服务于产品交付；每轮 Work 必须推进真实业务，或让阻塞问题更准确、可复现、可定位。不得为了测试体系建设而长期延迟生产识鱼闭环。**

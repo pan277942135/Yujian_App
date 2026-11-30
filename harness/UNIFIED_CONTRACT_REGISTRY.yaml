@@ -99,7 +99,7 @@ domain_catalog:
     role: "EXECUTION"
   release:
     description: "APK provenance/release authorization"
-    authority_family: "harness/PHASE_TASK_STATE_MACHINE.yaml + branch-local PROJECT_MASTER_STATE.yaml"
+    authority_family: "harness/PHASE_TASK_STATE_MACHINE.yaml + Main-owned PROJECT_MASTER_STATE.yaml"
     role: "EXECUTION"
 
 shared_contracts:
@@ -2032,6 +2032,10 @@ task_contract_bindings:
     contract_refs: ["STATE-EVIDENCE-PROVENANCE"]
     gate_id: null
     phase: "P5"
+  P5-03:
+    contract_refs: ["STATE-EVIDENCE-PROVENANCE"]
+    gate_id: null
+    phase: "P5"
   P6-01:
     contract_refs: ["FC-recognition_flow_v1_2"]
     gate_id: null
@@ -2247,7 +2251,7 @@ inventory:
   journey_count: 20
   child_surface_count: 81
   route_count: 22
-  task_count: 80
+  task_count: 81
   gate_count: 40
   registry_created_from_pr_head: "ebb6b3904feaa0cf26b4fd4b83bc809a397085a2"
   last_synced_feature_matrix_sha: "10a7ff2fe0c905b7c7e22ec88c29383d57847c34"

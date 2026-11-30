@@ -4,7 +4,7 @@ schema_version: "1.0"
 machine_id: "yujian-phase-task-state-machine"
 status: "ACTIVE"
 purpose: "Canonical static execution controller defining P0-P9 phases, N001-N010 task topology, dependencies, gate bindings, recovery semantics and release rules."
-dynamic_state_rule: "This file contains no live Work status, current task, current SHA, queue status, retry counters or observed evidence. Those belong to branch-local execution state."
+dynamic_state_rule: "This file contains no live Work status, current task, current SHA, queue status, retry counters or observed evidence. Those belong in the Main-owned PROJECT_MASTER_STATE.yaml and WORK_EXECUTION_STATE.json."
 source_of_truth_rule: "This file controls execution state and dependency semantics; PROJECT_MASTER_STATE remains the project snapshot, FEATURE_MATRIX remains the feature execution index, and contracts/evidence remain authoritative for their domains."
 
 project:
@@ -27,9 +27,9 @@ execution_policy:
   total_attempts_per_gate: 3
   parallel_execution: "Only tasks explicitly marked PARALLEL may run independently; phase advancement never bypasses dependency gates."
   final_human_gate: "N009"
-  main_merge_allowed: true
-  main_merge_requires_green_checks: true
-  main_merge_policy: "GREEN_REQUIRED_CHECKS_WITHIN_AUTHORIZED_SCOPE; NO_EXTRA_PER_PR_APPROVAL; N009_RESERVED_FOR_RELEASE"
+  direct_main_commits_allowed: true
+  main_commit_requires_green_checks: true
+  main_commit_policy: "DIRECT_MAIN_COMMIT_AFTER_REQUIRED_EXACT_HEAD_CHECKS; NO_PRODUCT_PR; N009_RESERVED_FOR_RELEASE"
   force_push_allowed: false
   rebase_allowed: false
   history_rewrite_allowed: false
@@ -91,7 +91,7 @@ phases:
     exit_condition: "Build, test harness, CI and API28 runner are available."
     release_scope: "FOUNDATION"
     feature_refs: []
-    task_refs: ["P5-01", "P5-02"]
+    task_refs: ["P5-01", "P5-02", "P5-03"]
   P6:
     name: "Feature Implementation"
     entry_condition: "Required contracts and engineering foundation exist."
@@ -537,6 +537,18 @@ tasks:
     target_blockers: []
     evidence_required: ["self_hosted_api28_runner"]
     completion: "Authoritative API28 runner is available."
+    human_required: false
+  P5-03:
+    phase: "P5"
+    priority: "P0"
+    owner: "Engineering"
+    feature_refs: []
+    journey_refs: []
+    depends_on: ["P5-02"]
+    entry_blockers: []
+    target_blockers: []
+    evidence_required: ["source_lock", "squash_snapshot_integrity", "module_dependency_graph", "resource_hash_manifest", "exact_head_build_and_tests", "debug_apk_provenance", "historical_failure_ledger_preserved", "main_owned_state_validated"]
+    completion: "Recent PR #346 implementation is preserved as one verified Mainline snapshot; Main-only governance, state provenance, module/resource integrity, required build/test evidence and Debug APK provenance are recorded without claiming unrun device/runtime gates."
     human_required: false
   P6-01:
     phase: "P6"
@@ -1397,7 +1409,7 @@ tasks:
     entry_blockers: []
     target_blockers: []
     evidence_required: ["main_authority_recovery_and_blob_integrity", "three_page_envelopes_profiles_matrices_and_sha256", "three_page_resource_bindings_and_lifecycle_states", "W1_W2_W3_W4_W5_per_page_exact_sha", "formal_supplemental_negative_and_visual_review_results_separate", "isolated_preview_build_and_live_sha", "work_state_and_build_log", "existing_android_implementation_branch_or_pr", "native_runtime_build_and_visual_evidence_separate"]
-    completion: "All three pages have complete exact-SHA technical evidence and reach SPEC_READY_FOR_IMPLEMENTATION; start Android implementation in the existing product branch or PR. Product visual approval, Android runtime, APK delivery and release remain separate gates."
+    completion: "All three pages have complete exact-SHA technical evidence and reach SPEC_READY_FOR_IMPLEMENTATION; continue Android implementation on the Mainline. Product visual approval, Android runtime, APK delivery and release remain separate gates."
     human_required: false
     workstream_id: "THREE_PILOT_PAGE_SPEC_CLOSURE_V1"
     execution_scope: "CROSS_PAGE_DESIGN_TOOLING_AND_IMPLEMENTATION_GATE"

@@ -2,16 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches:
-      - main
-      - work/unified-waterlight-a02-core-component-v1
-      - work/android-ai-orb-r02-r06-runtime-v1
-      - 'fix/**'
-      - 'qa/**'
-      - 'feature/**'
-      - 'refactor/**'
-      - 'integration/**'
-      - audit/design-system-v3-1-phase1-master-baseline
+    branches: [main]
     paths-ignore:
       - ".github/workflows/android.yml"
       - ".github/workflows/nh01-cloud-runtime.yml"
@@ -94,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      # A02 delivers an APK whose provenance is the product branch HEAD, not the PR merge ref.
+      # Main pushes and control-plane review runs retain APK provenance from the source commit, not a synthetic PR merge ref.
       SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       BUILD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
     outputs:

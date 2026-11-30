@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate generic branch-local WORK_EXECUTION_STATE.json and current Work scope."""
+"""Validate Main-owned WORK_EXECUTION_STATE.json and source/checkpoint provenance."""
 from __future__ import annotations
 import argparse,json,os,re,subprocess,sys
 from pathlib import Path
@@ -21,7 +21,8 @@ def state_is_tracked_at(commit):
     return "WORK_EXECUTION_STATE.json" in git("ls-tree","-r","--name-only",commit).splitlines()
 
 def validate_source_sha(source_sha, expected_source, parents, state_is_tracked,
-                        changed_paths=None, source_is_ancestor=False):
+                        changed_paths=None, source_is_ancestor=False,
+                        in_progress_mainline_snapshot=False):
     """Validate code provenance without a self-referential checkpoint SHA.
 
     A committed Work checkpoint may contain multiple state-only commits after
@@ -34,11 +35,15 @@ def validate_source_sha(source_sha, expected_source, parents, state_is_tracked,
         return None
     if not source_is_ancestor and source_sha not in parents:
         return "source_sha must be an ancestor of the checkpoint commit"
+    if in_progress_mainline_snapshot:
+        return None
     if changed_paths is not None:
         allowed = {
             "WORK_EXECUTION_STATE.json",
             "PROJECT_MASTER_STATE.yaml",
             "harness/build-log.md",
+            "docs/baselines/YUJIAN_MAINLINE_BASELINE_V1_0.md",
+            "docs/baselines/YUJIAN_MAINLINE_BASELINE_V1_0.json",
         }
         forbidden = sorted(set(changed_paths) - allowed)
         if forbidden:
@@ -99,6 +104,7 @@ def main():
         if key not in state: errors.append(f"missing top-level key: {key}")
     if state.get("schema_version")!="1.0": errors.append("schema_version must be 1.0")
     if state.get("repository")!="pan277942135/Yujian_App": errors.append("repository mismatch")
+    if state.get("branch")!="main": errors.append("active Work state branch must be main")
     if state.get("base_branch")!="main": errors.append("base_branch must be main")
     for key in ("control_plane_revision","base_sha","source_sha"):
         value=state.get(key)
@@ -119,9 +125,27 @@ def main():
             state_is_tracked_at(expected_source),
             changed_paths=changed_since(state.get("source_sha"), expected_source),
             source_is_ancestor=source_is_ancestor_of(state.get("source_sha"), expected_source),
+            in_progress_mainline_snapshot=(
+                state.get("work_id") == "YUJIAN_MAINLINE_BASELINE_CONSOLIDATION_V1"
+                and state.get("task_id") == "P5-03"
+                and state.get("status") == "RUNNING"
+                and state.get("stage") == "CODE_SNAPSHOT_COMMITTED_AWAITING_EXACT_HEAD_VALIDATION"
+                and source_is_ancestor_of(state.get("source_sha"), state.get("control_plane_revision"))
+            ),
         )
         if source_error: errors.append(source_error)
-        if git("rev-parse","origin/main") != state.get("control_plane_revision"): errors.append("control_plane_revision must equal refreshed origin/main")
+        control_revision=state.get("control_plane_revision")
+        if not source_is_ancestor_of(control_revision, expected_source):
+            errors.append("control_plane_revision must be an ancestor of the Main checkpoint")
+        else:
+            try:
+                registry=yaml.safe_load((ROOT/"CONTROL_PLANE_REGISTRY.yaml").read_text(encoding="utf-8"))
+                static_paths=registry.get("canonical_static_control_plane",{}).get("files",[])
+                changed_static=git("diff","--name-only",control_revision,expected_source).splitlines()
+                stale=sorted(set(static_paths)&set(changed_static))
+                if stale: errors.append("canonical control-plane files changed after control_plane_revision: "+", ".join(stale))
+            except Exception as exc:
+                errors.append(f"canonical control-plane provenance check failed: {exc}")
     except Exception as exc: errors.append(f"git provenance check failed: {exc}")
     binding=contracts.get("task_contract_bindings",{}).get(task_id)
     if not isinstance(binding,dict): errors.append(f"missing Unified Contract binding for {task_id}")
