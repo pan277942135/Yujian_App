@@ -584,3 +584,10 @@
 - R1 task/feature/phase/contract/gate bindings were registered in the Main control plane at `d6e72f406898ff9a969a939d8a3476aeb7efc79e`. Feature Matrix, Phase/Task Machine, Unified Contract and Control Plane Registry validators passed. Unified Contract reports one existing open path gap for `recognition_result_v1:runtime` (old app path).
 - The prior Work snapshot is retained in the Work-state history field and the existing `execution_v2` ledger remains unchanged at 25 issues. Failure ID `45cd7ad706826f20c96e` was not retried.
 - Fresh Control Plane Admission is pending the Main Work-state checkpoint. No production code or tests have been changed or run for R1 yet.
+
+
+## 2026-11-30 — R1 Result Runtime contract path correction
+
+- Work-state validation exposed a real contract-binding failure: Feature Matrix and Unified Contract referenced the removed `app/.../RecognitionResultScreen.kt`, while current source is `recognition-result-ui/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt`. The failure was recorded as `1b6e4cafc2663e722bc9` under `G-CONTROL-PLANE-ADMISSION`; one attempt, no retry of unrelated issue IDs.
+- Corrected both authorities and refreshed Feature Matrix blob SHA in control-plane commit `12bd86de0663b8c7519cdc98acca4890bdf90012`. Feature Matrix, Phase/Task Machine, Unified Contract (0 open gaps), Control Plane Registry and diff checks passed. The failure's `FIX_VERIFIED` record is for the path correction only; fresh Admission awaits this state checkpoint.
+- No production source or product tests have been changed/run.

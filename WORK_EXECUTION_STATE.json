@@ -7,8 +7,8 @@
     "GITHUB_MAIN_WRITE_UNVERIFIED: the no-op push dry-run was up-to-date and does not prove write permission; an ordinary fast-forward push remains to be attempted after checks."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-11-30T09:53:19Z",
-  "control_plane_revision": "d6e72f406898ff9a969a939d8a3476aeb7efc79e",
+  "checkpoint_updated_at": "2026-11-30T09:57:38Z",
+  "control_plane_revision": "12bd86de0663b8c7519cdc98acca4890bdf90012",
   "current_work": {
     "id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
     "phase": "P6",
@@ -16,14 +16,14 @@
     "canonical_task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
     "requested_task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
     "requested_task_title": "26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1",
-    "exact_head": "d6e72f406898ff9a969a939d8a3476aeb7efc79e",
+    "exact_head": "12bd86de0663b8c7519cdc98acca4890bdf90012",
     "status": "RUNNING",
-    "stage": "SOURCE_LOCK_AND_CONTROL_PLANE_REGISTRATION_COMPLETE_FRESH_ADMISSION_NEXT",
+    "stage": "RESULT_RUNTIME_PATH_GAP_FIXED_FRESH_ADMISSION_NEXT",
     "blockers": [
       "GITHUB_ACTIONS_API_READ_BLOCKED: gh reports the configured GH_TOKEN is invalid; api.github.com CONNECT requests return 403. Git fetch works, but exact-head Actions checks and artifacts cannot currently be read.",
       "GITHUB_MAIN_WRITE_UNVERIFIED: the no-op push dry-run was up-to-date and does not prove write permission; an ordinary fast-forward push remains to be attempted after checks."
     ],
-    "next_action": "Run fresh Main admission, then begin F0 source mapping.",
+    "next_action": "Run fresh Main Admission, then begin the read-only R1 F0 system map.",
     "prior_task_snapshot": {
       "blockers": [
         "Hosted Run #4261 (workflow HEAD c6689a7cbee802d94ce30656e8e20ed8a1c7a4eb; product source 3616382fe718360a794fcfdd668259c983116fa9) failed at Unit tests (all source modules). API36 business instrumentation did not start; no APK or runtime Evidence ZIP was delivered.",
@@ -954,7 +954,12 @@
       "pr346_current_metadata": "NOT_RECHECKED_GITHUB_API_UNAVAILABLE",
       "r1_contract_sha256": "173ae6c2df64fa3a4ebcd16722af5e6708653462ded4fa7472f87e93b9ee879a",
       "fresh_admission": "PENDING_AFTER_STATE_CHECKPOINT",
-      "state_checkpoint_timestamp": "2026-11-30T09:53:19Z"
+      "state_checkpoint_timestamp": "2026-11-30T09:53:19Z",
+      "failure_fix_status": "FIX_VERIFIED_NOT_ADMISSION_PASS",
+      "failure_id_recorded": "1b6e4cafc2663e722bc9",
+      "result_runtime_path": "recognition-result-ui/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt",
+      "result_runtime_path_fix_commit": "12bd86de0663b8c7519cdc98acca4890bdf90012",
+      "unified_contract_open_gaps_after_path_fix": 0
     }
   },
   "execution_v2": {
@@ -1311,21 +1316,38 @@
         "gate_id": "API36_AVD_RESOURCE_GATE",
         "symptom_key": "EFFECTIVE_HEAP_AOSP_NORMALIZATION_MISCLASSIFIED",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
+      },
+      "1b6e4cafc2663e722bc9": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "validate_work_execution_state.py failed at checkpoint 98400b7a49608aea6bccb0a8e1a8a78514f3f9f3 with current-scope contract file missing: app/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt; rg --files found recognition-result-ui/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt.",
+            "hypothesis": "The active Result Runtime authority references the pre-migration app path while the implementation is in recognition-result-ui.",
+            "source_sha": "d6e72f406898ff9a969a939d8a3476aeb7efc79e"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Commit 12bd86de0663b8c7519cdc98acca4890bdf90012 points Feature Matrix and Unified Contract runtime authorities to the existing recognition-result-ui source. Feature Matrix, Phase Task Machine, Unified Contract (open_gaps=0), Control Plane Registry and diff checks pass; fresh Main Admission awaits this state checkpoint.",
+          "source_sha": "12bd86de0663b8c7519cdc98acca4890bdf90012"
+        },
+        "gate_id": "G-CONTROL-PLANE-ADMISSION",
+        "symptom_key": "RESULT_RUNTIME_CONTRACT_STALE_APP_PATH",
+        "task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1"
       }
     },
     "schema_version": "1.0"
   },
-  "next_action": "Run Main Control Plane Admission on this checkpoint. If PASS, execute the read-only F0 source map and seven-layer audit before changing production code.",
+  "next_action": "Run fresh Main Admission on this checkpoint; then begin the read-only R1 F0 system map.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
   "requested_task_title": "26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1",
   "schema_version": "1.0",
-  "source_sha": "d6e72f406898ff9a969a939d8a3476aeb7efc79e",
-  "stage": "SOURCE_LOCK_AND_CONTROL_PLANE_REGISTRATION_COMPLETE_FRESH_ADMISSION_NEXT",
+  "source_sha": "12bd86de0663b8c7519cdc98acca4890bdf90012",
+  "stage": "RESULT_RUNTIME_PATH_GAP_FIXED_FRESH_ADMISSION_NEXT",
   "state_update": {
-    "last_updated_at": "2026-11-30T09:53:19Z",
-    "note": "R1 is the active Main-only Work. Task contract and static bindings are committed at d6e72f406898ff9a969a939d8a3476aeb7efc79e; exact contract SHA and initial source lock are recorded under evidence. Fresh Main Admission is the next action; production code/tests have not started. Prior task checkpoint note is retained below.",
+    "last_updated_at": "2026-11-30T09:57:38Z",
+    "note": "R1 is active on Main. The stale Result Runtime authority path was corrected in control-plane commit 12bd86de0663b8c7519cdc98acca4890bdf90012; its one recorded admission failure is closed as FIX_VERIFIED after structural validators passed, not as product/runtime PASS. Fresh Admission on this checkpoint is next.",
     "previous_checkpoint_snapshot": {
       "last_updated_at": "2026-11-30T08:11:52Z",
       "note": "Exact code baseline cea24b53556fb1c83a65fda8b6da671a75dc68ad is pushed and tagged; Control Plane Admission Run #1727 and Android CI Run #4265 passed. Source-module JVM tests, AndroidTest compilation, Debug APK assembly, classifier/model checks, lint, Release Kotlin and artifact upload passed. The 187 MB artifact archive digest is recorded separately from the APK SHA256; APK file SHA256/bytes remain unverified because authenticated Actions artifact read access is unavailable. PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; comment and closure are blocked by missing authenticated GitHub API write access. API36/device runtime remains NOT_RUN; historical blocker and execution_v2 ledgers are preserved."

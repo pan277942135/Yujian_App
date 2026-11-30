@@ -5,7 +5,7 @@ project:
   repository: pan277942135/Yujian_App
   scope: 'YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1: 全链路系统级审计、根因修复、跨层恢复、完整回归与 Exact-HEAD Debug APK。'
 state_control:
-  execution_baseline_sha: d6e72f406898ff9a969a939d8a3476aeb7efc79e
+  execution_baseline_sha: 12bd86de0663b8c7519cdc98acca4890bdf90012
   current_branch: main
   current_pr: null
   base_sha: e57371bb0263c59ee1c997ff6e1a98a3b0829fe0
@@ -87,8 +87,8 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: d6e72f406898ff9a969a939d8a3476aeb7efc79e
-    admission: R1 task contract and static control-plane registration only; fresh Main Admission is pending the state checkpoint. No R1 runtime evidence is claimed.
+    sha: 12bd86de0663b8c7519cdc98acca4890bdf90012
+    admission: Result Runtime contract path was corrected in the R1 control-plane fix; fresh Main Admission is pending this state checkpoint. No R1 runtime evidence is claimed.
     baseline_android_ci:
       status: PASS_BEFORE_THIS_WORK
       run_id: '44989215170'
@@ -139,9 +139,9 @@ current_work:
   id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
   phase: P6
   task_id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
-  exact_head: d6e72f406898ff9a969a939d8a3476aeb7efc79e
+  exact_head: 12bd86de0663b8c7519cdc98acca4890bdf90012
   status: RUNNING
-  stage: SOURCE_LOCK_AND_CONTROL_PLANE_REGISTRATION_COMPLETE_FRESH_ADMISSION_NEXT
+  stage: RESULT_RUNTIME_PATH_GAP_FIXED_FRESH_ADMISSION_NEXT
   requested_task_id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
   requested_task_title: '26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1'
   blockers:
@@ -317,9 +317,9 @@ completion_rules:
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-11-30T09:51:46Z'
+  last_updated_at: '2026-11-30T09:57:38Z'
   note: >-
-    R1 supersedes the canceled V2.4 task. The original Main was e57371bb0263c59ee1c997ff6e1a98a3b0829fe0; the R1 contract/control-plane registration is committed at d6e72f406898ff9a969a939d8a3476aeb7efc79e; no product source was changed in that commit. Static validators passed with one pre-existing Result Runtime path gap. A fresh Admission on the state checkpoint is pending. Prior Work and all 25 execution_v2 issue records are retained; exhausted failure 45cd7ad706826f20c96e was not retried. GitHub Actions/API read is blocked by the invalid configured token and proxy 403; Main push permission is not yet established.
+    R1 supersedes the canceled V2.4 task. Initial Main was e57371bb0263c59ee1c997ff6e1a98a3b0829fe0; task registration commit d6e72f406898ff9a969a939d8a3476aeb7efc79e and Result Runtime path correction commit 12bd86de0663b8c7519cdc98acca4890bdf90012 are on Main. The stale Result Runtime contract path was corrected and its single admission failure ID 1b6e4cafc2663e722bc9 is recorded FIX_VERIFIED (not a runtime pass). Feature Matrix, Phase Task Machine, Unified Contract (zero open gaps), Control Plane Registry and project state validators pass; fresh Admission after the state checkpoint is pending. Prior Work and all 25 historical issue entries are retained; exhausted failure 45cd7ad706826f20c96e was not retried. GitHub Actions/API read remains blocked by invalid token/proxy 403; Main write permission is unverified.
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
