@@ -1,0 +1,20 @@
+Task: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
+Repository: pan277942135/Yujian_App
+Branch: main
+Product Source SHA: 94a26d6b38f598eea7f1727ced392265bbfa338e
+Build SHA: 94a26d6b38f598eea7f1727ced392265bbfa338e
+Parent Product SHA: 17a29a990a25b590ca7f7e61946172eae629456d
+APK filename: YuJian_P0_V1_3_26KF_Debug_94a26d6b.apk
+APK bytes: 200151583
+APK SHA256: df34d15bdf100473e2d8298c9034d06d74a025bb20a75fa2ba9db2351e8c9409
+Package: com.yujian.ai.uiv2
+VersionCode: 6
+VersionName: 2.3.3-orb-wake-v1.1-20261103
+Signature: Android Debug certificate; SHA256 4fcea5e06af643972fb2f5c5af5293523d89080ad1194d6068d26ceb5701a2c6
+SourceRevision: 94a26d6b38f598eea7f1727ced392265bbfa338e (verified in generated BuildConfig)
+Classifier model: MODEL_CROP_M1_v0.2 / 29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18
+Detector model: DET_FISH_v0.3 / 98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1
+SlimSAM Encoder: cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971
+SlimSAM Decoder: cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2
+Packaged model, tensor, icon, capture and Orb verification: PASS
+Real API36 model inference/GPU/runtime: NOT_RUN (see API36_RUNTIME_REPORT.md)

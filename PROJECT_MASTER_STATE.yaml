@@ -15,7 +15,7 @@ source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
   evidence_status: >-
-    V1.2 R1 remains the completed product parent at 17a29a990a25b590ca7f7e61946172eae629456d. V1.3 task registration is on Main control-plane commit 30337606f6a8124690b63e5bee3abb3fa22d013d; source-lock Main was 07cd77b3122c633805f536af4a987aa405adbbb4. Control Plane, Feature Matrix, Phase/Task Machine and Unified Contract validators passed. The three named original recognition Evidence ZIPs and 299389.mp4 were not found in workspace/attachments, repository files, Actions artifacts or current Releases. Raw replay, historical 77-point Mask comparison, five real attempts, API36/GPU runtime and native-memory acceptance remain NOT_RUN or BLOCKED until source evidence and runtime are available. No V1.3 production fix or overall PASS is claimed.
+    V1.2 R1 remains the completed product parent at 17a29a990a25b590ca7f7e61946172eae629456d. V1.3 task registration is on Main control-plane commit 30337606f6a8124690b63e5bee3abb3fa22d013d; source-lock Main was 07cd77b3122c633805f536af4a987aa405adbbb4. Control Plane, Feature Matrix, Phase/Task Machine and Unified Contract validators passed. V1.3 product source 94a26d6b38f598eea7f1727ced392265bbfa338e is committed on Main as an incremental child of V1.2 R1 product 17a29a990a25b590ca7f7e61946172eae629456d. Local eight-module JVM (751), lint, AndroidTest APK compilation, model/resource checks, product-source APK, and local Delivery ZIP integrity pass. The three named original recognition Evidence ZIPs and 299389.mp4 remain unavailable; historical replay, five real attempts, API36/GPU runtime and native-memory acceptance remain NOT_RUN or BLOCKED. Overall V1.3 remains blocked; no Release or Tag is authorized or created.
 
 repositories:
   android_app:
@@ -87,9 +87,9 @@ recognition_main_journey:
 runtime_gates:
   exact_head:
     sha: "94a26d6b38f598eea7f1727ced392265bbfa338e"
-    admission: "Pending local Admission after the V1.3 product-source state checkpoint; prior V1.2 R1 CI results remain historical."
+    admission: "Local six-layer Admission passed at checkpoint 07afbb3f52c19482a113738ff5f4464f8f135a60. Exact report-checkpoint Admission and Android CI are pending ordinary Main push; prior V1.2 R1 CI results remain historical."
     android_ci:
-      status: NOT_RUN
+      status: PENDING_FINAL_REPORT_CHECKPOINT
       source_sha: "94a26d6b38f598eea7f1727ced392265bbfa338e"
   historical_v1_2_r1_exact_head:
     sha: "17a29a990a25b590ca7f7e61946172eae629456d"
@@ -276,13 +276,27 @@ apk_and_evidence:
     remote_inner_apk_sha256: NOT_VERIFIED_READBACK_403
     api36_device_visual_jobs: SKIPPED_BY_CONTRACT
 
+  v1_3_local_delivery:
+    product_source_sha: "94a26d6b38f598eea7f1727ced392265bbfa338e"
+    apk:
+      filename: YuJian_P0_V1_3_26KF_Debug_94a26d6b.apk
+      size_bytes: 200151583
+      sha256: df34d15bdf100473e2d8298c9034d06d74a025bb20a75fa2ba9db2351e8c9409
+      packaged_asset_verification: PASS
+    delivery_zip:
+      filename: YuJian_P0_V1_3_26KF_Delivery_94a26d6b.zip
+      size_bytes: 196083828
+      sha256: bafd55cc128bbab9d6e9d0fa8d450f1542c23ee2eb8f9616fd22228010d40bf5
+      integrity: PASS_CRC_MANIFEST_EMBEDDED_APK_MATCH
+    api36_runtime: PENDING_REGISTERED_WORKFLOW_ATTEMPT
+    overall_status: INFRA_BLOCKED_DEVICE_RUNTIME_PENDING
 current_work:
   id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   phase: P6
   task_id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   exact_head: 94a26d6b38f598eea7f1727ced392265bbfa338e
   status: IN_PROGRESS
-  stage: V1_3_PRODUCT_COMMITTED_LOCAL_751_JVM_LINT_ANDROIDTEST_PASS_APK_BUILD_PENDING
+  stage: V1_3_LOCAL_APK_AND_DELIVERY_ZIP_VERIFIED_PENDING_MAIN_PUSH_CI_AND_API36
   requested_task_id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   requested_task_title: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   parent_product_commit: 17a29a990a25b590ca7f7e61946172eae629456d
@@ -290,7 +304,7 @@ current_work:
   blockers:
   - "B010: Required original device archives and 299389.mp4 are unavailable; historical raw replay and five-attempt evidence cannot be accepted until restored."
   - "B011: This workspace has no adb, emulator, /dev/kvm, or connected API36 device; physical runtime evidence must be attempted through the registered exact-source GitHub workflow."
-  next_action: "Commit the state checkpoint bound to product source 94a26d6b38f598eea7f1727ced392265bbfa338e, then build the exact-source APK and package final V1.3 reports for exact-head CI."
+  next_action: "Push the completed V1.3 report/state checkpoint to Main by ordinary fast-forward; verify exact-head Admission/Android CI, dispatch the registered API36 workflow, and report any infrastructure block honestly."
   parent_task_snapshot:
     id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
     phase: P6
@@ -577,7 +591,7 @@ next_actions:
 - id: P0-V1-3-EXACT-SOURCE-APK-CI
   owner: Codex
   status: READY
-  action: Commit the V1.3 production delta on Main, build and verify the exact-source Debug APK and Delivery ZIP, push the final report checkpoint, and require exact-head Control Plane Admission and Android CI.
+  action: Local product-source APK (200151583 bytes, SHA256 df34d15b...) and Delivery ZIP (196083828 bytes, SHA256 bafd55cc...) pass integrity checks. Push the report checkpoint to Main; require exact-head Admission/Android CI and dispatch API36 workflow.
 - id: P0-V1-3-RESTORE-RAW-DEVICE-EVIDENCE
   owner: Product Owner
   status: BLOCKED
@@ -588,8 +602,8 @@ completion_rules:
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: "2026-12-01T16:44:04Z"
-  note: "V1.3 report provenance support was committed on Main at cf14e0ee2f75676052bfbaddcbafdeb99e3e3529. Source audit and local logic gates pass: 751 JVM tests, app lint, four-module AndroidTest APK compilation and model/resource checks. V1.3 product source is 94a26d6b38f598eea7f1727ced392265bbfa338e, an incremental child of V1.2 R1 product 17a29a990a25b590ca7f7e61946172eae629456d. The original device archives/video are still missing and this workspace has no API36 device/emulator, so historical replay, real model/GPU execution and five-attempt stability remain BLOCKED; exact APK/CI and hosted physical-run attempt are next."
+  last_updated_at: "2026-12-01T16:59:05Z"
+  note: "V1.3 report provenance support was committed on Main at cf14e0ee2f75676052bfbaddcbafdeb99e3e3529. Source audit and local logic gates pass: 751 JVM tests, app lint, four-module AndroidTest APK compilation and model/resource checks. V1.3 product source is 94a26d6b38f598eea7f1727ced392265bbfa338e, an incremental child of V1.2 R1 product 17a29a990a25b590ca7f7e61946172eae629456d. The local product-source APK and Delivery ZIP passed package, model, manifest and byte-identity checks. Original device archives/video remain missing and this workspace has no API36 device/emulator, so historical replay, real model/GPU execution and five-attempt stability remain BLOCKED; exact-head CI and hosted device workflow are pending."
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad

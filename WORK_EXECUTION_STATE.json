@@ -7,7 +7,7 @@
     "B011: This workspace has no adb, Android emulator, /dev/kvm, or connected API36 device; physical runtime evidence must be attempted through the registered exact-source GitHub workflow."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-01T16:44:04Z",
+  "checkpoint_updated_at": "2026-12-01T16:59:05Z",
   "control_plane_revision": "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529",
   "current_work": {
     "blockers": [
@@ -1590,6 +1590,113 @@
       "source_lock_checkpoint_commit": "d1a82241c5591c0b9f50a825be18a733d54977b6",
       "test_status": "PRODUCT_TESTS_NOT_RUN"
     },
+    "v1_3_delivery_status": "Local product-source APK and Delivery ZIP verified; GitHub exact-head artifacts pending final Main push and CI; no Release or Tag created.",
+    "v1_3_local_gates": {
+      "android_test_compile": {
+        "command": ":application-core:assembleDebugAndroidTest :waterlight-renderer:assembleDebugAndroidTest :recognition-ui:assembleDebugAndroidTest :app:assembleDebugAndroidTest",
+        "modules": [
+          "application-core",
+          "waterlight-renderer",
+          "recognition-ui",
+          "app"
+        ],
+        "status": "PASS"
+      },
+      "apk_build": {
+        "apk_bytes": 200151583,
+        "apk_filename": "YuJian_P0_V1_3_26KF_Debug_94a26d6b.apk",
+        "apk_sha256": "df34d15bdf100473e2d8298c9034d06d74a025bb20a75fa2ba9db2351e8c9409",
+        "build_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
+        "package": "com.yujian.ai.uiv2",
+        "packaged_models_tensor_icon_capture_orb": "PASS",
+        "product_source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
+        "signature_sha256": "4fcea5e06af643972fb2f5c5af5293523d89080ad1194d6068d26ceb5701a2c6",
+        "source_revision_verified": true,
+        "status": "PASS_LOCAL_PACKAGED_ASSET_VERIFICATION",
+        "version_code": 6,
+        "version_name": "2.3.3-orb-wake-v1.1-20261103"
+      },
+      "checkpoint_sha": "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529",
+      "exact_head_ci": {
+        "status": "PENDING_AFTER_REPORT_CHECKPOINT_PUSH"
+      },
+      "historical_replay": {
+        "reason": "Three original Evidence ZIPs and 299389.mp4 are not present in workspace or matching repository Actions/Release metadata.",
+        "status": "BLOCKED"
+      },
+      "jvm_regression": {
+        "command": "JAVA_HOME=/workspace/.toolchains/temurin-17.0.21.1+2/jdk-17.0.21.1+2 ./gradlew -I /tmp/yujian-agp-plugin-map.init.gradle -I /tmp/yujian-robolectric-test-home.init.gradle :recognition-domain:test :recognition-runtime:test :application-core:testDebugUnitTest :waterlight-renderer:testDebugUnitTest :recognition-ui:testDebugUnitTest :recognition-result-components:testDebugUnitTest :recognition-result-ui:testDebugUnitTest :app:testDebugUnitTest --rerun-tasks --console=plain --stacktrace --no-daemon --max-workers=1",
+        "errors": 0,
+        "failures": 0,
+        "modules": {
+          "app": 126,
+          "application-core": 126,
+          "recognition-domain": 10,
+          "recognition-result-components": 2,
+          "recognition-result-ui": 20,
+          "recognition-runtime": 107,
+          "recognition-ui": 296,
+          "waterlight-renderer": 64
+        },
+        "skipped": 0,
+        "status": "PASS",
+        "total": 751
+      },
+      "lint": {
+        "command": ":app:lintDebug",
+        "lint_analyze_modules": [
+          "application-core",
+          "waterlight-renderer",
+          "recognition-ui",
+          "recognition-result-components",
+          "recognition-result-ui",
+          "app"
+        ],
+        "status": "PASS"
+      },
+      "local_delivery_zip": {
+        "bytes": 196083828,
+        "embedded_apk_sha256": "df34d15bdf100473e2d8298c9034d06d74a025bb20a75fa2ba9db2351e8c9409",
+        "entry_count": 27,
+        "filename": "YuJian_P0_V1_3_26KF_Delivery_94a26d6b.zip",
+        "integrity": "PASS",
+        "sha256": "bafd55cc128bbab9d6e9d0fa8d450f1542c23ee2eb8f9616fd22228010d40bf5",
+        "status": "PASS_LOCAL_ZIP_CRC_MANIFEST_AND_EMBEDDED_APK_MATCH"
+      },
+      "local_real_runtime": {
+        "reason": "No adb, emulator binary, /dev/kvm, or connected API36 device in this workspace; the registered exact-source GitHub physical-device workflow remains to be attempted.",
+        "status": "NOT_RUN"
+      },
+      "product_parent_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "static_checks": {
+        "admission": "PASS",
+        "capture_assets": "PASS",
+        "classifier_tensor_binding": "PASS",
+        "module_boundaries": "PASS",
+        "orb_profile": "PASS",
+        "orb_runtime_asset": "PASS",
+        "production_model": "PASS"
+      },
+      "working_tree_tests_before_product_commit": true
+    },
+    "v1_3_product_commit": {
+      "branch": "main",
+      "files_changed": 24,
+      "local_tests": {
+        "android_test_compile": "PASS",
+        "errors": 0,
+        "failures": 0,
+        "jvm_tests": 751,
+        "lint": "PASS",
+        "skipped": 0,
+        "source_tree_match": "PASS; tests ran on the exact working-tree contents committed by this product SHA"
+      },
+      "model_assets_modified": false,
+      "parent_sha": "77cecd633a000740aa08c1de416ba828579b9a46",
+      "product_source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
+      "summary": "Detector acceptance receipt before downstream Classifier; real Classifier tensor evidence; asynchronous Classifier/Encoder readiness barrier before the actual ONNX Decoder call; original native exception evidence; cached Geometry/Anchor measurement-kind and timestamps; real Orb stage-derived completion; truthful STATIC_RESULT species-name visibility; exact-head Delivery ZIP artifact packaging in Android CI.",
+      "v1_2_r1_product_parent": "17a29a990a25b590ca7f7e61946172eae629456d"
+    },
     "v1_3_registration_and_source_lock": {
       "branch": "main",
       "control_plane_registration_commit": "30337606f6a8124690b63e5bee3abb3fa22d013d",
@@ -1649,87 +1756,7 @@
     },
     "video_attachment": "302e51a0725b602704363f264b1c70dc.mp4 is available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392; source evidence is historical/pre-fix.",
     "visual_status": "Reference inventory/tokens/mapping/ROIs and diagnostic-only comparisons for six historical captures are recorded under artifacts/26kf_visual_reference_v1. Current source visual acceptance NOT_RUN.",
-    "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence.",
-    "v1_3_local_gates": {
-      "checkpoint_sha": "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529",
-      "product_parent_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
-      "working_tree_tests_before_product_commit": true,
-      "jvm_regression": {
-        "status": "PASS",
-        "total": 751,
-        "failures": 0,
-        "errors": 0,
-        "skipped": 0,
-        "modules": {
-          "recognition-domain": 10,
-          "recognition-runtime": 107,
-          "application-core": 126,
-          "waterlight-renderer": 64,
-          "recognition-ui": 296,
-          "recognition-result-components": 2,
-          "recognition-result-ui": 20,
-          "app": 126
-        },
-        "command": "JAVA_HOME=/workspace/.toolchains/temurin-17.0.21.1+2/jdk-17.0.21.1+2 ./gradlew -I /tmp/yujian-agp-plugin-map.init.gradle -I /tmp/yujian-robolectric-test-home.init.gradle :recognition-domain:test :recognition-runtime:test :application-core:testDebugUnitTest :waterlight-renderer:testDebugUnitTest :recognition-ui:testDebugUnitTest :recognition-result-components:testDebugUnitTest :recognition-result-ui:testDebugUnitTest :app:testDebugUnitTest --rerun-tasks --console=plain --stacktrace --no-daemon --max-workers=1"
-      },
-      "android_test_compile": {
-        "status": "PASS",
-        "modules": [
-          "application-core",
-          "waterlight-renderer",
-          "recognition-ui",
-          "app"
-        ],
-        "command": ":application-core:assembleDebugAndroidTest :waterlight-renderer:assembleDebugAndroidTest :recognition-ui:assembleDebugAndroidTest :app:assembleDebugAndroidTest"
-      },
-      "lint": {
-        "status": "PASS",
-        "command": ":app:lintDebug",
-        "lint_analyze_modules": [
-          "application-core",
-          "waterlight-renderer",
-          "recognition-ui",
-          "recognition-result-components",
-          "recognition-result-ui",
-          "app"
-        ]
-      },
-      "static_checks": {
-        "admission": "PASS",
-        "classifier_tensor_binding": "PASS",
-        "production_model": "PASS",
-        "capture_assets": "PASS",
-        "orb_profile": "PASS",
-        "module_boundaries": "PASS",
-        "orb_runtime_asset": "PASS"
-      },
-      "local_real_runtime": {
-        "status": "NOT_RUN",
-        "reason": "No adb, emulator binary, /dev/kvm, or connected API36 device in this workspace; the registered exact-source GitHub physical-device workflow remains to be attempted."
-      },
-      "historical_replay": {
-        "status": "BLOCKED",
-        "reason": "Three original Evidence ZIPs and 299389.mp4 are not present in workspace or matching repository Actions/Release metadata."
-      }
-    },
-    "v1_3_product_commit": {
-      "product_source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
-      "parent_sha": "77cecd633a000740aa08c1de416ba828579b9a46",
-      "v1_2_r1_product_parent": "17a29a990a25b590ca7f7e61946172eae629456d",
-      "branch": "main",
-      "files_changed": 24,
-      "summary": "Detector acceptance receipt before downstream Classifier; real Classifier tensor evidence; asynchronous Classifier/Encoder readiness barrier before the actual ONNX Decoder call; original native exception evidence; cached Geometry/Anchor measurement-kind and timestamps; real Orb stage-derived completion; truthful STATIC_RESULT species-name visibility; exact-head Delivery ZIP artifact packaging in Android CI.",
-      "model_assets_modified": false,
-      "local_tests": {
-        "source_tree_match": "PASS; tests ran on the exact working-tree contents committed by this product SHA",
-        "jvm_tests": 751,
-        "failures": 0,
-        "errors": 0,
-        "skipped": 0,
-        "android_test_compile": "PASS",
-        "lint": "PASS"
-      }
-    }
+    "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence."
   },
   "execution_v2": {
     "current_admission_attempt": "CONTROL_PLANE_ADMISSION=PASS at local Main checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; remote origin/main verified at the same SHA; product/application source baseline remains 0a18dbf2d8aa6c8aa7a188920efedb945887b044.",
@@ -2527,6 +2554,23 @@
         "symptom_key": "ORB_GRASS_FROZEN_SOURCE_EXPRESSION_ASSERTION_CHANGED_BY_API_GUARD",
         "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
       },
+      "c8540f986b6e1a6e32f3": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Post-commit :app:assembleDebug completed BUILD SUCCESSFUL for product source 94a26d6b38f598eea7f1727ced392265bbfa338e. The next command exited immediately with PACKAGED_LAUNCHER_ICON_FAIL: YUJIAN_AAPT2 must point to the CI resource compiler; no launcher/APK assertion ran.",
+            "hypothesis": "The APK was assembled successfully; the local post-build launcher verifier stopped before examining the APK because YUJIAN_AAPT2 was not exported in this shell. Configure the installed SDK aapt2 binary and rerun the packaged-asset checks without changing product code.",
+            "source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Retry with YUJIAN_AAPT2=/workspace/.android-sdk/build-tools/36.0.0/aapt2 passed verify_packaged_launcher_icon.py, verify_packaged_android_apk.py, classifier tensor binding, capture assets, Orb runtime, package metadata and signing checks for APK SHA256 df34d15bdf100473e2d8298c9034d06d74a025bb20a75fa2ba9db2351e8c9409; see APK_BUILD_INFO.txt and APK_MODEL_TRACE.json.",
+          "source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e"
+        },
+        "gate_id": "G-V1_3-APK-PACKAGED-ASSET-VERIFY",
+        "symptom_key": "PACKAGED_LAUNCHER_ICON_VERIFIER_MISSING_AAPT2_ENV",
+        "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3"
+      },
       "ca5237b642d684b2716e": {
         "closed": true,
         "failures": [
@@ -2749,14 +2793,14 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Commit this state checkpoint with source_sha bound to the V1.3 product commit; then assemble the exact-source Debug APK, generate reports/Delivery ZIP and push the final Main checkpoint for exact-head CI.",
+  "next_action": "Commit and push the report/state checkpoint on Main with an ordinary fast-forward; verify exact-head Control Plane Admission and Android CI, then dispatch the registered API36 yujian-android workflow and record its real outcome.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
   "requested_task_title": "Work P0 V1.3｜26KF 真实生产全链路一次性终局整改",
   "schema_version": "1.0",
   "source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
-  "stage": "V1_3_PRODUCT_COMMITTED_LOCAL_751_JVM_LINT_ANDROIDTEST_PASS_APK_BUILD_PENDING",
+  "stage": "V1_3_LOCAL_APK_AND_DELIVERY_ZIP_VERIFIED_PENDING_MAIN_PUSH_CI_AND_API36",
   "state_update": {
     "last_updated_at": "2026-12-01T14:44:33Z",
     "note": "V1.3 task registration is on Main control-plane commit 30337606f6a8124690b63e5bee3abb3fa22d013d, with product-code parent 17a29a990a25b590ca7f7e61946172eae629456d and source-lock Main 07cd77b3122c633805f536af4a987aa405adbbb4. Static validators pass. Exact original device archives and 299389.mp4 are absent locally and from matching repository Actions/Release assets; raw historical replay and overall real-flow acceptance remain blocked. No V1.3 production code or runtime PASS is claimed.",

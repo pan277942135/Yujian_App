@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
+  "product_source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
+  "build_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
+  "parent_product_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+  "apk": {
+    "file_name": "YuJian_P0_V1_3_26KF_Debug_94a26d6b.apk",
+    "bytes": 200151583,
+    "sha256": "df34d15bdf100473e2d8298c9034d06d74a025bb20a75fa2ba9db2351e8c9409",
+    "package": "com.yujian.ai.uiv2",
+    "version_code": 6,
+    "version_name": "2.3.3-orb-wake-v1.1-20261103",
+    "source_revision_verified": "94a26d6b38f598eea7f1727ced392265bbfa338e",
+    "debug_certificate_sha256": "4fcea5e06af643972fb2f5c5af5293523d89080ad1194d6068d26ceb5701a2c6"
+  },
+  "models": {
+    "detector": {
+      "bytes": 3753998,
+      "contract_sha256": "c5183e2a3f2bdf0ef3d613060ea1cff6c3bd6b5d4d334920d4ab850f97b031cc",
+      "dataset_version": "DET_DS_v0.3",
+      "input_shape": [
+        1,
+        3,
+        416,
+        416
+      ],
+      "metadata_sha256": "91482359627ba909ab9ba42a434d8d7f48090e1339eaef1da9f247aa9f0ccd28",
+      "model_id": "DET_FISH_v0.3",
+      "output_shape": [
+        1,
+        3549,
+        6
+      ],
+      "sha256": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1"
+    },
+    "classifier": {
+      "model_id": "MODEL_CROP_M1_v0.2",
+      "dataset_id": "DS_M1_v1.1",
+      "release_tag": "mobile-model-v0.2",
+      "bytes": 6244908,
+      "sha256": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18",
+      "class_count": 15,
+      "class_map_sha256": "dcf7ef7b85e7a88fda6669cf5681e41413755a73d4367c2c90a5d5861bc95d5e",
+      "tensor_contract_sha256": "78f74bd1deddfb4815e2a80db7ae83774abc10be4e68b822902172ed91c9fd1b",
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "output_shape": [
+        1,
+        15
+      ]
+    },
+    "slimsam": {
+      "decoder": {
+        "asset": "assets/slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+        "bytes": 4903810,
+        "sha256": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2"
+      },
+      "encoder": {
+        "asset": "assets/slimsam/vision_encoder_quantized.onnx",
+        "bytes": 8882165,
+        "sha256": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971"
+      },
+      "model_id": "SlimSAM quantized ONNX"
+    }
+  },
+  "assets": [
+    {
+      "path": "fish_detector_yolox_nano_v0_1.onnx",
+      "bytes": 3753998,
+      "sha256": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1",
+      "source": "Main committed asset; packaged APK verification passed"
+    },
+    {
+      "path": "detector_metadata.json",
+      "bytes": 3255235,
+      "sha256": "91482359627ba909ab9ba42a434d8d7f48090e1339eaef1da9f247aa9f0ccd28",
+      "source": "Main committed asset; packaged APK verification passed"
+    },
+    {
+      "path": "recognition_pipeline_v1.json",
+      "bytes": 733,
+      "sha256": "c5183e2a3f2bdf0ef3d613060ea1cff6c3bd6b5d4d334920d4ab850f97b031cc",
+      "source": "Main committed asset; packaged APK verification passed"
+    },
+    {
+      "path": "fish_classifier.tflite",
+      "bytes": 6244908,
+      "sha256": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18",
+      "source": "Main committed asset; packaged APK verification passed"
+    },
+    {
+      "path": "fish_classifier_v0_2.metadata.json",
+      "bytes": 909,
+      "sha256": "4f5ed860106dd213eef02081f92a8d53ef52cc4f8d63b34a2c67575b613bd01d",
+      "source": "Main committed asset; packaged APK verification passed"
+    },
+    {
+      "path": "class_map.json",
+      "bytes": 2705,
+      "sha256": "dcf7ef7b85e7a88fda6669cf5681e41413755a73d4367c2c90a5d5861bc95d5e",
+      "source": "Main committed asset; packaged APK verification passed"
+    },
+    {
+      "path": "tensor_contract.json",
+      "bytes": 345,
+      "sha256": "78f74bd1deddfb4815e2a80db7ae83774abc10be4e68b822902172ed91c9fd1b",
+      "source": "Main committed asset; packaged APK verification passed"
+    },
+    {
+      "path": "slimsam/vision_encoder_quantized.onnx",
+      "bytes": 8882165,
+      "sha256": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971",
+      "source": "Main committed asset; packaged APK verification passed"
+    },
+    {
+      "path": "slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+      "bytes": 4903810,
+      "sha256": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2",
+      "source": "Main committed asset; packaged APK verification passed"
+    },
+    {
+      "path": "slimsam/preprocessor_config.json",
+      "bytes": 466,
+      "sha256": "225545a743c654e3c495ec6f545a0eaba57c8ba3fbbd8483b3cb1c0fc58db517",
+      "source": "Main committed asset; packaged APK verification passed"
+    },
+    {
+      "path": "slimsam/slimsam_model_manifest.json",
+      "bytes": 2607,
+      "sha256": "269f457e90a55a9e7947dd1e33d6b9151bb6dc86759cd95bde1d83202a08beb2",
+      "source": "Main committed asset; packaged APK verification passed"
+    }
+  ],
+  "verification": {
+    "packaged_launcher_icon": "PASS",
+    "recognition_assets": "PASS",
+    "classifier_tensor_binding": "PASS",
+    "capture_presentation_rasters": "PASS",
+    "orb_runtime_asset": "PASS",
+    "apk_signature": "PASS",
+    "real_model_inference": "NOT_RUN"
+  }
+}
