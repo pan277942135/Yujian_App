@@ -136,6 +136,7 @@ canonical_static_control_plane:
     - "harness/task_contracts/YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1.md"
     - "harness/task_contracts/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2.md"
     - "harness/task_contracts/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1.md"
+    - "harness/task_contracts/YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3.md"
     - "harness/UNIFIED_CONTRACT_SCHEMA_V1.md"
     - "harness/CONTRACT_RESOLUTION_PROTOCOL.md"
     - "harness/STATE_UPDATE_PROTOCOL.md"
