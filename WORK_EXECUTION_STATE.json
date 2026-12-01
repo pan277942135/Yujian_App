@@ -7,7 +7,7 @@
     "B011: This workspace has no adb, Android emulator, /dev/kvm, or connected API36 device; physical runtime evidence must be attempted through the registered exact-source GitHub workflow."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-01T16:42:57Z",
+  "checkpoint_updated_at": "2026-12-01T16:44:04Z",
   "control_plane_revision": "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529",
   "current_work": {
     "blockers": [
@@ -15,9 +15,9 @@
       "B011: This workspace has no adb, Android emulator, /dev/kvm, or connected API36 device; physical runtime evidence must be attempted through the registered exact-source GitHub workflow."
     ],
     "canonical_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
-    "exact_head": "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529",
+    "exact_head": "94a26d6b38f598eea7f1727ced392265bbfa338e",
     "id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
-    "next_action": "Commit the reviewed V1.3 production changes on Main, then build the exact-source Debug APK and run exact-head CI plus the API36 physical workflow.",
+    "next_action": "Commit this state checkpoint with source_sha bound to the V1.3 product commit; then assemble the exact-source Debug APK, generate reports/Delivery ZIP and push the final Main checkpoint for exact-head CI.",
     "parent_product_commit": "17a29a990a25b590ca7f7e61946172eae629456d",
     "parent_product_task": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
     "phase": "P6",
@@ -92,7 +92,7 @@
     },
     "requested_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
     "requested_task_title": "Work P0 V1.3｜26KF 真实生产全链路一次性终局整改",
-    "stage": "V1_3_LOCAL_LOGIC_GATES_PASS_AWAITING_PRODUCT_COMMIT_AND_EXACT_HEAD_CI",
+    "stage": "V1_3_PRODUCT_COMMITTED_LOCAL_751_JVM_LINT_ANDROIDTEST_PASS_APK_BUILD_PENDING",
     "status": "RUNNING",
     "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3"
   },
@@ -1711,6 +1711,24 @@
         "status": "BLOCKED",
         "reason": "Three original Evidence ZIPs and 299389.mp4 are not present in workspace or matching repository Actions/Release metadata."
       }
+    },
+    "v1_3_product_commit": {
+      "product_source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
+      "parent_sha": "77cecd633a000740aa08c1de416ba828579b9a46",
+      "v1_2_r1_product_parent": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "branch": "main",
+      "files_changed": 24,
+      "summary": "Detector acceptance receipt before downstream Classifier; real Classifier tensor evidence; asynchronous Classifier/Encoder readiness barrier before the actual ONNX Decoder call; original native exception evidence; cached Geometry/Anchor measurement-kind and timestamps; real Orb stage-derived completion; truthful STATIC_RESULT species-name visibility; exact-head Delivery ZIP artifact packaging in Android CI.",
+      "model_assets_modified": false,
+      "local_tests": {
+        "source_tree_match": "PASS; tests ran on the exact working-tree contents committed by this product SHA",
+        "jvm_tests": 751,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "android_test_compile": "PASS",
+        "lint": "PASS"
+      }
     }
   },
   "execution_v2": {
@@ -2731,14 +2749,14 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Commit the reviewed V1.3 production changes on Main, then build the exact-source Debug APK and run exact-head CI plus the API36 physical workflow.",
+  "next_action": "Commit this state checkpoint with source_sha bound to the V1.3 product commit; then assemble the exact-source Debug APK, generate reports/Delivery ZIP and push the final Main checkpoint for exact-head CI.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
   "requested_task_title": "Work P0 V1.3｜26KF 真实生产全链路一次性终局整改",
   "schema_version": "1.0",
-  "source_sha": "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529",
-  "stage": "V1_3_LOCAL_LOGIC_GATES_PASS_AWAITING_PRODUCT_COMMIT_AND_EXACT_HEAD_CI",
+  "source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
+  "stage": "V1_3_PRODUCT_COMMITTED_LOCAL_751_JVM_LINT_ANDROIDTEST_PASS_APK_BUILD_PENDING",
   "state_update": {
     "last_updated_at": "2026-12-01T14:44:33Z",
     "note": "V1.3 task registration is on Main control-plane commit 30337606f6a8124690b63e5bee3abb3fa22d013d, with product-code parent 17a29a990a25b590ca7f7e61946172eae629456d and source-lock Main 07cd77b3122c633805f536af4a987aa405adbbb4. Static validators pass. Exact original device archives and 299389.mp4 are absent locally and from matching repository Actions/Release assets; raw historical replay and overall real-flow acceptance remain blocked. No V1.3 production code or runtime PASS is claimed.",

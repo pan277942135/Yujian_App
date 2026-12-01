@@ -742,3 +742,9 @@
 - JDK 17 eight-module JVM regression: 751 passed, 0 failures/errors/skips. `:app:lintDebug` passed. AndroidTest APK compilation passed for application-core, waterlight-renderer, recognition-ui and app. Classifier tensor binding, production model, capture assets, Orb profile, module boundaries and Orb asset checks passed.
 - Historical failure replay and the same-photo 77-point Mask baseline remain BLOCKED because the original three ZIPs and `299389.mp4` are absent. Local API36/model/GPU/five-attempt execution is NOT_RUN because this workspace has no `adb`, emulator, `/dev/kvm` or attached device; use the exact-source GitHub physical workflow and record its result without assuming it can run.
 - Next: commit the V1.3 production delta to Main, update the source checkpoint, build and verify the exact-source APK and Delivery ZIP, then require exact-head Admission/Android CI and attempt the physical workflow.
+
+## 2026-12-01 — V1.3 product source commit
+
+- V1.3 product source commit `94a26d6b38f598eea7f1727ced392265bbfa338e` has parent checkpoint `77cecd633a000740aa08c1de416ba828579b9a46` and continues V1.2 R1 product parent `17a29a990a25b590ca7f7e61946172eae629456d`. It changes 24 application/test/Android-CI paths; model assets and frozen model/timing identities are unchanged.
+- The committed source tree is the same tree exercised by the JDK 17 eight-module 751/751 JVM run, `:app:lintDebug`, and four-module AndroidTest APK compilation. Exact-source Debug build, packaged APK validation and Delivery ZIP are next.
+- Real model, Mask/Contour, GPU receipts, Orb/Glyph pixels, five attempts, historical replay and API36 runtime remain unproven until original raw evidence and a physical/API36 runner are available.
