@@ -512,7 +512,9 @@ jobs:
           cp -R "$report_source/." "$stage/reports/"
           apk_sha="$(sha256sum "$stage/$apk_name" | awk '{print $1}')"
           apk_bytes="$(stat -c '%s' "$stage/$apk_name")"
-          package_line="$(aapt dump badging "$stage/$apk_name" | head -n 1)"
+          aapt="${YUJIAN_AAPT2%/aapt2}/aapt"
+          test -x "$aapt"
+          package_line="$("$aapt" dump badging "$stage/$apk_name" | head -n 1)"
           {
             echo "Source SHA: $SOURCE_SHA"
             echo "Build SHA: $BUILD_SHA"
