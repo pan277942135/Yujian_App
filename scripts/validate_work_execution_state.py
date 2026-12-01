@@ -13,6 +13,7 @@ STATUS={"READY","RUNNING","VALIDATING","FAIL","RECOVERING","BLOCKED","PASS","CLO
 TASK_EVIDENCE_PREFIXES = (
     "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/",
     "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1/",
+    "harness/reports/YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_P0_V1_3/",
 )
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True,stderr=subprocess.DEVNULL).strip()

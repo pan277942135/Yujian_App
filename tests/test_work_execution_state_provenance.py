@@ -75,6 +75,7 @@ class WorkExecutionStateProvenanceTests(unittest.TestCase):
                 changed_paths=[
                     "WORK_EXECUTION_STATE.json",
                     "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/SOURCE_LOCK.json",
+                    "harness/reports/YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_P0_V1_3/WORK_FINAL_REPORT.md",
                 ],
                 source_is_ancestor=True,
             )
