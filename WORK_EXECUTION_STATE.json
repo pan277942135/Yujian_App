@@ -4,14 +4,14 @@
   "base_sha": "25b109f0c613d9e8c7cc930937170c10b5459328",
   "blockers": [],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-01T07:28:13Z",
+  "checkpoint_updated_at": "2026-12-01T08:04:09Z",
   "control_plane_revision": "d1a82241c5591c0b9f50a825be18a733d54977b6",
   "current_work": {
     "blockers": [],
     "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-    "exact_head": "ea7a88b3aadcee360c9e5d00d07595a63b73230a",
+    "exact_head": "400c614f62adf562e40693371732cf51faab8340",
     "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-    "next_action": "Commit the V1.2 product changes to main; then build the Debug APK with SOURCE_SHA/BUILD_SHA bound to that product commit, verify signature/model assets/ZIP, push, and confirm exact-head Android CI.",
+    "next_action": "Record the validated product SHA 400c614f62adf562e40693371732cf51faab8340 as the source baseline in a normal fast-forward state checkpoint, then run exact-head control-plane and Android CI on that checkpoint.",
     "phase": "P6",
     "prior_task_snapshot": {
       "blockers": [
@@ -50,7 +50,7 @@
     },
     "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
     "requested_task_title": "生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付",
-    "stage": "V1_2_LOCAL_JVM_LINT_PASS_EXACT_SOURCE_APK_PENDING",
+    "stage": "V1_2_PRODUCT_COMMIT_ANDROID_CI_PASS_CONTROL_PLANE_CHECKPOINT_PENDING",
     "status": "RUNNING",
     "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
   },
@@ -1275,6 +1275,54 @@
       "lint_warnings": 90,
       "lint_log": "build/diagnostics/gradle-v12-final-all-module-jvm-and-lint-configured.log",
       "focused_contract": "OrbGrassFrozenAssetsV11Test passed after preserving the frozen shader expression with an API-33 guard."
+    },
+    "v1_2_product_commit_and_ci": {
+      "product_commit": "400c614f62adf562e40693371732cf51faab8340",
+      "parent_sha": "ea7a88b3aadcee360c9e5d00d07595a63b73230a",
+      "commit_message": "Complete V1.2 recognition orchestration and handoff transactions",
+      "push": "PASS ordinary fast-forward; remote main verified at product commit",
+      "android_ci": {
+        "run_id": "46600455133",
+        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46600455133",
+        "head_sha": "400c614f62adf562e40693371732cf51faab8340",
+        "result": "PASS",
+        "api36_and_instrumentation": "SKIPPED_BY_CONTRACT"
+      },
+      "control_plane_admission": {
+        "run_id": "46600455160",
+        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46600455160",
+        "head_sha": "400c614f62adf562e40693371732cf51faab8340",
+        "result": "FAIL_WORK_EXECUTION_STATE_VALIDATION",
+        "root_cause": "WORK_EXECUTION_STATE.source_sha remained at d1a82241c5591c0b9f50a825be18a733d54977b6 across product-source changes; exact-head validation requires a post-product state-only checkpoint.",
+        "recovery": "Create a normal fast-forward state checkpoint with source_sha bound to the validated product commit, then rerun exact-head CI."
+      },
+      "local_jvm": {
+        "result": "PASS",
+        "tests": 722,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "local_lint": {
+        "result": "PASS",
+        "modules": 6,
+        "errors": 0,
+        "warnings": 90
+      },
+      "debug_apk": {
+        "source_sha": "400c614f62adf562e40693371732cf51faab8340",
+        "name": "YuJian_P0_V1_2_Debug_400c614f.apk",
+        "size_bytes": 201140430,
+        "sha256": "01a869c6c4f9eecdf8cf2a31582adb7e40605885bb28ba77deb98bade1975700"
+      },
+      "github_debug_artifact": {
+        "run_id": "46600455133",
+        "artifact_id": "15463569291",
+        "name": "YuJian-debug-400c614f62adf562e40693371732cf51faab8340-MODEL_CROP_M1_v0.2",
+        "archive_sha256": "67b8e8b23200caf6430fd99079a2d112b034e6efbf2ff73572860f1e67767956",
+        "archive_size_bytes": 196108332,
+        "inner_apk_sha256": "NOT_VERIFIED_LOCAL_TRANSFER_LIMIT_32_MIB"
+      }
     }
   },
   "execution_v2": {
@@ -2159,17 +2207,17 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Commit the V1.2 product changes to main; then build the Debug APK with SOURCE_SHA/BUILD_SHA bound to that product commit, verify signature/model assets/ZIP, push, and confirm exact-head Android CI.",
+  "next_action": "Record the validated product SHA 400c614f62adf562e40693371732cf51faab8340 as the source baseline in a normal fast-forward state checkpoint, then run exact-head control-plane and Android CI on that checkpoint.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
   "requested_task_title": "生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付",
   "schema_version": "1.0",
-  "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6",
-  "stage": "V1_2_LOCAL_JVM_LINT_PASS_EXACT_SOURCE_APK_PENDING",
+  "source_sha": "400c614f62adf562e40693371732cf51faab8340",
+  "stage": "V1_2_PRODUCT_COMMIT_ANDROID_CI_PASS_CONTROL_PLANE_CHECKPOINT_PENDING",
   "state_update": {
-    "last_updated_at": "2026-12-01T00:12:00Z",
-    "note": "Source Lock commit d1a82241c5591c0b9f50a825be18a733d54977b6 is based on exact Main 34e59d638cfce3507c2e9356e2c91170b38a3da6 and adds only task evidence plus the tested provenance report-path rule; product source remains unchanged. The 12-test provenance suite passed. This state checkpoint advances control_plane_revision and source_sha to d1a82241; final Admission will run after this state-only commit. Android CI for 34e is still in progress. Product tests remain NOT_RUN.",
+    "last_updated_at": "2026-12-01T08:06:28Z",
+    "note": "V1.2 product commit 400c614f62adf562e40693371732cf51faab8340 is pushed; local JVM 722/722, lint 0 errors, exact-source APK and Android CI Run 46600455133 passed. Control-plane Run 46600455160 failed on stale source_sha; a normal fast-forward state-only checkpoint and exact-head rerun are pending.",
     "p0_v1_1_final_snapshot": {
       "admission": "CONTROL_PLANE_ADMISSION=PASS on exact Main checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; the finalized release state checkpoint d17b180b486fa14dc45b92be889b1edb77158ac8 also passed local six-layer admission and GitHub Actions run 46494011760. The full-flow integration gate remains blocked.",
       "base_sha": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",
