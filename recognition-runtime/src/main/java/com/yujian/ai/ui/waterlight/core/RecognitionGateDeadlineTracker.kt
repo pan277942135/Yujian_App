@@ -1,5 +1,12 @@
 package com.yujian.ai.ui.waterlight.core
 
+enum class RecognitionGateMeasurementKind {
+    /** A result that must have been produced after this Gate was armed. */
+    GATE_OUTPUT,
+    /** A cached real layout measurement that may predate arm but is accepted only after arm. */
+    LAYOUT_MEASUREMENT,
+}
+
 /** Identity shared by Gate requests, callbacks and receipts. Nullable fields are pinned on first use. */
 data class RecognitionGateIdentity(
     val attemptId: String,
@@ -17,6 +24,7 @@ data class RecognitionGateReceipt(
     val receiptId: String,
     val receiptType: String,
     val gateId: RecognitionGateId,
+    val measurementKind: RecognitionGateMeasurementKind = RecognitionGateMeasurementKind.GATE_OUTPUT,
     val producerId: String,
     val producerVersion: String,
     val recognitionSessionId: String,
@@ -56,6 +64,7 @@ data class RecognitionGateReceipt(
 /** Data emitted only after a real production producer has validated its output. */
 data class RecognitionGateProducerEvent(
     val gateId: RecognitionGateId,
+    val measurementKind: RecognitionGateMeasurementKind = RecognitionGateMeasurementKind.GATE_OUTPUT,
     val producerId: String,
     val producerVersion: String,
     val recognitionSessionId: String,
@@ -338,6 +347,10 @@ class RecognitionGateDeadlineTracker(
         val event = RecognitionGateEvent(spec.successEvent, receipt.eventSequence, receipt.identity())
         val acceptedAt = receipt.acceptedAtMonotonicMs
         val measuredAt = receipt.measuredAtMonotonicMs
+        val allowsCachedLayoutMeasurement = receipt.measurementKind == RecognitionGateMeasurementKind.LAYOUT_MEASUREMENT &&
+            receipt.gateId in LAYOUT_MEASUREMENT_GATES
+        val invalidMeasurementKind = receipt.measurementKind == RecognitionGateMeasurementKind.LAYOUT_MEASUREMENT &&
+            !allowsCachedLayoutMeasurement
         if (receipt.receiptId.isBlank() || receipt.receiptType != "PRODUCTION_SUCCESS" ||
             receipt.producerId != spec.producerId || receipt.producerVersion != spec.producerVersion ||
             receipt.recognitionSessionId.isBlank() || receipt.photoId.isBlank() ||
@@ -345,7 +358,8 @@ class RecognitionGateDeadlineTracker(
             receipt.resultStatus !in spec.acceptedReceiptStatuses ||
             receipt.monotonicTimestampMs != acceptedAt ||
             receipt.gateStartedAtMonotonicMs?.let { it != run.startedAt } == true ||
-            measuredAt < run.startedAt ||
+            measuredAt < 0L || invalidMeasurementKind ||
+            (measuredAt < run.startedAt && !allowsCachedLayoutMeasurement) ||
             acceptedAt < run.startedAt || acceptedAt > run.deadline ||
             acceptedAt > nowUptimeMs || measuredAt > acceptedAt
         ) {
@@ -788,6 +802,10 @@ class RecognitionGateDeadlineTracker(
         if (right > 0L && left > Long.MAX_VALUE - right) Long.MAX_VALUE else left + right
 
     private companion object {
+        val LAYOUT_MEASUREMENT_GATES = setOf(
+            RecognitionGateId.PROCESSING_GEOMETRY,
+            RecognitionGateId.ORB_ANCHOR,
+        )
         val ACTIVE_STATUSES = setOf(RecognitionGateRunStatus.WAITING, RecognitionGateRunStatus.RETRYING)
         val TERMINAL_FAILURE_STATUSES = setOf(
             RecognitionGateRunStatus.FAILED,

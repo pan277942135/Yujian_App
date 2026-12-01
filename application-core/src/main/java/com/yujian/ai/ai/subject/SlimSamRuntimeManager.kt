@@ -263,6 +263,7 @@ class SlimSamRuntimeManager(
         detectorBbox: NormalizedFishBox,
         identity: RecognitionModelIdentity? = null,
         detectorConfidence: Float? = null,
+        decoderExecutionBoundary: SlimSamDecoderExecutionBoundary? = null,
     ): FishSubjectResult {
         awaitReady()
         activeOperations.incrementAndGet()
@@ -286,6 +287,7 @@ class SlimSamRuntimeManager(
                         photoSha256 = selected.photoSha256,
                         identity = identity,
                         detectorConfidence = detectorConfidence,
+                        decoderExecutionBoundary = decoderExecutionBoundary,
                     )
                 }
             }

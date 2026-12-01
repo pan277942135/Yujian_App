@@ -49,6 +49,8 @@ import com.yujian.ai.ai.FishRecognitionPipeline
 import com.yujian.ai.ai.RecognitionModelIdentity
 import com.yujian.ai.ai.ProductionRecognitionResult
 import com.yujian.ai.ai.subject.FishSubjectPreviewEngine
+import com.yujian.ai.ai.subject.SlimSamDecoderExecutionBoundary
+import com.yujian.ai.ai.subject.SlimSamDecoderRuntimeEvidence
 import com.yujian.ai.ai.subject.FishSubjectModelManager
 import com.yujian.ai.ai.subject.SubjectModelState
 import com.yujian.ai.ai.subject.SubjectModelStatus
@@ -118,6 +120,12 @@ import com.yujian.ai.ui.recognition.reveal.matches
 import com.yujian.ai.ui.recognition.reveal.RecognitionRevealDecisionGate
 import com.yujian.ai.ui.recognition.reveal.RecognitionRevealDecisionState
 import com.yujian.ai.ui.recognition.reveal.RecognitionResultNavigationReadiness
+import com.yujian.ai.ui.recognition.reveal.RecognitionFullFlowOrchestrator
+import com.yujian.ai.ui.recognition.reveal.RecognitionModelBranch
+import com.yujian.ai.ui.recognition.reveal.RecognitionDecoderAdmissionEvidence
+import com.yujian.ai.ui.recognition.reveal.RecognitionDecoderPromptEvidence
+import com.yujian.ai.ui.recognition.reveal.RecognitionDecoderSessionEvidence
+import com.yujian.ai.ui.recognition.reveal.RecognitionModelOutputEvidence
 import com.yujian.ai.ui.recognition.reveal.RecognitionOrchestratorGatePort
 import com.yujian.ai.ui.recognition.reveal.RecognitionGateSatisfaction
 import com.yujian.ai.ui.recognition.reveal.RecognitionResultHandoffReceipt
@@ -465,6 +473,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
             receiptId = "${identity.attemptId}:${event.gateId.name}:$sequence",
             receiptType = "PRODUCTION_SUCCESS",
             gateId = event.gateId,
+            measurementKind = event.measurementKind,
             producerId = event.producerId,
             producerVersion = event.producerVersion,
             recognitionSessionId = event.recognitionSessionId,
@@ -502,6 +511,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                 "receiptId" to receipt.receiptId,
                 "gateId" to receipt.gateId.name,
                 "producerId" to receipt.producerId,
+                "measurementKind" to receipt.measurementKind.name,
                 "sourceEventId" to receipt.sourceEventId,
                 "eventSequence" to receipt.eventSequence,
                 "stageId" to receipt.stageId,
@@ -1680,6 +1690,24 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                 throw CancellationException("recognition attempt was superseded")
                             }
                             val selected = requireNotNull(sessionImage)
+                            val modelBranchBoundary = recognitionFullFlowOrchestrator?.let { orchestrator ->
+                                object : com.yujian.ai.ai.RecognitionPipelineModelBranchBoundary {
+                                    override suspend fun <T> execute(
+                                        branchName: String,
+                                        operation: suspend () -> T,
+                                    ): T {
+                                        val branch = when (branchName) {
+                                            "DETECTOR" -> com.yujian.ai.ui.recognition.reveal.RecognitionModelBranch.DETECTOR
+                                            "CLASSIFIER" -> com.yujian.ai.ui.recognition.reveal.RecognitionModelBranch.CLASSIFIER
+                                            else -> error("UNKNOWN_RECOGNITION_MODEL_BRANCH:$branchName")
+                                        }
+                                        val identity = requireNotNull(orchestrator.currentSceneIdentity()) {
+                                            "RECOGNITION_MODEL_BRANCH_WITHOUT_CURRENT_ATTEMPT:$branchName"
+                                        }
+                                        return orchestrator.executeModelBoundary(identity, branch, operation)
+                                    }
+                                }
+                            }
                             val result = recognitionPipeline.recognize(
                                 selected.bitmap,
                                 onProgress = { progress ->
@@ -1705,6 +1733,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                 onDiagnostic = { name, stage, status, details, error ->
                                     recognitionDiagnostics.event(name, stage, status, details, error)
                                 },
+                                modelBranchBoundary = modelBranchBoundary,
                             )
                             if (activeRecognitionAttemptId != attemptId) {
                                 throw CancellationException("recognition attempt was superseded")
@@ -1765,10 +1794,74 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                 "SLIMSAM_QUEUED session=$sessionId attempt=$activeAttempt image=${selected.imageId} " +
                                     "sha256=${selected.photoSha256} detector_confidence=$confidence bbox=$box",
                             )
+                            val orchestrator = requireNotNull(recognitionFullFlowOrchestrator) {
+                                "RECOGNITION_FULL_FLOW_ORCHESTRATOR_REQUIRED_BEFORE_MASK_DECODER"
+                            }
+                            val decoderExecutionBoundary = object : SlimSamDecoderExecutionBoundary {
+                                    override suspend fun <T> execute(
+                                        evidence: SlimSamDecoderRuntimeEvidence,
+                                        operation: suspend () -> T,
+                                    ): T {
+                                        val currentIdentity = requireNotNull(orchestrator.currentSceneIdentity()) {
+                                            "SLIMSAM_DECODER_WITHOUT_CURRENT_ATTEMPT"
+                                        }
+                                        val runtimeIdentity = evidence.identity
+                                        check(
+                                            runtimeIdentity.sessionId == currentIdentity.sessionId &&
+                                                runtimeIdentity.attemptId == currentIdentity.attemptId &&
+                                                runtimeIdentity.imageId == currentIdentity.imageId &&
+                                                runtimeIdentity.photoSha256 == currentIdentity.photoSha256 &&
+                                                runtimeIdentity.photoIdentity == currentIdentity.photoIdentity
+                                        ) { "SLIMSAM_DECODER_RUNTIME_IDENTITY_MISMATCH" }
+                                        val remainingMs = requireNotNull(recognitionAttemptDeadline)
+                                            .remainingMs(SystemClock.uptimeMillis())
+                                        check(remainingMs > 0L) { "ATTEMPT_DEADLINE_EXPIRED_BEFORE_DECODER_BRANCH_WAIT" }
+                                        orchestrator.awaitModelBranchesReady(
+                                            identity = currentIdentity,
+                                            branches = setOf(
+                                                RecognitionModelBranch.CLASSIFIER,
+                                                RecognitionModelBranch.VISION_ENCODER,
+                                            ),
+                                            timeoutMs = remainingMs,
+                                        )
+                                        val classifierEvidence = requireNotNull(
+                                            orchestrator.modelOutputEvidence(
+                                                RecognitionModelBranch.CLASSIFIER,
+                                                currentIdentity,
+                                            ),
+                                        ) { "CLASSIFIER_OUTPUT_RECEIPT_MISSING_BEFORE_DECODER" }
+                                        val admissionEvidence = RecognitionDecoderAdmissionEvidence(
+                                            classifier = classifierEvidence,
+                                            embedding = RecognitionModelOutputEvidence(
+                                                identity = currentIdentity,
+                                                modelId = evidence.encoderModelId,
+                                                modelSha256 = evidence.encoderModelSha256,
+                                                outputContentSha256 = evidence.embeddingOutputContentSha256,
+                                                ready = true,
+                                            ),
+                                            prompt = RecognitionDecoderPromptEvidence(
+                                                identity = currentIdentity,
+                                                promptContentSha256 = evidence.promptContentSha256,
+                                                pointCount = evidence.promptPointCount,
+                                            ),
+                                            decoderSession = RecognitionDecoderSessionEvidence(
+                                                modelId = evidence.decoderModelId,
+                                                modelSha256 = evidence.decoderModelSha256,
+                                                ready = evidence.decoderSessionReady,
+                                            ),
+                                        )
+                                        return orchestrator.executeDecoderBoundary(
+                                            identity = currentIdentity,
+                                            evidence = admissionEvidence,
+                                            operation = operation,
+                                        )
+                                    }
+                            }
                             subjectAttemptRunner.request(
                                 selected, box, confidence, sessionId, activeAttempt,
                                 requireNotNull(recognitionAttemptDeadline),
                                 acceptanceInScreen = true,
+                                decoderExecutionBoundary = decoderExecutionBoundary,
                             ) { resolved, geometry ->
                                 if (resolved.status != SubjectStatus.READY &&
                                     activeRecognitionAttemptId == activeAttempt && sessionImage?.imageId == selected.imageId &&

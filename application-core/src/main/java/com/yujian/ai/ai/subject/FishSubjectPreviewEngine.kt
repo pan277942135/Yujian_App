@@ -37,11 +37,12 @@ class FishSubjectPreviewEngine(
         sessionId: String,
         attemptId: String,
         detectorConfidence: Float? = null,
+        decoderExecutionBoundary: SlimSamDecoderExecutionBoundary? = null,
     ): FishSubjectResult = generationMutex.withLock {
         val identity = RecognitionModelIdentity(
             sessionId, attemptId, selected.imageId, selected.photoSha256, selected.photoIdentity,
         )
-        runtime.generate(selected, detectorBbox, identity, detectorConfidence)
+        runtime.generate(selected, detectorBbox, identity, detectorConfidence, decoderExecutionBoundary)
     }
 
     override fun close() {

@@ -14,6 +14,7 @@ data class FishSubjectResult(
     val errorCode: String? = null,
     val errorMessage: String? = null,
     val exceptionClass: String? = null,
+    val errorStackTrace: String? = null,
     val mlKitErrorCode: Int? = null,
     val rootCause: String? = null,
     /** ONNX input/output names, dtypes and shapes when runtime validation fails. */

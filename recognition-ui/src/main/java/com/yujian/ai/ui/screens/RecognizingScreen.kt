@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextAlign
 import com.yujian.ai.ai.FishInputAssessment
+import com.yujian.ai.ai.FishDetectorEngine
 import com.yujian.ai.recognition.ui.BuildConfig
 import com.yujian.ai.ai.NormalizedFishBox
 import com.yujian.ai.ai.RecognitionModelIdentity
@@ -122,6 +123,7 @@ import com.yujian.ai.ui.designsystem.components.aiorb.OrbRenderIsolationMode
 import com.yujian.ai.ui.designsystem.components.aiorb.orbDebugIsolationModeWithHostPriority
 import com.yujian.ai.ui.designsystem.components.aiorb.aiOrbOpticalEffectEnabled
 import com.yujian.ai.ui.designsystem.components.aiorb.aiOrbPresentationCompletion
+import com.yujian.ai.ui.designsystem.components.aiorb.aiOrbStageCompletion
 import com.yujian.ai.ui.designsystem.components.aiorb.aiOrbProcessingState
 import com.yujian.ai.ui.designsystem.lakeglass.LakeGlassBackgroundHost
 import com.yujian.ai.ui.waterlight.core.WaterLightFrame
@@ -434,8 +436,6 @@ fun RecognitionProcessingScene(
     )
     val playbackMode = playbackController.mode
     val playbackPaused = playbackController.paused
-    // Orb presentation ends only when the accepted Result handoff navigates away.
-    val orbCompletion = 0f
     var rootOrigin by remember(sceneKey) { mutableStateOf(Offset.Zero) }
     var realPhase by remember(sceneKey) { mutableStateOf(RecognitionPhase.CAPTURED) }
     var visualPhase by remember(sceneKey) { mutableStateOf(RecognitionPhase.CAPTURED) }
@@ -494,6 +494,31 @@ fun RecognitionProcessingScene(
         val orchestrator = recognitionFullFlowOrchestrator
         return if (orchestrator == null) operation()
         else orchestrator.dispatchSceneEvent(sceneIdentity, eventName, operation)
+    }
+    fun acceptDetectorResult(
+        detectorRun: FishDetectorEngine.DetectorRun?,
+        detectorAssessment: FishInputAssessment?,
+    ): Boolean {
+        val assessment = detectorAssessment ?: return false
+        val orchestrator = recognitionFullFlowOrchestrator
+        if (orchestrator != null) {
+            val run = detectorRun ?: return false
+            return orchestrator.acceptDetectorResultAndDispatch(
+                identity = sceneIdentity,
+                detectorRun = run,
+                assessment = assessment,
+                acceptedAtUptimeMs = recognitionMonotonicNowMs().coerceAtLeast(1L),
+            ) != null
+        }
+        val primary = assessment.primary ?: return false
+        val rawOutputMatches = detectorRun?.detections?.any {
+            it.box == primary.box && it.confidence == primary.confidence
+        }
+        if (!assessment.isClassifierEligible || rawOutputMatches == false) return false
+        return dispatchProductionEvent("DETECTOR_ACCEPTED") {
+            controller.onDetectorTargetAvailable(true, sceneIdentity)
+            controller.modelGates.detector == SceneResourceState.READY
+        } == true
     }
     fun submitRenderReceipt(eventName: String, operation: () -> Boolean): Boolean {
         val orchestrator = recognitionFullFlowOrchestrator
@@ -643,7 +668,6 @@ fun RecognitionProcessingScene(
         val classifierReady = finishedResult?.ready == true && finishedResult?.assessment?.primary != null
         val viewport = processingPhotoSnapshotForReveal?.viewportBoundsInWindow?.let(::viewportIdentity)
         val activeGeometryVersion = photoGeometryVersion
-        dispatchProductionEvent("DETECTOR_TARGET") { controller.onDetectorTargetAvailable(detectorReady, sceneIdentity) }
         dispatchProductionEvent("PHOTO_GEOMETRY") {
             controller.onPhotoTransformAvailable(
                 activeGeometryVersion > 0L,
@@ -837,7 +861,7 @@ fun RecognitionProcessingScene(
             throw cancellation
         } catch (error: Throwable) {
             Log.e(LOG_TAG, "SLIMSAM_ERROR session=${recognitionSessionId.orEmpty()} image=${selected.imageId}", error)
-            null
+            error.toFishSubjectFailureResult()
         }
         currentCoroutineContext().ensureActive()
         if (restoredSubjectResult == null && attemptDeadline.isExpired(recognitionMonotonicNowMs())) {
@@ -1197,6 +1221,9 @@ fun RecognitionProcessingScene(
         val selected = image
         val restoredResult = finishedResult?.takeIf { it.ready }
         if (restoredResult != null) {
+            check(acceptDetectorResult(restoredResult.detectorRun, restoredResult.assessment)) {
+                "DETECTOR_ACCEPTANCE_REJECTED_RESTORED_RESULT:${sceneIdentity.attemptId}"
+            }
             assessment = restoredResult.assessment
             realPhase = RecognitionPhase.RESULT
             return@LaunchedEffect
@@ -1215,6 +1242,11 @@ fun RecognitionProcessingScene(
             withTimeout(attemptDeadline.remainingMs(recognitionMonotonicNowMs())) {
             val invokePipeline: suspend () -> ProductionRecognitionResult = {
             recognize { progress ->
+                if (progress.phase == RecognitionPhase.OUTLINE && progress.assessment?.primary != null) {
+                    check(acceptDetectorResult(progress.detectorRun, progress.assessment)) {
+                        "DETECTOR_ACCEPTANCE_REJECTED_BEFORE_DOWNSTREAM_MODEL:${sceneIdentity.attemptId}"
+                    }
+                }
                 assessment = progress.assessment ?: assessment
                 realPhase = progress.phase
                 if (latestPhotoPresentedAtMs != null) {
@@ -1577,6 +1609,10 @@ fun RecognitionProcessingScene(
     val authoritativeSceneFrame = if (!deterministicMotion && phaseOverride == null && photoFrameCommittedAtMs != null) {
         controller.currentFrame(sceneIdentity, visualNowMs, photoGeometryVersion, motionPolicy.reduceMotion)
     } else null
+    val orbCompletion = aiOrbStageCompletion(
+        stage = authoritativeSceneFrame?.stage ?: productionSceneStage,
+        stageProgress = authoritativeSceneFrame?.stageProgress ?: productionStageProgress,
+    )
     val sceneBaseFrame = WaterLightFrame(
         sessionId = recognitionSessionId.orEmpty(), photoSha256 = image?.photoSha256,
         elapsedMs = sceneElapsedMs, opticalReferenceElapsedMs = opticalReferenceElapsedMs,
@@ -1732,6 +1768,7 @@ fun RecognitionProcessingScene(
                 "slimSamErrorMessage" to subjectResult.errorMessage,
                 "slimSamExceptionClass" to subjectResult.exceptionClass,
                 "slimSamRootCause" to subjectResult.rootCause,
+                "slimSamErrorStackTrace" to subjectResult.errorStackTrace,
                 "slimSamTensorMetadata" to subjectResult.tensorMetadata,
                 "maskSize" to subjectResult.maskSize,
                 "expectedMaskSize" to subjectResult.expectedMaskSize,

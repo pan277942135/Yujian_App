@@ -4,7 +4,9 @@ import android.graphics.Path
 import com.yujian.ai.ai.RecognitionAttemptDeadline
 import com.yujian.ai.ai.RecognitionPhase
 import com.yujian.ai.ai.subject.SubjectStatus
+import com.yujian.ai.ui.screens.toFishSubjectFailureResult
 import com.yujian.ai.ui.waterlight.core.*
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -21,6 +23,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -28,19 +31,58 @@ import java.util.concurrent.atomic.AtomicInteger
 @Config(sdk = [35])
 class RecognitionFullFlowOrchestrationIntegrationTest {
     @Test
-    fun productionOrchestratorDispatchesAttemptEventsIntoTheExistingController() {
-        val fixture = RecognitionV12TestFixture.create()
-        var operationCount = 0
-        val accepted = fixture.orchestrator.dispatchSceneEvent(fixture.identity, "TEST_FIXTURE_DETECTOR_READY") {
-            operationCount++
-            fixture.controller.onDetectorTargetAvailable(ready = true, currentIdentity = fixture.identity)
-            fixture.controller.modelGates.detector.name == "READY"
-        }
-        assertEquals(1, operationCount)
-        assertEquals(true, accepted)
+    fun productionDetectorAcceptanceRecordsReceiptAndOpensControllerGate() {
+        val fixture = RecognitionV12TestFixture.create(
+            commitResultAtCreate = false,
+            recordClassifierAtCreate = false,
+            detectorAcceptedAtCreate = false,
+        )
+        assertEquals(null, fixture.store.snapshot?.detectorAcceptedReceipt)
+        val receipt = acceptDetector(fixture, acceptedAtUptimeMs = 1_000L)
+        assertNotNull(receipt)
+        assertEquals(receipt, acceptDetector(fixture, acceptedAtUptimeMs = 1_001L))
+        assertEquals(receipt, fixture.store.snapshot?.detectorAcceptedReceipt)
+        assertEquals(true, receipt?.isValid())
         assertEquals("READY", fixture.controller.modelGates.detector.name)
         assertEquals(RecognitionV12TestFixture.SESSION, fixture.store.snapshot?.recognitionSessionId)
         assertEquals(RecognitionV12TestFixture.ATTEMPT, fixture.store.snapshot?.recognitionAttemptId)
+    }
+
+    @Test
+    fun detectorAcceptanceRejectsStaleAttemptAndUnmatchedRawBoxWithoutChangingOwners() {
+        val fixture = RecognitionV12TestFixture.create(detectorAcceptedAtCreate = false)
+        val result = fixture.recognitionResult
+        val stale = fixture.orchestrator.acceptDetectorResultAndDispatch(
+            identity = fixture.identity.copy(attemptId = "TEST_FIXTURE:stale-attempt"),
+            detectorRun = result.detectorRun,
+            assessment = result.assessment,
+            acceptedAtUptimeMs = 1_000L,
+        )
+        val rawOutputMismatch = fixture.orchestrator.acceptDetectorResultAndDispatch(
+            identity = fixture.identity,
+            detectorRun = result.detectorRun.copy(detections = emptyList()),
+            assessment = result.assessment,
+            acceptedAtUptimeMs = 1_001L,
+        )
+
+        assertEquals(null, stale)
+        assertEquals(null, rawOutputMismatch)
+        assertEquals(null, fixture.store.snapshot?.detectorAcceptedReceipt)
+        assertEquals(SceneResourceState.WAITING, fixture.controller.modelGates.detector)
+    }
+
+    @Test
+    fun slimSamFailureEvidenceRetainsTheOriginalExceptionCauseAndStack() {
+        val root = IllegalArgumentException("TEST_FIXTURE_INVALID_TENSOR")
+        val failure = IllegalStateException("TEST_FIXTURE_DECODER_RUN_FAILED", root)
+            .toFishSubjectFailureResult()
+
+        assertEquals(SubjectStatus.FAILED, failure.status)
+        assertEquals("MODEL_INFERENCE_FAILED", failure.errorCode)
+        assertEquals(IllegalStateException::class.java.name, failure.exceptionClass)
+        assertTrue(failure.rootCause.orEmpty().contains("TEST_FIXTURE_INVALID_TENSOR"))
+        assertTrue(failure.errorStackTrace.orEmpty().contains("TEST_FIXTURE_DECODER_RUN_FAILED"))
+        assertTrue(failure.errorStackTrace.orEmpty().contains("TEST_FIXTURE_INVALID_TENSOR"))
     }
 
     @Test
@@ -51,14 +93,17 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
         val release = CountDownLatch(1)
         val active = AtomicInteger()
         val maxActive = AtomicInteger()
+        val branchIntervals = ConcurrentHashMap<RecognitionModelBranch, Pair<Long, Long>>()
         suspend fun branch(branch: RecognitionModelBranch): String = fixture.orchestrator.executeModelBoundary(
             fixture.identity,
             branch,
         ) {
+            val startedAtNs = System.nanoTime()
             val count = active.incrementAndGet()
             maxActive.updateAndGet { maxOf(it, count) }
             bothEntered.countDown()
             check(release.await(5, TimeUnit.SECONDS))
+            branchIntervals[branch] = startedAtNs to System.nanoTime()
             active.decrementAndGet()
             "TEST_FIXTURE:${branch.name}"
         }
@@ -69,6 +114,12 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
         assertEquals("TEST_FIXTURE:CLASSIFIER", classifier.await())
         assertEquals("TEST_FIXTURE:VISION_ENCODER", encoder.await())
         assertTrue(maxActive.get() >= 2)
+        val classifierInterval = requireNotNull(branchIntervals[RecognitionModelBranch.CLASSIFIER])
+        val encoderInterval = requireNotNull(branchIntervals[RecognitionModelBranch.VISION_ENCODER])
+        assertTrue(
+            "branch monotonic intervals must overlap",
+            maxOf(classifierInterval.first, encoderInterval.first) < minOf(classifierInterval.second, encoderInterval.second),
+        )
         assertEquals(RecognitionModelBranchStatus.READY, fixture.orchestrator.modelBranchStatus(RecognitionModelBranch.CLASSIFIER))
         assertEquals(RecognitionModelBranchStatus.READY, fixture.orchestrator.modelBranchStatus(RecognitionModelBranch.VISION_ENCODER))
         val decoder = fixture.orchestrator.executeDecoderBoundary(
@@ -77,6 +128,103 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
         ) { "TEST_FIXTURE_DECODER_AFTER_EMBEDDING_AND_PROMPT" }
         assertEquals("TEST_FIXTURE_DECODER_AFTER_EMBEDDING_AND_PROMPT", decoder)
         assertEquals(RecognitionModelBranchStatus.READY, fixture.orchestrator.modelBranchStatus(RecognitionModelBranch.DECODER))
+    }
+
+    @Test
+    fun decoderBoundaryWaitsUntilBothParallelBranchesAreReady() = runBlocking {
+        val fixture = RecognitionV12TestFixture.create()
+        assertDetectorReady(fixture)
+        val classifierEntered = CompletableDeferred<Unit>()
+        val encoderEntered = CompletableDeferred<Unit>()
+        val classifierRelease = CompletableDeferred<Unit>()
+        val encoderRelease = CompletableDeferred<Unit>()
+        val classifier = async(Dispatchers.IO) {
+            fixture.orchestrator.executeModelBoundary(fixture.identity, RecognitionModelBranch.CLASSIFIER) {
+                classifierEntered.complete(Unit)
+                classifierRelease.await()
+            }
+        }
+        val encoder = async(Dispatchers.IO) {
+            fixture.orchestrator.executeModelBoundary(fixture.identity, RecognitionModelBranch.VISION_ENCODER) {
+                encoderEntered.complete(Unit)
+                encoderRelease.await()
+            }
+        }
+        classifierEntered.await()
+        encoderEntered.await()
+
+        var decoderStarted = false
+        val decoder = async {
+            fixture.orchestrator.awaitModelBranchesReady(
+                identity = fixture.identity,
+                branches = setOf(RecognitionModelBranch.CLASSIFIER, RecognitionModelBranch.VISION_ENCODER),
+                timeoutMs = 2_000L,
+            )
+            fixture.orchestrator.executeDecoderBoundary(
+                fixture.identity,
+                decoderAdmissionEvidence(fixture),
+            ) {
+                decoderStarted = true
+                "TEST_FIXTURE_DECODER_AFTER_BOTH_BRANCHES"
+            }
+        }
+
+        delay(25L)
+        assertFalse("Decoder must wait while either prerequisite branch is RUNNING", decoderStarted)
+        classifierRelease.complete(Unit)
+        classifier.await()
+        delay(25L)
+        assertFalse("Decoder must still wait for the Encoder output", decoderStarted)
+        encoderRelease.complete(Unit)
+        encoder.await()
+
+        assertEquals("TEST_FIXTURE_DECODER_AFTER_BOTH_BRANCHES", decoder.await())
+        assertTrue(decoderStarted)
+        assertEquals(RecognitionModelBranchStatus.READY, fixture.orchestrator.modelBranchStatus(RecognitionModelBranch.CLASSIFIER))
+        assertEquals(RecognitionModelBranchStatus.READY, fixture.orchestrator.modelBranchStatus(RecognitionModelBranch.VISION_ENCODER))
+        assertEquals(RecognitionModelBranchStatus.READY, fixture.orchestrator.modelBranchStatus(RecognitionModelBranch.DECODER))
+    }
+
+    @Test
+    fun classifierBoundaryRegistersOnlyAValidCurrentAttemptTensorReceipt() = runBlocking {
+        val validFixture = RecognitionV12TestFixture.create()
+        assertDetectorReady(validFixture)
+        val prediction = requireNotNull(validFixture.recognitionResult.prediction)
+        validFixture.orchestrator.executeModelBoundary(
+            validFixture.identity,
+            RecognitionModelBranch.CLASSIFIER,
+        ) { prediction }
+        val accepted = requireNotNull(
+            validFixture.orchestrator.modelOutputEvidence(
+                RecognitionModelBranch.CLASSIFIER,
+                validFixture.identity,
+            ),
+        )
+        assertEquals(requireNotNull(prediction.classifierOutputReceipt).contentHash, accepted.outputContentSha256)
+        assertEquals(requireNotNull(prediction.classifierOutputReceipt).modelIdentity.modelId, accepted.modelId)
+
+        val staleFixture = RecognitionV12TestFixture.create()
+        assertDetectorReady(staleFixture)
+        val stalePrediction = requireNotNull(staleFixture.recognitionResult.prediction).let { current ->
+            current.copy(
+                classifierOutputReceipt = requireNotNull(current.classifierOutputReceipt)
+                    .copy(attemptId = "TEST_FIXTURE:stale-attempt"),
+            )
+        }
+        val rejection = runCatching {
+            staleFixture.orchestrator.executeModelBoundary(
+                staleFixture.identity,
+                RecognitionModelBranch.CLASSIFIER,
+            ) { stalePrediction }
+        }.exceptionOrNull()
+        assertTrue(rejection is IllegalStateException)
+        assertTrue(rejection?.message.orEmpty().contains("CLASSIFIER_OUTPUT_RECEIPT_INVALID"))
+        assertEquals(RecognitionModelBranchStatus.FAILED,
+            staleFixture.orchestrator.modelBranchStatus(RecognitionModelBranch.CLASSIFIER))
+        assertEquals(null, staleFixture.orchestrator.modelOutputEvidence(
+            RecognitionModelBranch.CLASSIFIER,
+            staleFixture.identity,
+        ))
     }
 
     @Test
@@ -107,11 +255,16 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
 
     @Test
     fun classifierEncoderAndDecoderCannotStartBeforeDetectorIsValid() = runBlocking {
-        val fixture = RecognitionV12TestFixture.create()
+        val fixture = RecognitionV12TestFixture.create(
+            commitResultAtCreate = false,
+            recordClassifierAtCreate = false,
+            detectorAcceptedAtCreate = false,
+        )
         var operationCount = 0
         for (branch in listOf(
                 RecognitionModelBranch.CLASSIFIER,
                 RecognitionModelBranch.VISION_ENCODER,
+                RecognitionModelBranch.SLIMSAM,
                 RecognitionModelBranch.DECODER,
             )
         ) {
@@ -126,10 +279,7 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
         }
         assertEquals(0, operationCount)
 
-        assertTrue(fixture.orchestrator.dispatchSceneEvent(fixture.identity, "TEST_FIXTURE_DETECTOR_VALID") {
-            fixture.controller.onDetectorTargetAvailable(true, fixture.identity)
-            fixture.controller.modelGates.detector == SceneResourceState.READY
-        } == true)
+        assertDetectorReady(fixture)
         val decoderError = runCatching {
             fixture.orchestrator.executeModelBoundary(
                 fixture.identity,
@@ -199,6 +349,62 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
         assertEquals("TEST_FIXTURE_CLASSIFIER_READY", classifierSuccess.await())
         assertEquals(RecognitionModelBranchStatus.FAILED, encoderFailureFixture.orchestrator.modelBranchStatus(RecognitionModelBranch.VISION_ENCODER))
         assertEquals(RecognitionModelBranchStatus.READY, encoderFailureFixture.orchestrator.modelBranchStatus(RecognitionModelBranch.CLASSIFIER))
+    }
+
+    @Test
+    fun n14DecoderRejectsEmbeddingEvidenceFromAnEarlierAttempt() = runBlocking {
+        val fixture = RecognitionV12TestFixture.create()
+        assertDetectorReady(fixture)
+        fixture.orchestrator.executeModelBoundary(fixture.identity, RecognitionModelBranch.CLASSIFIER) {
+            "TEST_FIXTURE_CLASSIFIER_READY"
+        }
+        fixture.orchestrator.executeModelBoundary(fixture.identity, RecognitionModelBranch.VISION_ENCODER) {
+            "TEST_FIXTURE_ENCODER_READY"
+        }
+        val evidence = decoderAdmissionEvidence(fixture)
+        val staleAttempt = fixture.identity.copy(attemptId = "TEST_FIXTURE:prior-attempt")
+        val staleEmbedding = evidence.copy(
+            embedding = requireNotNull(evidence.embedding).copy(identity = staleAttempt),
+        )
+        var decoderInvocationCount = 0
+        val rejection = runCatching {
+            fixture.orchestrator.executeDecoderBoundary(fixture.identity, staleEmbedding) {
+                decoderInvocationCount++
+                "TEST_FIXTURE_INVALID_DECODER"
+            }
+        }.exceptionOrNull()
+
+        assertTrue(rejection is StaleRecognitionAttemptException)
+        assertTrue(rejection?.message.orEmpty().contains("ENCODER_EMBEDDING_NOT_READY_FOR_ATTEMPT"))
+        assertEquals(0, decoderInvocationCount)
+        assertEquals(RecognitionModelBranchStatus.FAILED, fixture.orchestrator.modelBranchStatus(RecognitionModelBranch.DECODER))
+    }
+
+    @Test
+    fun n15DecoderRejectsPromptEvidenceForAnotherAttempt() = runBlocking {
+        val fixture = RecognitionV12TestFixture.create()
+        assertDetectorReady(fixture)
+        fixture.orchestrator.executeModelBoundary(fixture.identity, RecognitionModelBranch.CLASSIFIER) {
+            "TEST_FIXTURE_CLASSIFIER_READY"
+        }
+        fixture.orchestrator.executeModelBoundary(fixture.identity, RecognitionModelBranch.VISION_ENCODER) {
+            "TEST_FIXTURE_ENCODER_READY"
+        }
+        val evidence = decoderAdmissionEvidence(fixture)
+        val staleAttempt = fixture.identity.copy(attemptId = "TEST_FIXTURE:prior-prompt-attempt")
+        val stalePrompt = evidence.copy(prompt = requireNotNull(evidence.prompt).copy(identity = staleAttempt))
+        var decoderInvocationCount = 0
+        val rejection = runCatching {
+            fixture.orchestrator.executeDecoderBoundary(fixture.identity, stalePrompt) {
+                decoderInvocationCount++
+                "TEST_FIXTURE_INVALID_DECODER"
+            }
+        }.exceptionOrNull()
+
+        assertTrue(rejection is StaleRecognitionAttemptException)
+        assertTrue(rejection?.message.orEmpty().contains("PROMPT_ATTEMPT_OR_PHOTO_MISMATCH"))
+        assertEquals(0, decoderInvocationCount)
+        assertEquals(RecognitionModelBranchStatus.FAILED, fixture.orchestrator.modelBranchStatus(RecognitionModelBranch.DECODER))
     }
 
     @Test
@@ -570,10 +776,8 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
         }
         assertTrue(detector.confidence > 0f)
         assertEquals(RecognitionModelBranchStatus.READY, fixture.orchestrator.modelBranchStatus(RecognitionModelBranch.DETECTOR))
-        assertEquals(true, fixture.orchestrator.dispatchSceneEvent(identity, "TEST_FIXTURE_DETECTOR_READY") {
-            fixture.controller.onDetectorTargetAvailable(true, identity)
-            fixture.controller.modelGates.detector == SceneResourceState.READY
-        })
+        assertNotNull(acceptDetector(fixture, acceptedAtUptimeMs = 2_000L))
+        assertEquals(SceneResourceState.READY, fixture.controller.modelGates.detector)
         val branchesEntered = CountDownLatch(2)
         val releaseBranches = CountDownLatch(1)
         suspend fun runBranch(branch: RecognitionModelBranch, output: String): String =
@@ -1547,11 +1751,20 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
     }
 
     private fun assertDetectorReady(fixture: RecognitionV12TestFixture) {
-        assertTrue(fixture.orchestrator.dispatchSceneEvent(fixture.identity, "TEST_FIXTURE_DETECTOR_VALID") {
-            fixture.controller.onDetectorTargetAvailable(true, fixture.identity)
-            fixture.controller.modelGates.detector == SceneResourceState.READY
-        } == true)
+        assertNotNull(acceptDetector(fixture))
+        assertEquals(SceneResourceState.READY, fixture.controller.modelGates.detector)
+        assertNotNull(fixture.store.snapshot?.detectorAcceptedReceipt)
     }
+
+    private fun acceptDetector(
+        fixture: RecognitionV12TestFixture,
+        acceptedAtUptimeMs: Long = android.os.SystemClock.uptimeMillis().coerceAtLeast(1L),
+    ): RecognitionDetectorAcceptedReceipt? = fixture.orchestrator.acceptDetectorResultAndDispatch(
+        identity = fixture.identity,
+        detectorRun = fixture.recognitionResult.detectorRun,
+        assessment = fixture.recognitionResult.assessment,
+        acceptedAtUptimeMs = acceptedAtUptimeMs,
+    )
 
     private fun prepareNameStableForAttempt(fixture: RecognitionV12TestFixture): RecognitionGlyphReadiness? {
         val now = fixture.clock.get()

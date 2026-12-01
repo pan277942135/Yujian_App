@@ -186,6 +186,7 @@ internal data class RecognitionV12TestFixture(
             recordClassifierAtCreate: Boolean = true,
             installTrustedMaskAtCreate: Boolean = true,
             installOrbOnlyPathAtCreate: Boolean = true,
+            detectorAcceptedAtCreate: Boolean = true,
         ): RecognitionV12TestFixture {
             val color = 0xff000000.toInt() or (imageId.hashCode() and 0x00ffffff)
             // Trusted-mask fixtures must satisfy the production minimum of 60 foreground pixels.
@@ -257,39 +258,10 @@ internal data class RecognitionV12TestFixture(
                 secondConfidence = secondConfidenceOverride,
             )
             val maskFixture = if (trustedMask) createTrustedMaskFixture(image, identity, recognitionResult) else null
-            if (maskFixture != null && installTrustedMaskAtCreate) {
-                store.updateSubject(key, maskFixture.subject, maskFixture.subjectGeometry)
-                store.updateProcessingPhoto(key, maskFixture.processingPhoto)
-            }
             val highConfidenceResult = resolveRecognitionUiState(recognitionResult) == RecognitionUiState.RESULT_HIGH
             val prediction = requireNotNull(recognitionResult.prediction)
             val inputReceipt = requireNotNull(prediction.classifierInputReceipt)
             val outputReceipt = requireNotNull(prediction.classifierOutputReceipt)
-            if (recordClassifierAtCreate) check(recordClassifierResultForSetup(
-                    store, key, recognitionResult, highConfidenceResult,
-                )) {
-                "TEST_FIXTURE_CLASSIFIER_REJECTED ready=${recognitionResult.ready} inputValid=${inputReceipt.isValid()} " +
-                    "outputValid=${outputReceipt.isValid()} sameInference=${inputReceipt.inferenceId == outputReceipt.inferenceId} " +
-                    "sameModel=${inputReceipt.modelIdentity == outputReceipt.modelIdentity} modelValid=${inputReceipt.modelIdentity.isValid()} " +
-                    "session=${inputReceipt.recognitionSessionId}/${key.recognitionSessionId} " +
-                    "attempt=${inputReceipt.attemptId}/${key.recognitionAttemptId} " +
-                    "photo=${inputReceipt.photoId}/${image.imageId} canonical=${inputReceipt.canonicalPixelSha256}/${image.photoIdentity?.canonicalPixelSha256} " +
-                    "modelVersion=${prediction.modelVersion}/${inputReceipt.modelIdentity.modelId} " +
-                    "modelSha=${prediction.modelSha256}/${inputReceipt.modelIdentity.runtimeVerifiedModelSha256}"
-            }
-            if (commitResultAtCreate) {
-                check(store.completeAttempt(
-                    key,
-                    result = recognitionResult,
-                    highConfidenceResult = highConfidenceResult,
-                    inferenceAsset = null,
-                    handoffTimestampUptimeMs = now,
-                ) != null)
-                check(store.snapshot?.committedResultSnapshot?.isValid() == true)
-                check(store.requestResultNavigation(key, now + 1L))
-                check(store.markResultAttached(key, now + 2L))
-            }
-
             val controller = sceneController
             controller.beginNewSession(identity, debugBuild = false, nowMs = now - 100L)
             if (resultGeometryReady) controller.setResultGeometryState(
@@ -319,6 +291,42 @@ internal data class RecognitionV12TestFixture(
                 monotonicClock = monotonicClock,
                 resultHandoffConsumer = consumer,
             )
+            if (detectorAcceptedAtCreate) check(
+                orchestrator.acceptDetectorResultAndDispatch(
+                    identity = identity,
+                    detectorRun = recognitionResult.detectorRun,
+                    assessment = recognitionResult.assessment,
+                    acceptedAtUptimeMs = now.coerceAtLeast(1L),
+                ) != null,
+            ) { "TEST_FIXTURE_DETECTOR_ACCEPTANCE_REJECTED attempt=$attemptId" }
+            if (maskFixture != null && installTrustedMaskAtCreate) {
+                store.updateSubject(key, maskFixture.subject, maskFixture.subjectGeometry)
+                store.updateProcessingPhoto(key, maskFixture.processingPhoto)
+            }
+            if (recordClassifierAtCreate) check(recordClassifierResultForSetup(
+                    store, key, recognitionResult, highConfidenceResult,
+                )) {
+                "TEST_FIXTURE_CLASSIFIER_REJECTED ready=${recognitionResult.ready} inputValid=${inputReceipt.isValid()} " +
+                    "outputValid=${outputReceipt.isValid()} sameInference=${inputReceipt.inferenceId == outputReceipt.inferenceId} " +
+                    "sameModel=${inputReceipt.modelIdentity == outputReceipt.modelIdentity} modelValid=${inputReceipt.modelIdentity.isValid()} " +
+                    "session=${inputReceipt.recognitionSessionId}/${key.recognitionSessionId} " +
+                    "attempt=${inputReceipt.attemptId}/${key.recognitionAttemptId} " +
+                    "photo=${inputReceipt.photoId}/${image.imageId} canonical=${inputReceipt.canonicalPixelSha256}/${image.photoIdentity?.canonicalPixelSha256} " +
+                    "modelVersion=${prediction.modelVersion}/${inputReceipt.modelIdentity.modelId} " +
+                    "modelSha=${prediction.modelSha256}/${inputReceipt.modelIdentity.runtimeVerifiedModelSha256}"
+            }
+            if (commitResultAtCreate) {
+                check(store.completeAttempt(
+                    key,
+                    result = recognitionResult,
+                    highConfidenceResult = highConfidenceResult,
+                    inferenceAsset = null,
+                    handoffTimestampUptimeMs = now,
+                ) != null)
+                check(store.snapshot?.committedResultSnapshot?.isValid() == true)
+                check(store.requestResultNavigation(key, now + 1L))
+                check(store.markResultAttached(key, now + 2L))
+            }
             return RecognitionV12TestFixture(
                 key, identity, image, store, controller, orchestrator, clock,
                 recognitionResult, highConfidenceResult, maskFixture,

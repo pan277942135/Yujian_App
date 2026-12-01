@@ -493,6 +493,57 @@ jobs:
           test -s build/runtime-apks/app-debug.apk
           test -s build/runtime-apks/app-debug-androidTest.apk
 
+      - name: Package exact-head V1.3 26KF delivery ZIP
+        run: |
+          set -euo pipefail
+          report_source="harness/reports/YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_P0_V1_3"
+          if [[ ! -s "$report_source/WORK_FINAL_REPORT.md" ]]; then
+            echo "V1_3_DELIVERY_REPORTS_NOT_PRESENT_AT_THIS_CHECKPOINT=SKIPPED"
+            exit 0
+          fi
+          delivery_root="build/v1_3_delivery"
+          stage="$delivery_root/stage"
+          short_sha="${SOURCE_SHA:0:8}"
+          apk_name="YuJian_P0_V1_3_26KF_Debug_${short_sha}.apk"
+          zip_name="YuJian_P0_V1_3_26KF_Delivery_${short_sha}.zip"
+          rm -rf "$delivery_root"
+          mkdir -p "$stage/reports"
+          cp app/build/outputs/apk/debug/app-debug.apk "$stage/$apk_name"
+          cp -R "$report_source/." "$stage/reports/"
+          apk_sha="$(sha256sum "$stage/$apk_name" | awk '{print $1}')"
+          apk_bytes="$(stat -c '%s' "$stage/$apk_name")"
+          package_line="$(aapt dump badging "$stage/$apk_name" | head -n 1)"
+          {
+            echo "Source SHA: $SOURCE_SHA"
+            echo "Build SHA: $BUILD_SHA"
+            echo "Parent product SHA: 17a29a990a25b590ca7f7e61946172eae629456d"
+            echo "APK filename: $apk_name"
+            echo "APK bytes: $apk_bytes"
+            echo "APK SHA256: $apk_sha"
+            echo "Package metadata: $package_line"
+            echo "Model ID: ${{ steps.model_trace.outputs.model_id }}"
+            echo "Model SHA256: ${{ steps.model_trace.outputs.model_sha256 }}"
+            echo "APK package/model verification: PASS (earlier exact APK build steps)"
+          } > "$stage/APK_BUILD_INFO.txt"
+          (cd "$stage" && find . -type f ! -name SHA256SUMS.txt -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS.txt)
+          (cd "$stage" && sha256sum -c SHA256SUMS.txt)
+          (cd "$stage" && zip -qr "../$zip_name" .)
+          unzip -t "$delivery_root/$zip_name"
+          unzip -p "$delivery_root/$zip_name" "$apk_name" > "$delivery_root/readback.apk"
+          cmp "$stage/$apk_name" "$delivery_root/readback.apk"
+          test "$(sha256sum "$delivery_root/readback.apk" | awk '{print $1}')" = "$apk_sha"
+          echo "V1_3_DELIVERY_ZIP=$delivery_root/$zip_name"
+          echo "V1_3_DELIVERY_APK_SHA256=$apk_sha"
+
+      - name: Upload exact-head V1.3 26KF Delivery ZIP
+        if: ${{ hashFiles('build/v1_3_delivery/*.zip') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: YuJian-V1_3-26KF-Delivery-${{ env.SOURCE_SHA }}
+          path: build/v1_3_delivery/YuJian_P0_V1_3_26KF_Delivery_*.zip
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Upload frozen runtime APK pair
         uses: actions/upload-artifact@v4
         with:

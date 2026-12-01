@@ -611,6 +611,7 @@ class SlimSamSegmenter(
         photoSha256: String = "",
         identity: RecognitionModelIdentity? = null,
         detectorConfidence: Float? = null,
+        decoderExecutionBoundary: SlimSamDecoderExecutionBoundary? = null,
     ): FishSubjectResult =
         withContext(Dispatchers.Default) {
             requireNativeSessionAdmission("MASK_ATTEMPT_ADMISSION")
@@ -715,7 +716,15 @@ class SlimSamSegmenter(
                 val decoderStarted = SystemClock.uptimeMillis()
                 Log.i(TAG, "SLIMSAM_DECODER_START uptime_ms=$decoderStarted")
                 recordTiming(identity, "MASK_DECODER", "MASK_DECODER_START", decoderStartedNs, decoderStartedNs, "STARTED")
-                val decoderOutput = runMaskDecoder(embedding, points, identity, operationJob, decoderSession)
+                val runDecoder: suspend () -> SlimSamDecoderOutput = {
+                    runMaskDecoder(embedding, points, identity, operationJob, decoderSession)
+                }
+                val decoderOutput = decoderExecutionBoundary?.execute(
+                    decoderExecutionEvidence(requireNotNull(identity) {
+                        "DECODER_EXECUTION_BOUNDARY_REQUIRES_ATTEMPT_IDENTITY"
+                    }, embedding, points),
+                    runDecoder,
+                ) ?: runDecoder()
                 decoderOutputForCleanup = decoderOutput
                 val decoderEndedNs = SystemClock.elapsedRealtimeNanos()
                 recordTiming(identity, "MASK_DECODER", "MASK_DECODER_END", decoderStartedNs, decoderEndedNs, "PASS")
@@ -902,6 +911,39 @@ class SlimSamSegmenter(
                 embeddingLease?.close()
             }
         }
+
+    private fun decoderExecutionEvidence(
+        identity: RecognitionModelIdentity,
+        embedding: CachedVisionEmbedding,
+        points: List<SlimSamPromptMapper.PromptPoint>,
+    ): SlimSamDecoderRuntimeEvidence {
+        val imageEmbeddingSha256 = RecognitionTensorContentHash.sha256(
+            embedding.imageEmbeddings.duplicate().apply { clear() },
+        )
+        val positionalEmbeddingSha256 = RecognitionTensorContentHash.sha256(
+            embedding.imagePositionalEmbeddings.duplicate().apply { clear() },
+        )
+        val embeddingOutputSha256 = sha256(
+            (
+                "image_embeddings:$imageEmbeddingSha256\n" +
+                    "image_positional_embeddings:$positionalEmbeddingSha256"
+                ).toByteArray(Charsets.UTF_8),
+        )
+        val promptCanonical = points.joinToString(separator = "\n") { point ->
+            "${java.lang.Float.floatToIntBits(point.x)}:${java.lang.Float.floatToIntBits(point.y)}:${point.label}"
+        }
+        return SlimSamDecoderRuntimeEvidence(
+            identity = identity,
+            encoderModelId = VISION_ENCODER_MODEL,
+            encoderModelSha256 = requireNotNull(visionModelSha256),
+            embeddingOutputContentSha256 = embeddingOutputSha256,
+            promptContentSha256 = sha256(promptCanonical.toByteArray(Charsets.UTF_8)),
+            promptPointCount = points.size,
+            decoderModelId = MASK_DECODER_MODEL,
+            decoderModelSha256 = requireNotNull(decoderModelSha256),
+            decoderSessionReady = true,
+        )
+    }
 
     private suspend fun getOrComputeImageEmbedding(
         source: Bitmap,

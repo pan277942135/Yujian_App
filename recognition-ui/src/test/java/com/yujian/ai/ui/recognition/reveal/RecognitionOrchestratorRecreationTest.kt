@@ -109,18 +109,37 @@ class RecognitionOrchestratorRecreationTest {
             requireNotNull(fixture.recognitionResult.assessment.primary)
         }
         assertNotNull(detector)
-        runtime.controller.onDetectorTargetAvailable(true, fixture.identity)
+        assertNotNull(
+            runtime.orchestrator.acceptDetectorResultAndDispatch(
+                fixture.identity,
+                fixture.recognitionResult.detectorRun,
+                fixture.recognitionResult.assessment,
+                acceptedAtUptimeMs = 18_100L,
+            ),
+        )
+        assertNotNull(fixture.store.snapshot?.detectorAcceptedReceipt)
         assertEquals(SceneResourceState.READY, runtime.controller.modelGates.detector)
         afterRecreation("detector complete")
 
         // Classifier complete.
+        var classifierInvocationCount = 0
         val classifier = runtime.orchestrator.executeModelBoundary(fixture.identity, RecognitionModelBranch.CLASSIFIER) {
+            classifierInvocationCount++
             fixture.recognitionResult
         }
         assertSame(fixture.recognitionResult, classifier)
         assertTrue(fixture.recordClassifierResult())
         runtime.orchestrator.reconcileBusinessState("TEST_FIXTURE_CLASSIFIER_READY")
         afterRecreation("classifier complete")
+        val duplicateClassifier = runCatching {
+            runtime.orchestrator.executeModelBoundary(fixture.identity, RecognitionModelBranch.CLASSIFIER) {
+                classifierInvocationCount++
+                fixture.recognitionResult
+            }
+        }.exceptionOrNull()
+        assertTrue(duplicateClassifier is StaleRecognitionAttemptException)
+        assertTrue(duplicateClassifier?.message.orEmpty().contains("MODEL_BRANCH_ALREADY_CLAIMED:CLASSIFIER:READY"))
+        assertEquals(1, classifierInvocationCount)
 
         // SlimSAM is still executing at Recreation. The resumed Attempt sees the same in-flight branch.
         val entered = CountDownLatch(1)

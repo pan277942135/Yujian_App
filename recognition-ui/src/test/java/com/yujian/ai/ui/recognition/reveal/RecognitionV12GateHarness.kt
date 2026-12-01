@@ -115,6 +115,7 @@ internal class RecognitionV12GateHarness(
                 receiptId = "TEST_FIXTURE:${fixture.identity.attemptId}:${event.gateId.name}:$seq",
                 receiptType = "PRODUCTION_SUCCESS",
                 gateId = event.gateId,
+                measurementKind = event.measurementKind,
                 producerId = event.producerId,
                 producerVersion = event.producerVersion,
                 recognitionSessionId = event.recognitionSessionId,

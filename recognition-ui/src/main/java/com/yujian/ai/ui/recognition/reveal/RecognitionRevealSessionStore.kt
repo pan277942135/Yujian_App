@@ -49,6 +49,7 @@ data class RecognitionRevealSessionSnapshot(
     val recognitionAttemptId: String? = null,
     val image: SelectedImage? = null,
     val productionResult: ProductionRecognitionResult? = null,
+    val detectorAcceptedReceipt: RecognitionDetectorAcceptedReceipt? = null,
     val prediction: RecognitionPrediction? = null,
     val subjectResult: FishSubjectResult = FishSubjectResult(SubjectStatus.IDLE),
     val inferenceAsset: InferenceAsset? = null,
@@ -1106,6 +1107,28 @@ class RecognitionRevealSessionStore : ViewModel() {
         )
         snapshot = updated
         return updated.revealDecision
+    }
+
+    /** Persists the real Detector acceptance before Classifier/Encoder work may dispatch. */
+    @Synchronized
+    fun recordDetectorAcceptedReceipt(
+        key: RecognitionRevealKey,
+        receipt: RecognitionDetectorAcceptedReceipt,
+    ): Boolean {
+        val current = snapshot ?: return false
+        val image = current.image ?: return false
+        if (!current.matches(key) || !receipt.isValid() ||
+            receipt.identity.sessionId != key.recognitionSessionId ||
+            receipt.identity.attemptId != key.recognitionAttemptId ||
+            receipt.identity.imageId != image.imageId ||
+            receipt.identity.photoSha256 != image.photoSha256 ||
+            receipt.identity.photoIdentity != image.photoIdentity
+        ) return false
+        val existing = current.detectorAcceptedReceipt
+        if (existing != null) return existing.sameDetectorEvidence(receipt)
+        if (current.handoff != null || current.committedResultSnapshot != null) return false
+        snapshot = current.copy(detectorAcceptedReceipt = receipt)
+        return true
     }
 
     private fun classifierReceiptIdentityMatches(

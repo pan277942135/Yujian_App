@@ -523,7 +523,9 @@ class RecognitionSceneAnimationController(
                     geometryVersion = acceptedVersion,
                     contentHash = geometryHash,
                     viewportIdentity = normalizedViewportIdentity,
+                    measurementKind = RecognitionGateMeasurementKind.LAYOUT_MEASUREMENT,
                     nowMs = submittedAtUptimeMs.coerceAtLeast(0L),
+                    measuredAtMs = geometryMeasurement.measuredAtUptimeMs,
                 )
                 if (accepted) acceptedPhotoGeometryContentHash = geometryHash
             }
@@ -617,6 +619,7 @@ class RecognitionSceneAnimationController(
             geometryVersion = anchor.geometryVersion,
             contentHash = anchor.contentHash,
             viewportIdentity = anchor.viewportIdentity,
+            measurementKind = RecognitionGateMeasurementKind.LAYOUT_MEASUREMENT,
             nowMs = nowUptimeMs.coerceAtLeast(0L),
             measuredAtMs = anchor.measuredAtUptimeMs,
         )
@@ -2714,6 +2717,7 @@ class RecognitionSceneAnimationController(
         geometryVersion: Long? = null,
         contentHash: String? = null,
         viewportIdentity: String? = null,
+        measurementKind: RecognitionGateMeasurementKind = RecognitionGateMeasurementKind.GATE_OUTPUT,
         snapshotId: String? = null,
         snapshotContentHash: String? = null,
         nowMs: Long,
@@ -2728,6 +2732,7 @@ class RecognitionSceneAnimationController(
         return observer(
             RecognitionGateProducerEvent(
                 gateId = gateId,
+                measurementKind = measurementKind,
                 producerId = spec.producerId,
                 producerVersion = spec.producerVersion,
                 recognitionSessionId = active.sessionId,

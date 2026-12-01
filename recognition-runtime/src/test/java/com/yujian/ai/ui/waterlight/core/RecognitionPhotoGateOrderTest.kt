@@ -102,61 +102,68 @@ class RecognitionPhotoGateOrderTest {
         assertTrue((controller.gateSnapshot(103L)["unmetConditions"] as List<*>).contains("orbAnchorReady"))
     }
 
-    @Test fun G15_cachedAnchorMeasuredBeforeGateArmCannotSatisfyOrbAnchor() {
-        val harness = GateHarness(orbWakeGateStartUptimeMs = 135L)
-        val controller = controller(harness)
-        val emitted = mutableListOf<RecognitionGateProducerEvent>()
-        controller.setGateProducerObserver { event ->
-            emitted += event
-            harness.accept(event)
-        }
-        harness.arm(RecognitionGateId.PHOTO_FIRST_FRAME, 10L)
-        controller.onPhotoTransformAvailable(
-            ready = true,
-            currentIdentity = IDENTITY,
-            geometryVersion = GEOMETRY_VERSION,
-            measuredAtUptimeMs = 50L,
-            submittedAtUptimeMs = 90L,
-            viewportIdentity = VIEWPORT,
-            sourceEventId = "geometry-before-frame",
-        )
-        assertTrue(controller.markPhotoFirstFrameCommitted(IDENTITY, 100L))
-        harness.arm(RecognitionGateId.PROCESSING_GEOMETRY, 100L)
-        controller.onPhotoTransformAvailable(
-            ready = true,
-            currentIdentity = IDENTITY,
-            geometryVersion = GEOMETRY_VERSION,
-            measuredAtUptimeMs = 50L,
-            submittedAtUptimeMs = 101L,
-            viewportIdentity = VIEWPORT,
-            sourceEventId = "geometry-before-frame",
-        )
-        assertFalse(controller.onOrbAnchorAvailable(
-            ready = true,
-            currentIdentity = IDENTITY,
-            geometryVersion = GEOMETRY_VERSION,
-            centerX = 320f,
-            centerY = 440f,
-            radiusPx = 42f,
-            viewportIdentity = VIEWPORT,
-            measuredAtUptimeMs = 80L,
-            submittedAtUptimeMs = 101L,
-            sourceEventId = "anchor-measured-before-gate",
-        ))
+    @Test fun G15_cachedGeometryAndAnchorMeasurements34And36msEarlyAreAcceptedOnlyAfterArm() {
+        for (earlyByMs in listOf(34L, 36L)) {
+            val geometryGateStartedAt = 100L
+            val anchorGateStartedAt = 135L
+            val harness = GateHarness(orbWakeGateStartUptimeMs = anchorGateStartedAt)
+            val controller = controller(harness)
+            val emitted = mutableListOf<RecognitionGateProducerEvent>()
+            controller.setGateProducerObserver { event ->
+                emitted += event
+                harness.accept(event)
+            }
+            harness.arm(RecognitionGateId.PHOTO_FIRST_FRAME, 10L)
+            controller.onPhotoTransformAvailable(
+                ready = true,
+                currentIdentity = IDENTITY,
+                geometryVersion = GEOMETRY_VERSION,
+                measuredAtUptimeMs = 50L,
+                submittedAtUptimeMs = 90L,
+                viewportIdentity = VIEWPORT,
+                sourceEventId = "geometry-before-frame-$earlyByMs",
+            )
+            assertTrue(controller.markPhotoFirstFrameCommitted(IDENTITY, geometryGateStartedAt))
+            harness.arm(RecognitionGateId.PROCESSING_GEOMETRY, geometryGateStartedAt)
+            controller.onPhotoTransformAvailable(
+                ready = true,
+                currentIdentity = IDENTITY,
+                geometryVersion = GEOMETRY_VERSION,
+                measuredAtUptimeMs = geometryGateStartedAt - earlyByMs,
+                submittedAtUptimeMs = geometryGateStartedAt + 1L,
+                viewportIdentity = VIEWPORT,
+                sourceEventId = "geometry-measured-${earlyByMs}ms-before-gate",
+            )
+            val geometryReceipt = harness.receipts.last { it.gateId == RecognitionGateId.PROCESSING_GEOMETRY }
+            assertEquals(RecognitionGateMeasurementKind.LAYOUT_MEASUREMENT, geometryReceipt.measurementKind)
+            assertEquals(geometryGateStartedAt - earlyByMs, geometryReceipt.measuredAtMonotonicMs)
+            assertTrue(geometryReceipt.acceptedAtMonotonicMs >= geometryGateStartedAt)
+            assertEquals(RecognitionGateRunStatus.SATISFIED, harness.tracker.snapshot(geometryGateStartedAt + 1L)
+                .gates.getValue(RecognitionGateId.PROCESSING_GEOMETRY).status)
 
-        // Entering ORB_WAKE arms the child at 135ms. Although the controller emits the cached
-        // measurement after arm, its original measurement time predates the Gate and is rejected.
-        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(102L))
-        assertEquals(RecognitionGateId.ORB_ANCHOR, emitted.last().gateId)
-        assertEquals(80L, emitted.last().measuredAtMonotonicMs)
-        assertFalse(harness.tracker.isSatisfied(RecognitionGateId.ORB_ANCHOR))
-        assertEquals(
-            RecognitionGateRunStatus.FAILED,
-            harness.tracker.snapshot(136L).gates.getValue(RecognitionGateId.ORB_ANCHOR).status,
-        )
-        assertEquals("GATE_RECEIPT_INVALID", harness.tracker.snapshot(136L).firstFailure?.failureCode)
-        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(136L))
-        assertFalse((controller.gateSnapshot(136L)["unmetConditions"] as List<*>).isEmpty())
+            assertFalse(controller.onOrbAnchorAvailable(
+                ready = true,
+                currentIdentity = IDENTITY,
+                geometryVersion = GEOMETRY_VERSION,
+                centerX = 320f,
+                centerY = 440f,
+                radiusPx = 42f,
+                viewportIdentity = VIEWPORT,
+                measuredAtUptimeMs = anchorGateStartedAt - earlyByMs,
+                submittedAtUptimeMs = anchorGateStartedAt - 1L,
+                sourceEventId = "anchor-measured-${earlyByMs}ms-before-gate",
+            ))
+
+            assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(anchorGateStartedAt))
+            val anchorReceipt = harness.receipts.last { it.gateId == RecognitionGateId.ORB_ANCHOR }
+            assertEquals(RecognitionGateMeasurementKind.LAYOUT_MEASUREMENT, anchorReceipt.measurementKind)
+            assertEquals(anchorGateStartedAt - earlyByMs, anchorReceipt.measuredAtMonotonicMs)
+            assertTrue(anchorReceipt.acceptedAtMonotonicMs >= anchorGateStartedAt)
+            assertTrue(anchorReceipt.acceptedAtMonotonicMs <= anchorReceipt.gateStartedAtMonotonicMs!! + 1_500L)
+            assertEquals(RecognitionGateRunStatus.SATISFIED, harness.tracker.snapshot(anchorGateStartedAt + 1L)
+                .gates.getValue(RecognitionGateId.ORB_ANCHOR).status)
+            assertEquals(RecognitionGateId.ORB_ANCHOR, emitted.last().gateId)
+        }
     }
 
     @Test fun G16_stageReadWithClassifierTerminalIsPureAndCannotCommitMaskFailure() {
@@ -263,6 +270,7 @@ class RecognitionPhotoGateOrderTest {
                 receiptId = "test:${event.gateId}:${++sequence}",
                 receiptType = "PRODUCTION_SUCCESS",
                 gateId = event.gateId,
+                measurementKind = event.measurementKind,
                 producerId = event.producerId,
                 producerVersion = event.producerVersion,
                 recognitionSessionId = event.recognitionSessionId,
@@ -379,6 +387,23 @@ class RecognitionPhotoGateOrderTest {
         assertEquals(101L, emitted.last().monotonicTimestampMs)
         assertTrue(emitted.last().sourceEventId.contains("MEASURED_AT:50"))
         assertTrue(harness.tracker.isSatisfied(RecognitionGateId.PROCESSING_GEOMETRY))
+    }
+
+    @Test fun G06b_layoutMeasurementCannotImpersonateAnActualRenderReceipt() {
+        val harness = GateHarness()
+        val controller = controller(harness)
+        controller.setGateProducerObserver { event ->
+            harness.accept(event.copy(measurementKind = RecognitionGateMeasurementKind.LAYOUT_MEASUREMENT))
+        }
+        harness.arm(RecognitionGateId.PHOTO_FIRST_FRAME, 10L)
+
+        assertTrue(controller.markPhotoFirstFrameCommitted(IDENTITY, 100L))
+        assertFalse(controller.photoFirstFrameReceiptAccepted())
+        assertFalse(harness.tracker.isSatisfied(RecognitionGateId.PHOTO_FIRST_FRAME))
+        assertEquals(
+            "GATE_RECEIPT_INVALID",
+            harness.tracker.snapshot(100L).firstFailure?.failureCode,
+        )
     }
 
     @Test fun G07_stalePhotoIdentityTransformCannotEmitGeometryReceipt() {

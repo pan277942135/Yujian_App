@@ -100,6 +100,16 @@ class OrbRenderVisibilityContractTest {
     }
 
     @Test
+    fun orbDissolveCompletionTracksTheSharedOrbToNameStageClock() {
+        assertEquals(0f, aiOrbStageCompletion(RecognitionSceneStage.FISH_GOLD_PEAK, 1f), 0f)
+        assertEquals(0f, aiOrbStageCompletion(RecognitionSceneStage.ORB_TO_NAME, 0f), 0f)
+        assertEquals(.5f, aiOrbStageCompletion(RecognitionSceneStage.ORB_TO_NAME, .5f), 0f)
+        assertEquals(1f, aiOrbStageCompletion(RecognitionSceneStage.ORB_TO_NAME, 1f), 0f)
+        assertEquals(1f, aiOrbStageCompletion(RecognitionSceneStage.SPECIES_NAME_REVEAL, 0f), 0f)
+        assertEquals(1f, aiOrbStageCompletion(RecognitionSceneStage.ORB_TO_NAME, 2f), 0f)
+    }
+
+    @Test
     fun debugIsolationSelectionCannotOverrideHostRejectionOrSelectSuppressed() {
         assertEquals(
             OrbRenderIsolationMode.RAW_CORE_WITH_R06,

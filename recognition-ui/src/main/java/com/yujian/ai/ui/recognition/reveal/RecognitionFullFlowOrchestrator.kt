@@ -1,9 +1,21 @@
 package com.yujian.ai.ui.recognition.reveal
 
 import android.util.Log
+import com.yujian.ai.ai.FishDetection
+import com.yujian.ai.ai.FishDetectorEngine
+import com.yujian.ai.ai.FishInputAssessment
+import com.yujian.ai.ai.NormalizedFishBox
 import com.yujian.ai.ai.RecognitionAttemptDeadline
+import com.yujian.ai.ai.RecognitionModelTensorReceipt
+import com.yujian.ai.model.RecognitionPrediction
 import com.yujian.ai.recognition.domain.RecognitionDeliveryMode
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import com.yujian.ai.ui.waterlight.core.RecognitionGateId
 import com.yujian.ai.ui.waterlight.core.RecognitionGateProducerEvent
 import com.yujian.ai.ui.waterlight.core.RecognitionGateRunSnapshot
@@ -19,6 +31,40 @@ import com.yujian.ai.ui.waterlight.core.SceneResourceState
 enum class RecognitionModelBranch { MODEL_PIPELINE, DETECTOR, CLASSIFIER, VISION_ENCODER, SLIMSAM, DECODER }
 
 enum class RecognitionModelBranchStatus { WAITING, RUNNING, READY, FAILED, TIMED_OUT }
+
+/** Evidence that the real Detector output was accepted for one active photo Attempt. */
+data class RecognitionDetectorAcceptedReceipt(
+    val identity: RecognitionSceneIdentity,
+    val detectorModelId: String,
+    val detectorModelVersion: String,
+    val detectorModelSha256: String,
+    val bbox: NormalizedFishBox,
+    val confidence: Float,
+    val detectorOutputSha256: String,
+    val acceptedAtUptimeMs: Long,
+    val receiptId: String,
+) {
+    fun isValid(): Boolean = identity.sessionId.isNotBlank() && identity.attemptId.isNotBlank() &&
+        identity.imageId.isNotBlank() && identity.photoSha256?.matches(SHA256) == true &&
+        identity.photoIdentity?.let {
+            it.isValid() && it.photoId == identity.imageId &&
+                it.canonicalPixelSha256 == identity.photoSha256 &&
+                it.photoContentVersion == identity.photoContentVersion
+        } == true && detectorModelId.isNotBlank() && detectorModelVersion.isNotBlank() &&
+        detectorModelSha256.matches(SHA256) && bbox.isValidNormalized() && confidence.isFinite() &&
+        confidence in 0f..1f && detectorOutputSha256.matches(SHA256) && acceptedAtUptimeMs > 0L &&
+        receiptId.isNotBlank()
+
+    fun sameDetectorEvidence(other: RecognitionDetectorAcceptedReceipt): Boolean =
+        identity == other.identity && detectorModelId == other.detectorModelId &&
+            detectorModelVersion == other.detectorModelVersion && detectorModelSha256 == other.detectorModelSha256 &&
+            bbox == other.bbox && confidence == other.confidence &&
+            detectorOutputSha256 == other.detectorOutputSha256 && receiptId == other.receiptId
+
+    private companion object {
+        val SHA256 = Regex("(?i)^[a-f0-9]{64}$")
+    }
+}
 
 data class RecognitionModelOutputEvidence(
     val identity: RecognitionSceneIdentity,
@@ -109,7 +155,11 @@ class RecognitionFullFlowOrchestrator(
     private val renderReceiptBoundary: RecognitionRenderReceiptBoundary = ProductionRecognitionRenderReceiptBoundary,
 ) {
     @Volatile private var gatePort: RecognitionOrchestratorGatePort? = null
-    private val modelBranchStatuses = java.util.concurrent.ConcurrentHashMap<RecognitionModelBranch, RecognitionModelBranchStatus>()
+    private val modelBranchStatuses = java.util.concurrent.ConcurrentHashMap<
+        RecognitionModelBranch,
+        MutableStateFlow<RecognitionModelBranchStatus>,
+    >()
+    private val modelOutputEvidence = java.util.concurrent.ConcurrentHashMap<RecognitionModelBranch, RecognitionModelOutputEvidence>()
     @Volatile private var lastLoggedDeliveryMode: RecognitionDeliveryMode? = null
 
     init {
@@ -285,6 +335,57 @@ class RecognitionFullFlowOrchestrator(
         }
     }
 
+    /** Atomically records real Detector evidence and accepts its Controller gate before downstream work starts. */
+    fun acceptDetectorResultAndDispatch(
+        identity: RecognitionSceneIdentity,
+        detectorRun: FishDetectorEngine.DetectorRun,
+        assessment: FishInputAssessment,
+        acceptedAtUptimeMs: Long,
+    ): RecognitionDetectorAcceptedReceipt? {
+        val photoIdentity = identity.photoIdentity ?: return null
+        val primary = assessment.primary ?: return null
+        if (!assessment.isClassifierEligible || !identity.photoIdentityMatchesFields() || !photoIdentity.isValid() ||
+            photoIdentity.photoId != identity.imageId || photoIdentity.canonicalPixelSha256 != identity.photoSha256 ||
+            photoIdentity.photoContentVersion != identity.photoContentVersion ||
+            detectorRun.modelVersion.isBlank() || !detectorRun.onnxSha256.matches(SHA256) ||
+            !primary.box.isValidNormalized() || !primary.confidence.isFinite() || primary.confidence !in 0f..1f ||
+            detectorRun.detections.none { it.matches(primary) }
+        ) return null
+
+        val outputSha256 = detectorRun.detections.canonicalSha256()
+        val receipt = RecognitionDetectorAcceptedReceipt(
+            identity = identity,
+            detectorModelId = FishDetectorEngine.MODEL_FAMILY,
+            detectorModelVersion = detectorRun.modelVersion,
+            detectorModelSha256 = detectorRun.onnxSha256,
+            bbox = primary.box,
+            confidence = primary.confidence,
+            detectorOutputSha256 = outputSha256,
+            acceptedAtUptimeMs = acceptedAtUptimeMs,
+            receiptId = "${identity.attemptId}:DETECTOR_ACCEPTED:${outputSha256.take(16)}",
+        )
+        if (!receipt.isValid()) return null
+        val accepted = dispatchSceneEvent(identity, "DETECTOR_ACCEPTED") {
+            if (!sessionStore.recordDetectorAcceptedReceipt(attemptKey, receipt)) {
+                false
+            } else {
+                controller.onDetectorTargetAvailable(true, identity)
+                controller.modelGates.detector == SceneResourceState.READY
+            }
+        } == true
+        if (!accepted) return null
+        val acceptedReceipt = sessionStore.snapshot?.detectorAcceptedReceipt
+            ?.takeIf { it.sameDetectorEvidence(receipt) } ?: return null
+        logInfo(
+            "event=DETECTOR_ACCEPTED sessionId=${identity.sessionId} attemptId=${identity.attemptId} " +
+                "imageId=${identity.imageId} photoSha256=${identity.photoSha256} receiptId=${acceptedReceipt.receiptId} " +
+                "modelId=${acceptedReceipt.detectorModelId} modelVersion=${acceptedReceipt.detectorModelVersion} " +
+                "modelSha256=${acceptedReceipt.detectorModelSha256} bbox=${acceptedReceipt.bbox} confidence=${acceptedReceipt.confidence} " +
+                "outputSha256=${acceptedReceipt.detectorOutputSha256} acceptedAtUptimeMs=${acceptedReceipt.acceptedAtUptimeMs}",
+        )
+        return acceptedReceipt
+    }
+
     fun <T> dispatchSessionStoreEvent(eventName: String, operation: () -> T): T? {
         logOrchestratorEvent("ORCHESTRATOR_EVENT_RECEIVED", currentSceneIdentity(), eventName)
         if (!mainThreadGuard.isMainThread() || !attemptIsCurrent()) {
@@ -350,14 +451,78 @@ class RecognitionFullFlowOrchestrator(
     ): T {
         val rejection = decoderAdmissionRejection(identity, evidence)
         if (rejection != null) {
-            modelBranchStatuses[RecognitionModelBranch.DECODER] = RecognitionModelBranchStatus.FAILED
+            setModelBranchStatus(RecognitionModelBranch.DECODER, RecognitionModelBranchStatus.FAILED)
             throw StaleRecognitionAttemptException("DECODER_PREREQUISITES_NOT_VALID:$rejection")
         }
         return executeModelBoundaryInternal(identity, RecognitionModelBranch.DECODER, decoderEvidenceValidated = true, operation)
     }
 
     fun modelBranchStatus(branch: RecognitionModelBranch): RecognitionModelBranchStatus =
-        modelBranchStatuses[branch] ?: RecognitionModelBranchStatus.WAITING
+        modelBranchStatusFlow(branch).value
+
+    /** Waits for the independent Classifier and Encoder branches to finish before Decoder admission. */
+    suspend fun awaitModelBranchesReady(
+        identity: RecognitionSceneIdentity,
+        branches: Set<RecognitionModelBranch>,
+        timeoutMs: Long,
+    ) {
+        require(branches.isNotEmpty() && timeoutMs > 0L)
+        if (!identityMatches(identity)) throw StaleRecognitionAttemptException("STALE_ATTEMPT_BEFORE_DECODER_BRANCH_WAIT")
+        try {
+            withTimeout(timeoutMs) {
+                coroutineScope {
+                    branches.map { branch ->
+                        async {
+                            val terminal = modelBranchStatusFlow(branch).first {
+                                it == RecognitionModelBranchStatus.READY ||
+                                    it == RecognitionModelBranchStatus.FAILED ||
+                                    it == RecognitionModelBranchStatus.TIMED_OUT
+                            }
+                            if (terminal != RecognitionModelBranchStatus.READY) {
+                                throw StaleRecognitionAttemptException(
+                                    "DECODER_PREREQUISITE_BRANCH_NOT_READY:${branch.name}:${terminal.name}",
+                                )
+                            }
+                        }
+                    }.awaitAll()
+                }
+            }
+        } catch (timeout: TimeoutCancellationException) {
+            throw StaleRecognitionAttemptException("DECODER_PREREQUISITE_BRANCH_WAIT_TIMED_OUT")
+        }
+        if (!identityMatches(identity) || attemptDeadline?.isExpired(monotonicClock.uptimeMillis()) == true) {
+            throw StaleRecognitionAttemptException("ATTEMPT_DEADLINE_EXPIRED_AFTER_DECODER_BRANCH_WAIT")
+        }
+    }
+
+    /** Saves the real tensor receipt while its model branch is RUNNING. */
+    fun recordModelOutputEvidence(
+        branch: RecognitionModelBranch,
+        evidence: RecognitionModelOutputEvidence,
+    ): Boolean {
+        if (branch !in setOf(RecognitionModelBranch.CLASSIFIER, RecognitionModelBranch.VISION_ENCODER) ||
+            modelBranchStatus(branch) != RecognitionModelBranchStatus.RUNNING ||
+            !identityMatches(evidence.identity) || !evidence.ready || evidence.modelId.isBlank() ||
+            !evidence.modelSha256.isSha256() || !evidence.outputContentSha256.isSha256()
+        ) return false
+        modelOutputEvidence[branch] = evidence
+        return true
+    }
+
+    fun modelOutputEvidence(
+        branch: RecognitionModelBranch,
+        identity: RecognitionSceneIdentity,
+    ): RecognitionModelOutputEvidence? = modelOutputEvidence[branch]?.takeIf {
+        it.identity == identity && identityMatches(identity) && it.ready &&
+            it.modelSha256.isSha256() && it.outputContentSha256.isSha256()
+    }
+
+    private fun modelBranchStatusFlow(branch: RecognitionModelBranch): MutableStateFlow<RecognitionModelBranchStatus> =
+        modelBranchStatuses.computeIfAbsent(branch) { MutableStateFlow(RecognitionModelBranchStatus.WAITING) }
+
+    private fun setModelBranchStatus(branch: RecognitionModelBranch, status: RecognitionModelBranchStatus) {
+        modelBranchStatusFlow(branch).value = status
+    }
 
     private suspend fun <T> executeModelBoundaryInternal(
         identity: RecognitionSceneIdentity,
@@ -367,7 +532,7 @@ class RecognitionFullFlowOrchestrator(
     ): T {
         logOrchestratorEvent("ORCHESTRATOR_EVENT_RECEIVED", identity, "MODEL_${branch.name}")
         if (!identityMatches(identity)) {
-            modelBranchStatuses[branch] = RecognitionModelBranchStatus.FAILED
+            setModelBranchStatus(branch, RecognitionModelBranchStatus.FAILED)
             throw StaleRecognitionAttemptException("STALE_ATTEMPT_BEFORE_${branch.name}")
         }
         if (branch in setOf(
@@ -377,21 +542,22 @@ class RecognitionFullFlowOrchestrator(
                 RecognitionModelBranch.DECODER,
             ) && controller.modelGates.detector != SceneResourceState.READY
         ) {
-            modelBranchStatuses[branch] = RecognitionModelBranchStatus.FAILED
+            setModelBranchStatus(branch, RecognitionModelBranchStatus.FAILED)
             throw StaleRecognitionAttemptException("DETECTOR_NOT_VALID_BEFORE_${branch.name}")
         }
         if (branch == RecognitionModelBranch.DECODER && !decoderEvidenceValidated) {
-            modelBranchStatuses[branch] = RecognitionModelBranchStatus.FAILED
+            setModelBranchStatus(branch, RecognitionModelBranchStatus.FAILED)
             throw StaleRecognitionAttemptException("DECODER_ADMISSION_EVIDENCE_REQUIRED")
         }
         if (attemptDeadline?.isExpired(monotonicClock.uptimeMillis()) == true) {
-            modelBranchStatuses[branch] = RecognitionModelBranchStatus.TIMED_OUT
+            setModelBranchStatus(branch, RecognitionModelBranchStatus.TIMED_OUT)
             throw StaleRecognitionAttemptException("ATTEMPT_DEADLINE_EXPIRED_BEFORE_${branch.name}")
         }
-        val alreadyClaimed = synchronized(modelBranchStatuses) {
-            val prior = modelBranchStatuses[branch] ?: RecognitionModelBranchStatus.WAITING
+        val statusFlow = modelBranchStatusFlow(branch)
+        val alreadyClaimed = synchronized(statusFlow) {
+            val prior = statusFlow.value
             if (prior == RecognitionModelBranchStatus.WAITING) {
-                modelBranchStatuses[branch] = RecognitionModelBranchStatus.RUNNING
+                statusFlow.value = RecognitionModelBranchStatus.RUNNING
                 false
             } else {
                 true
@@ -404,18 +570,52 @@ class RecognitionFullFlowOrchestrator(
         }
         return try {
             val result = modelExecutionBoundary?.execute(identity, branch, operation) ?: operation()
+            if (branch == RecognitionModelBranch.CLASSIFIER && result is RecognitionPrediction) {
+                check(recordClassifierOutputEvidence(identity, result)) {
+                    "CLASSIFIER_OUTPUT_RECEIPT_INVALID_FOR_ACTIVE_ATTEMPT"
+                }
+            }
             if (!identityMatches(identity) || attemptDeadline?.isExpired(monotonicClock.uptimeMillis()) == true) {
-                modelBranchStatuses[branch] = RecognitionModelBranchStatus.TIMED_OUT
+                setModelBranchStatus(branch, RecognitionModelBranchStatus.TIMED_OUT)
                 throw StaleRecognitionAttemptException("LATE_${branch.name}_RESULT_REJECTED")
             }
-            modelBranchStatuses[branch] = RecognitionModelBranchStatus.READY
+            setModelBranchStatus(branch, RecognitionModelBranchStatus.READY)
             result
         } catch (failure: Throwable) {
-            modelBranchStatuses[branch] = if (failure is TimeoutCancellationException ||
+            setModelBranchStatus(branch, if (failure is TimeoutCancellationException ||
                 attemptDeadline?.isExpired(monotonicClock.uptimeMillis()) == true
-            ) RecognitionModelBranchStatus.TIMED_OUT else RecognitionModelBranchStatus.FAILED
+            ) RecognitionModelBranchStatus.TIMED_OUT else RecognitionModelBranchStatus.FAILED)
             throw failure
         }
+    }
+
+    private fun recordClassifierOutputEvidence(
+        identity: RecognitionSceneIdentity,
+        prediction: RecognitionPrediction,
+    ): Boolean {
+        val input = prediction.classifierInputReceipt ?: return false
+        val output = prediction.classifierOutputReceipt ?: return false
+        val canonicalPhotoSha256 = identity.photoSha256 ?: return false
+        val exactReceiptIdentity = listOf(input, output).all { receipt ->
+            receipt.isValid() && receipt.recognitionSessionId == identity.sessionId &&
+                receipt.attemptId == identity.attemptId && receipt.photoId == identity.imageId &&
+                receipt.canonicalPixelSha256 == canonicalPhotoSha256
+        }
+        if (!exactReceiptIdentity || input.inferenceId != output.inferenceId ||
+            input.modelIdentity != output.modelIdentity ||
+            prediction.modelSha256 != output.modelIdentity.runtimeVerifiedModelSha256 ||
+            prediction.modelVersion != output.modelIdentity.modelId
+        ) return false
+        return recordModelOutputEvidence(
+            RecognitionModelBranch.CLASSIFIER,
+            RecognitionModelOutputEvidence(
+                identity = identity,
+                modelId = output.modelIdentity.modelId,
+                modelSha256 = output.modelIdentity.runtimeVerifiedModelSha256,
+                outputContentSha256 = output.contentHash,
+                ready = true,
+            ),
+        )
     }
 
     private fun decoderAdmissionRejection(
@@ -453,6 +653,26 @@ class RecognitionFullFlowOrchestrator(
     }
 
     private fun String.isSha256(): Boolean = matches(Regex("(?i)^[a-f0-9]{64}$"))
+
+    private fun List<FishDetection>.canonicalSha256(): String {
+        val canonical = sortedWith(
+            compareBy<FishDetection>({ it.className }, { it.box.x1 }, { it.box.y1 }, { it.box.x2 }, { it.box.y2 }, { it.confidence }),
+        ).joinToString("|") { detection ->
+            "${detection.className}:${detection.box.x1}:${detection.box.y1}:" +
+                "${detection.box.x2}:${detection.box.y2}:${detection.confidence}"
+        }
+        return java.security.MessageDigest.getInstance("SHA-256")
+            .digest(canonical.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+    }
+
+    private fun FishDetection.matches(primary: FishDetection): Boolean =
+        className.equals(primary.className, ignoreCase = true) &&
+            kotlin.math.abs(box.x1 - primary.box.x1) <= DETECTOR_FLOAT_TOLERANCE &&
+            kotlin.math.abs(box.y1 - primary.box.y1) <= DETECTOR_FLOAT_TOLERANCE &&
+            kotlin.math.abs(box.x2 - primary.box.x2) <= DETECTOR_FLOAT_TOLERANCE &&
+            kotlin.math.abs(box.y2 - primary.box.y2) <= DETECTOR_FLOAT_TOLERANCE &&
+            kotlin.math.abs(confidence - primary.confidence) <= DETECTOR_FLOAT_TOLERANCE
 
     fun commitFishPathBinding(
         identity: RecognitionSceneIdentity,
@@ -608,6 +828,8 @@ class RecognitionFullFlowOrchestrator(
 
     companion object {
         private const val TAG = "RecognitionOrchestrator"
+        private const val DETECTOR_FLOAT_TOLERANCE = 0.0001f
+        private val SHA256 = Regex("(?i)^[a-f0-9]{64}$")
     }
 }
 

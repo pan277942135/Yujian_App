@@ -64,6 +64,13 @@ fun aiOrbPresentationCompletion(stage: RecognitionSceneStage, completion: Float)
     if (stage.ordinal <= RecognitionSceneStage.FISH_GOLD_PEAK.ordinal) 0f
     else completion.coerceIn(0f, 1f)
 
+/** Orb dissolve follows the shared scene stage clock and starts only after the Gold hold. */
+fun aiOrbStageCompletion(stage: RecognitionSceneStage, stageProgress: Float): Float = when {
+    stage.ordinal < RecognitionSceneStage.ORB_TO_NAME.ordinal -> 0f
+    stage == RecognitionSceneStage.ORB_TO_NAME -> stageProgress.coerceIn(0f, 1f)
+    else -> 1f
+}
+
 /** Keep the source core independent; wake shader optics at the same normalized scene boundary. */
 internal fun aiOrbOpticalEffectEnabled(stage: RecognitionSceneStage, stageProgress: Float): Boolean = when (stage) {
     RecognitionSceneStage.PHOTO_STABLE -> false

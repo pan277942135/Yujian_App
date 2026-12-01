@@ -661,11 +661,10 @@ fun RecognitionResultDecisionContent(
                             widthDp = geometry.heroWidthDp,
                             enabled = !saveBusy && resultInteractionsEnabled,
                             revealFrameState = revealFrameState,
-                            holdNameUntilHandoff = !revealAlreadyPlayed &&
-                                (revealHandoff == null || revealHandoff.revealDecision !in setOf(
-                                    RecognitionRevealDecisionState.FISH_FOCUS_READY,
-                                    RecognitionRevealDecisionState.ORB_ONLY_READY,
-                                )),
+                            holdNameUntilHandoff = shouldHoldSpeciesNameUntilHandoff(
+                                revealAlreadyPlayed = revealAlreadyPlayed,
+                                revealDecision = revealHandoff?.revealDecision,
+                            ),
                             onTitleBounds = actions.onTitleBounds,
                             glyphSceneIdentity = resultSceneIdentity,
                             glyphSpeciesKey = prediction.top1.speciesKey,
@@ -1025,6 +1024,15 @@ fun ResultHeroViewport(
         )
     }
 }
+
+internal fun shouldHoldSpeciesNameUntilHandoff(
+    revealAlreadyPlayed: Boolean,
+    revealDecision: RecognitionRevealDecisionState?,
+): Boolean = !revealAlreadyPlayed && revealDecision !in setOf(
+    RecognitionRevealDecisionState.FISH_FOCUS_READY,
+    RecognitionRevealDecisionState.ORB_ONLY_READY,
+    RecognitionRevealDecisionState.STATIC_RESULT,
+)
 
 @Composable
 private fun SpeciesIdentityRow(

@@ -15,12 +15,14 @@ import com.yujian.ai.ai.subject.FishSubjectQuality
 import com.yujian.ai.ai.subject.FishSubjectResult
 import com.yujian.ai.ai.subject.SubjectStatus
 import com.yujian.ai.ai.subject.SlimSamMaskQualityGate
+import com.yujian.ai.ai.subject.SlimSamDecoderExecutionBoundary
 import com.yujian.ai.model.SelectedImage
 import com.yujian.ai.ui.identify.NormalizedSourceRect
 import com.yujian.ai.ui.recognition.reveal.RecognitionGeometryTrustState
 import com.yujian.ai.ui.recognition.reveal.RecognitionMaskIntegrity
 import com.yujian.ai.ui.recognition.reveal.RecognitionRevealPolicy
 import com.yujian.ai.ui.recognition.reveal.RecognitionSubjectGeometrySnapshot
+import com.yujian.ai.ui.recognition.reveal.StaleRecognitionAttemptException
 import com.yujian.ai.ui.waterlight.mask.WaterLightMaskAdapter
 import com.yujian.ai.ui.recognition.RecognitionMaskContourExtractor
 import kotlinx.coroutines.CancellationException
@@ -33,6 +35,8 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
+import java.io.PrintWriter
+import java.io.StringWriter
 
 /** Owns one real SlimSAM task across Processing and Result composition lifetimes. */
 class RecognitionSubjectAttemptRunner(
@@ -58,6 +62,7 @@ class RecognitionSubjectAttemptRunner(
         // Processing owns the single authoritative PNG/contour acceptance.
         // Result-only retries still validate here when Processing is absent.
         acceptanceInScreen: Boolean = false,
+        decoderExecutionBoundary: SlimSamDecoderExecutionBoundary? = null,
         onResolved: (FishSubjectResult, RecognitionSubjectGeometrySnapshot?) -> Unit,
     ): Deferred<FishSubjectResult> {
         val key = "$sessionId|$attemptId|${selected.imageId}|${selected.photoSha256}|$box|$acceptanceInScreen"
@@ -80,7 +85,16 @@ class RecognitionSubjectAttemptRunner(
                             photoIdentity = selected.photoIdentity,
                             attemptDeadline = deadline,
                         ),
-                    ) { engine.generate(selected, box, sessionId, attemptId, confidence) }
+                    ) {
+                        engine.generate(
+                            selected,
+                            box,
+                            sessionId,
+                            attemptId,
+                            confidence,
+                            decoderExecutionBoundary,
+                        )
+                    }
                 }
             } catch (timeout: TimeoutCancellationException) {
                 FishSubjectResult(SubjectStatus.FAILED, errorCode = RecognitionAttemptFailureCode.SLIMSAM_TIMEOUT)
@@ -90,9 +104,7 @@ class RecognitionSubjectAttemptRunner(
                 throw cancelled
             } catch (error: Throwable) {
                 Log.e("RecognitionSubjectRunner", "SLIMSAM_ERROR session=$sessionId attempt=$attemptId image=${selected.imageId}", error)
-                val failureCode = (error as? RecognitionStageFailureException)?.failureCode?.name
-                    ?: RecognitionAttemptFailureCode.MODEL_INFERENCE_FAILED
-                FishSubjectResult(SubjectStatus.FAILED, errorCode = failureCode)
+                error.toFishSubjectFailureResult()
             }
             currentCoroutineContext().ensureActive()
             if (deadline.isExpired(SystemClock.uptimeMillis())) {
@@ -186,4 +198,25 @@ class RecognitionSubjectAttemptRunner(
             bitmap.recycle()
         }
     }
+}
+
+internal fun Throwable.toFishSubjectFailureResult(): FishSubjectResult {
+    val chain = generateSequence(this as Throwable?) { it.cause }.take(16).toList()
+    val root = chain.lastOrNull() ?: this
+    val failureCode = when (this) {
+        is RecognitionStageFailureException -> failureCode.name
+        is StaleRecognitionAttemptException -> if (message.orEmpty().contains("DETECTOR")) {
+            "DETECTOR_GATE_NOT_ACCEPTED"
+        } else "SLIMSAM_ATTEMPT_STALE"
+        else -> RecognitionAttemptFailureCode.MODEL_INFERENCE_FAILED
+    }
+    val stack = StringWriter().also { writer -> printStackTrace(PrintWriter(writer)) }.toString()
+    return FishSubjectResult(
+        status = SubjectStatus.FAILED,
+        errorCode = failureCode,
+        errorMessage = message ?: javaClass.simpleName,
+        exceptionClass = javaClass.name,
+        rootCause = "${root.javaClass.name}: ${root.message.orEmpty()}".take(2_048),
+        errorStackTrace = stack,
+    )
 }

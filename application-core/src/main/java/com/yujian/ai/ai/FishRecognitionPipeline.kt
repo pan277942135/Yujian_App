@@ -11,7 +11,14 @@ import kotlinx.coroutines.sync.withLock
 data class RecognitionProgress(
     val phase: RecognitionPhase,
     val assessment: FishInputAssessment? = null,
+    /** The exact completed Detector run that produced [assessment], when this is the OUTLINE event. */
+    val detectorRun: FishDetectorEngine.DetectorRun? = null,
 )
+
+/** Optional per-attempt bridge for the UI-owned Orchestrator's model branch admission and status. */
+interface RecognitionPipelineModelBranchBoundary {
+    suspend fun <T> execute(branchName: String, operation: suspend () -> T): T
+}
 
 /** Detector-first production pipeline shared by the Android UI. */
 data class ProductionRecognitionResult(
@@ -49,6 +56,7 @@ class FishRecognitionPipeline(context: Context) : AutoCloseable {
         onProgress: (RecognitionProgress) -> Unit,
         modelIdentity: RecognitionModelIdentity?,
         onDiagnostic: (String, String, String, Map<String, Any?>, Throwable?) -> Unit = { _, _, _, _, _ -> },
+        modelBranchBoundary: RecognitionPipelineModelBranchBoundary? = null,
     ): ProductionRecognitionResult {
         check(!closed) { "RECOGNITION_PIPELINE_CLOSED" }
         if (bitmap.width <= 0 || bitmap.height <= 0) {
@@ -58,9 +66,13 @@ class FishRecognitionPipeline(context: Context) : AutoCloseable {
             )
         }
         val stateMachine = RecognitionStateMachine()
-        fun advance(event: RecognitionEvent, assessment: FishInputAssessment? = null) {
+        fun advance(
+            event: RecognitionEvent,
+            assessment: FishInputAssessment? = null,
+            detectorRun: FishDetectorEngine.DetectorRun? = null,
+        ) {
             val state = stateMachine.dispatch(event)
-            onProgress(RecognitionProgress(state.phase, assessment))
+            onProgress(RecognitionProgress(state.phase, assessment, detectorRun))
         }
 
         advance(RecognitionEvent.CaptureReady)
@@ -68,11 +80,14 @@ class FishRecognitionPipeline(context: Context) : AutoCloseable {
         val detectorStart = android.os.SystemClock.uptimeMillis()
         onDiagnostic("DETECTOR_START", "DETECTOR", "STARTED", mapOf("input_shape" to "[1,3,416,416]", "input_dtype" to "float32"), null)
 
-        val detectorRun = try {
+        val runDetector: suspend () -> FishDetectorEngine.DetectorRun = {
             RecognitionModelWatchdog.execute(
                 modelName = "DETECTOR",
                 identity = modelIdentity,
             ) { detector.detect(bitmap, modelIdentity?.attemptDeadline, modelIdentity) }
+        }
+        val detectorRun = try {
+            modelBranchBoundary?.execute("DETECTOR", runDetector) ?: runDetector()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (timeout: RecognitionAttemptNativeTimeoutException) {
@@ -105,7 +120,7 @@ class FishRecognitionPipeline(context: Context) : AutoCloseable {
             } else {
                 DetectionRoute.NO_FISH
             }
-            advance(RecognitionEvent.DetectionFinished(route), assessment)
+            advance(RecognitionEvent.DetectionFinished(route), assessment, detectorRun)
             val blocked = ProductionRecognitionResult(
                 status = assessment.status,
                 detectorRun = detectorRun,
@@ -116,7 +131,7 @@ class FishRecognitionPipeline(context: Context) : AutoCloseable {
             return blocked
         }
 
-        advance(RecognitionEvent.DetectionFinished(DetectionRoute.OUTLINE), assessment)
+        advance(RecognitionEvent.DetectionFinished(DetectionRoute.OUTLINE), assessment, detectorRun)
         val cropBox = requireNotNull(assessment.cropBox)
         val cropStart = android.os.SystemClock.uptimeMillis()
         onDiagnostic("CROP_START", "CROP", "STARTED", mapOf("bbox" to cropBox.toString(), "expand_ratio" to FishDetectionQualityGate.CROP_EXPAND_RATIO), null)
@@ -175,10 +190,13 @@ class FishRecognitionPipeline(context: Context) : AutoCloseable {
                 classifierRunMutex.withLock {
                     check(!closed) { "RECOGNITION_PIPELINE_CLOSED" }
                     val classifier = classifierSessions.current()
-                    val prediction = RecognitionModelWatchdog.execute(
+                    val runClassifier: suspend () -> com.yujian.ai.model.RecognitionPrediction = {
+                        RecognitionModelWatchdog.execute(
                         modelName = "CLASSIFIER",
                         identity = modelIdentity,
                     ) { classifier.recognize(crop, traceContext, modelIdentity?.attemptDeadline, modelIdentity) }
+                    }
+                    val prediction = modelBranchBoundary?.execute("CLASSIFIER", runClassifier) ?: runClassifier()
                     prediction to classifier.modelInfo
                 }
             } catch (cancelled: CancellationException) {
