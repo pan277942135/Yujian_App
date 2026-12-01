@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0",
+  "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
+  "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+  "apk": {
+    "file_name": "YuJian_P0_V1_2_R1_Debug_17a29a99.apk",
+    "size_bytes": 200409482,
+    "sha256": "fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516",
+    "package": "com.yujian.ai.uiv2",
+    "version_code": 6,
+    "version_name": "2.3.3-orb-wake-v1.1-20261103",
+    "target_sdk": 35,
+    "signing": "Android Debug",
+    "signer_cert_sha256": "4fcea5e06af643972fb2f5c5af5293523d89080ad1194d6068d26ceb5701a2c6"
+  },
+  "asset_baseline_commit": "400c614f62adf562e40693371732cf51faab8340",
+  "assets": [
+    {
+      "apk_path": "assets/fish_detector_yolox_nano_v0_1.onnx",
+      "source_path": "app/src/main/assets/fish_detector_yolox_nano_v0_1.onnx",
+      "size_bytes": 3753998,
+      "sha256": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/detector_metadata.json",
+      "source_path": "app/src/main/assets/detector_metadata.json",
+      "size_bytes": 3255235,
+      "sha256": "91482359627ba909ab9ba42a434d8d7f48090e1339eaef1da9f247aa9f0ccd28",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/recognition_pipeline_v1.json",
+      "source_path": "app/src/main/assets/recognition_pipeline_v1.json",
+      "size_bytes": 733,
+      "sha256": "c5183e2a3f2bdf0ef3d613060ea1cff6c3bd6b5d4d334920d4ab850f97b031cc",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/fish_classifier.tflite",
+      "source_path": "app/src/main/assets/fish_classifier.tflite",
+      "size_bytes": 6244908,
+      "sha256": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/fish_classifier_v0_2.metadata.json",
+      "source_path": "app/src/main/assets/fish_classifier_v0_2.metadata.json",
+      "size_bytes": 909,
+      "sha256": "4f5ed860106dd213eef02081f92a8d53ef52cc4f8d63b34a2c67575b613bd01d",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/class_map.json",
+      "source_path": "app/src/main/assets/class_map.json",
+      "size_bytes": 2705,
+      "sha256": "dcf7ef7b85e7a88fda6669cf5681e41413755a73d4367c2c90a5d5861bc95d5e",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/tensor_contract.json",
+      "source_path": "app/src/main/assets/tensor_contract.json",
+      "size_bytes": 345,
+      "sha256": "78f74bd1deddfb4815e2a80db7ae83774abc10be4e68b822902172ed91c9fd1b",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/model_release_contract.json",
+      "source_path": "app/src/main/assets/model_release_contract.json",
+      "size_bytes": 1059,
+      "sha256": "0524b2c4b01b4ed411454f37491153799862e09b3b5da639fac84a83e2281e84",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/slimsam/vision_encoder_quantized.onnx",
+      "source_path": "app/src/main/assets/slimsam/vision_encoder_quantized.onnx",
+      "size_bytes": 8882165,
+      "sha256": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+      "source_path": "app/src/main/assets/slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+      "size_bytes": 4903810,
+      "sha256": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/slimsam/slimsam_model_manifest.json",
+      "source_path": "app/src/main/assets/slimsam/slimsam_model_manifest.json",
+      "size_bytes": 2607,
+      "sha256": "269f457e90a55a9e7947dd1e33d6b9151bb6dc86759cd95bde1d83202a08beb2",
+      "matches_source_lock": true
+    },
+    {
+      "apk_path": "assets/slimsam/preprocessor_config.json",
+      "source_path": "app/src/main/assets/slimsam/preprocessor_config.json",
+      "size_bytes": 466,
+      "sha256": "225545a743c654e3c495ec6f545a0eaba57c8ba3fbbd8483b3cb1c0fc58db517",
+      "matches_source_lock": true
+    }
+  ],
+  "all_assets_match_source_lock": true
+}

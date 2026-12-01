@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+  "evidence_class": "TEST_FIXTURE",
+  "status": "PASS",
+  "events": [
+    "PHOTO_FIRST_FRAME_PRESENTED",
+    "PHOTO_GEOMETRY_READY",
+    "ORB_ANCHOR_READY",
+    "DETECTOR_READY",
+    "CLASSIFIER_AND_VISION_ENCODER_OVERLAP",
+    "DECODER_ADMITTED",
+    "TRUSTED_MASK_READY",
+    "CONTOUR_READY",
+    "PSTAR_READY",
+    "FISHPATH_PREPARED",
+    "FISHPATH_COMMITTED",
+    "CONTOUR_A",
+    "CONTOUR_B",
+    "CONTOUR_C",
+    "FISH_GOLD_STABLE_1000MS",
+    "ORB_RETURN",
+    "GLYPH_PATH_READY",
+    "GLYPH_RENDERED",
+    "NAME_STABLE",
+    "RESULT_HANDOFF",
+    "SCENE_OWNER_TRANSFER",
+    "RESULT_INFO_ARRIVAL",
+    "RESULT_SCENE_STABLE"
+  ],
+  "native_inference": "NOT_RUN",
+  "device_runtime": "NOT_RUN"
+}

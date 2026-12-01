@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+  "evidence_class": "TEST_FIXTURE",
+  "cases": [
+    {
+      "id": "P01",
+      "mode": "FULL_REVEAL",
+      "result": "PASS"
+    },
+    {
+      "id": "P02",
+      "mode": "ORB_ONLY",
+      "result": "PASS"
+    },
+    {
+      "id": "P03",
+      "mode": "STATIC_RESULT_LOW_MEDIUM",
+      "result": "PASS"
+    },
+    {
+      "id": "D03",
+      "mode": "STATIC_RESULT_PSTAR_EXPIRED",
+      "result": "PASS"
+    },
+    {
+      "id": "D04",
+      "mode": "STATIC_RESULT_ORB_ONLY_EXPIRED",
+      "result": "PASS"
+    },
+    {
+      "id": "CLASSIFIER_FAILED",
+      "mode": "CLASSIFICATION_FAILED",
+      "result": "PASS_REJECTED_AS_NAVIGATION"
+    }
+  ],
+  "result_route": "shared SessionStore route",
+  "screen_edit_save_device_test": "NOT_RUN"
+}

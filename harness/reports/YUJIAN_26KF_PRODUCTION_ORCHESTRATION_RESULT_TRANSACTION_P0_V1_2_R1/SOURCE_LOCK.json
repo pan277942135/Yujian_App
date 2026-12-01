@@ -383,5 +383,114 @@
     "ORB_ONLY_RETURN_PATH is an optional Gate; its failed terminal must be reconciled only when ORB_ONLY is selected. An unselected optional failure must not block FULL_REVEAL.",
     "The existing Result Handoff Consumer/Commit Coordinator and Scene Owner transfer remain the transaction owners; R1 must preserve their two-endpoint atomic compensation behavior."
   ],
-  "status": "SOURCE_LOCK_PASS_READ_ONLY_BASELINE_ESTABLISHED"
+  "status": "SOURCE_LOCK_PASS_READ_ONLY_BASELINE_ESTABLISHED",
+  "implementation_source_commit": "17a29a990a25b590ca7f7e61946172eae629456d",
+  "implementation_parent_sha": "23797337ee2e55bde1db1f33c7b886a5bf8f6b5b",
+  "implementation_changed_paths": [
+    "app/src/main/java/com/yujian/ai/YujianApp.kt",
+    "recognition-domain/src/main/kotlin/com/yujian/ai/recognition/domain/RecognitionResultSnapshot.kt",
+    "recognition-domain/src/test/kotlin/com/yujian/ai/recognition/domain/RecognitionSnapshotCommitterTest.kt",
+    "recognition-runtime/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealDecisionGate.kt",
+    "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionAttemptRuntimeViewModel.kt",
+    "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionFullFlowOrchestrator.kt",
+    "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealHandoff.kt",
+    "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealSessionStore.kt",
+    "recognition-ui/src/main/java/com/yujian/ai/ui/screens/RecognizingScreen.kt",
+    "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionDeadlineRecoveryIntegrationTest.kt",
+    "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionDeliveryModeIntegrationTest.kt",
+    "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionFullFlowOrchestrationIntegrationTest.kt",
+    "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionOrchestratorRecreationTest.kt",
+    "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealDecisionGateTest.kt",
+    "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionV12GateHarness.kt",
+    "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionV12TestFixture.kt"
+  ],
+  "implementation_source_files": [
+    {
+      "path": "app/src/main/java/com/yujian/ai/YujianApp.kt",
+      "size_bytes": 162637,
+      "sha256": "ff0f8c26afea4d76d075fe30b44689ae09f9d997b22b60a23a79a623abd120b7"
+    },
+    {
+      "path": "recognition-domain/src/main/kotlin/com/yujian/ai/recognition/domain/RecognitionResultSnapshot.kt",
+      "size_bytes": 11562,
+      "sha256": "8f6697f0dca0e2d01df223166d584cf3c63859ea0fbc66a46e98a085e1bfc8f6"
+    },
+    {
+      "path": "recognition-domain/src/test/kotlin/com/yujian/ai/recognition/domain/RecognitionSnapshotCommitterTest.kt",
+      "size_bytes": 8041,
+      "sha256": "edcec092f32de1b04cbe8227d8ab62a41b0f2e724b5b3013642f0eabf903fff3"
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealDecisionGate.kt",
+      "size_bytes": 4093,
+      "sha256": "bc9942388f96c395ee3378955a56061e29d3c7513a39a831b39c6e725fd20e9d"
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionAttemptRuntimeViewModel.kt",
+      "size_bytes": 3119,
+      "sha256": "edc2eb196700569c47cfabc2cbd1746b57068b1a57de9dce88bbd1c15a9e88f1"
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionFullFlowOrchestrator.kt",
+      "size_bytes": 30146,
+      "sha256": "fb150efd2205c350945b473261ff8c3cf80db32d6994c7c1cacc66ede3552b76"
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealHandoff.kt",
+      "size_bytes": 17916,
+      "sha256": "645ab59a3c00aa355ea638a55dc3f606ee968901e620b34ce0548bb76e9bf5d7"
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealSessionStore.kt",
+      "size_bytes": 118563,
+      "sha256": "30493252cb1df510ec6cb3c0e7761c2af82fbd9c640291ca6d45391ac5009df8"
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/screens/RecognizingScreen.kt",
+      "size_bytes": 229068,
+      "sha256": "7d48f62dd0999c46ff3f754b920127181f6290565fda4da748e59b0a0f288757"
+    },
+    {
+      "path": "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionDeadlineRecoveryIntegrationTest.kt",
+      "size_bytes": 14322,
+      "sha256": "7dcf26e7314655dad5185f42f3a50a1edb98239b10508f80b75411175362ad54"
+    },
+    {
+      "path": "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionDeliveryModeIntegrationTest.kt",
+      "size_bytes": 7101,
+      "sha256": "8b7aeae10a93ad3211e546e67511cd40c7cffe7913e93272dbeb35bbf03db1e6"
+    },
+    {
+      "path": "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionFullFlowOrchestrationIntegrationTest.kt",
+      "size_bytes": 84256,
+      "sha256": "fd91af45b534ced778dbece5a44a00cb674a313b494831085f7d1651b6577c22"
+    },
+    {
+      "path": "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionOrchestratorRecreationTest.kt",
+      "size_bytes": 11541,
+      "sha256": "c9183381094532f45a3e14f4c6035b3628c8cd7b19030dc7e2fc6e8f01bd7386"
+    },
+    {
+      "path": "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealDecisionGateTest.kt",
+      "size_bytes": 10113,
+      "sha256": "8a94268400815ed53e136f3d7e3432b63eb531e46b22e326e3617499b042ae38"
+    },
+    {
+      "path": "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionV12GateHarness.kt",
+      "size_bytes": 8493,
+      "sha256": "144529f53716a30717e58cd27aa4dd2655d0f43ee141497bc2605cbf682316f2"
+    },
+    {
+      "path": "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionV12TestFixture.kt",
+      "size_bytes": 27173,
+      "sha256": "23a45e0312c39895f547869118df04167841350e831ae4e06d12c8c1b8ed45ac"
+    }
+  ],
+  "model_assets_rechecked_in_final_apk": true,
+  "final_apk": {
+    "file_name": "YuJian_P0_V1_2_R1_Debug_17a29a99.apk",
+    "size_bytes": 200409482,
+    "sha256": "fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516"
+  },
+  "implementation_audit_status": "PASS_LOCAL_SOURCE_AND_MODEL_ASSET_LOCK"
 }

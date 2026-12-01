@@ -1,0 +1,27 @@
+Work: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
+Repository: pan277942135/Yujian_App
+Branch: main
+Source SHA: 17a29a990a25b590ca7f7e61946172eae629456d
+Build SHA: 17a29a990a25b590ca7f7e61946172eae629456d
+Parent checkpoint: 23797337ee2e55bde1db1f33c7b886a5bf8f6b5b
+Artifact: YuJian_P0_V1_2_R1_Debug_17a29a99.apk
+APK bytes: 200409482
+APK SHA256: fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516
+Package: com.yujian.ai.uiv2
+Version code: 6
+Version name: 2.3.3-orb-wake-v1.1-20261103
+Min SDK: 24
+Target SDK: 35
+Compile SDK: 35
+Signer: Android Debug
+Signer certificate SHA256: 4fcea5e06af643972fb2f5c5af5293523d89080ad1194d6068d26ceb5701a2c6
+Model assets: 12/12 payload hashes match SOURCE_LOCK.json
+Build command: SOURCE_SHA=17a29a990a25b590ca7f7e61946172eae629456d BUILD_SHA=17a29a990a25b590ca7f7e61946172eae629456d ./gradlew :app:assembleDebug --console=plain --stacktrace --no-daemon --max-workers=1
+Build result: PASS; BUILD SUCCESSFUL
+JVM regression: 741 passed; 0 failure/error/skip (recognition-result-components NO-SOURCE)
+Lint: PASS; 0 errors; 40 warnings; no warnings in changed production files
+Exact-head Android CI: PASS on product SHA in run 46627067087; API36 jobs skipped by contract
+Control Plane Admission: run 46627067074 failed at the admission step; state-only checkpoint recovery pending
+GitHub APK artifact 15477623421 was uploaded; remote inner APK readback HTTP 403
+API36 / Android Instrumentation execution / device / GPU / visual runtime: NOT_RUN by contract
+Output attachment: NOT_AVAILABLE; required /codex/.../output mount is absent and root filesystem is read-only

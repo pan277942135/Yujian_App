@@ -4,14 +4,14 @@
   "base_sha": "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8",
   "blockers": [],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-01T08:53:21Z",
+  "checkpoint_updated_at": "2026-12-01T10:52:30Z",
   "control_plane_revision": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
   "current_work": {
     "blockers": [],
     "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
-    "exact_head": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
+    "exact_head": "17a29a990a25b590ca7f7e61946172eae629456d",
     "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
-    "next_action": "Implement RecognitionDeliveryMode and valid STATIC_RESULT snapshot semantics, then add one idempotent Orchestrator reconciliation path using the existing Gate tracker for PStar and selected OrbOnly deadline recovery.",
+    "next_action": "Commit the corrected Main-owned R1 state and reports, verify local and exact-head remote Admission/Android CI on the recovery checkpoint, then report the final remote Main SHA and artifact access boundary.",
     "parent_product_commit": "400c614f62adf562e40693371732cf51faab8340",
     "parent_product_task": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
     "phase": "P6",
@@ -71,8 +71,8 @@
     },
     "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
     "requested_task_title": "生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复 × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1",
-    "stage": "R1_SOURCE_LOCK_COMPLETE_IMPLEMENTATION_PENDING",
-    "status": "RUNNING",
+    "stage": "R1_PRODUCT_ANDROID_CI_PASS_LOCAL_DELIVERY_ZIP_PASS_STATE_CHECKPOINT_ADMISSION_PENDING",
+    "status": "VALIDATING",
     "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1"
   },
   "dependencies": [
@@ -1420,6 +1420,172 @@
       "source_lock_sha256": "608787e3c2a94fe83d652fd3cc43640901ff007da8597a015d84ba3543d47976",
       "audit_path": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1/SOURCE_LOCK_AND_CALL_CHAIN_AUDIT.md",
       "audit_sha256": "7134594ca6fc0f85558cfd07210c4be379a415dc3ccb07c8707ac66c40342fbe"
+    },
+    "r1_product_source_commit": {
+      "commit": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "parent": "23797337ee2e55bde1db1f33c7b886a5bf8f6b5b",
+      "remote_main_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "remote_matches": true,
+      "changed_path_count": 16,
+      "status": "PUSHED"
+    },
+    "r1_local_regression": {
+      "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "status": "PASS",
+      "modules": {
+        "recognition-domain": {
+          "tests": 10,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "recognition-runtime": {
+          "tests": 106,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "application-core": {
+          "tests": 126,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "waterlight-renderer": {
+          "tests": 64,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "recognition-ui": {
+          "tests": 289,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "recognition-result-components": {
+          "tests": 0,
+          "status": "NO-SOURCE"
+        },
+        "recognition-result-ui": {
+          "tests": 20,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "app": {
+          "tests": 126,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      "total_tests": 741,
+      "total_failures": 0,
+      "total_errors": 0,
+      "total_skipped": 0
+    },
+    "r1_lint": {
+      "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "task": ":app:lintDebug",
+      "status": "PASS",
+      "errors": 0,
+      "warnings": 40,
+      "changed_production_file_warnings": 0
+    },
+    "r1_final_apk": {
+      "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "build_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "status": "PASS",
+      "file_name": "YuJian_P0_V1_2_R1_Debug_17a29a99.apk",
+      "bytes": 200409482,
+      "sha256": "fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516",
+      "package": "com.yujian.ai.uiv2",
+      "version_code": 6,
+      "version_name": "2.3.3-orb-wake-v1.1-20261103",
+      "target_sdk": 35,
+      "signer_cert_sha256": "4fcea5e06af643972fb2f5c5af5293523d89080ad1194d6068d26ceb5701a2c6",
+      "model_assets": "12/12 hashes match Source Lock"
+    },
+    "r1_product_android_ci": {
+      "run_id": "46627067087",
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46627067087",
+      "head_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "status": "PASS",
+      "conclusion": "success",
+      "build_job": "success",
+      "api36_emulator_jobs": "SKIPPED_BY_CONTRACT",
+      "result_artifact_id": 15477623421,
+      "result_artifact_name": "YuJian-debug-17a29a990a25b590ca7f7e61946172eae629456d-MODEL_CROP_M1_v0.2",
+      "artifact_archive_size_bytes": 196121509,
+      "artifact_inner_apk_sha256": "NOT_VERIFIED_REMOTE_READBACK_403"
+    },
+    "r1_initial_admission_attempt": {
+      "run_id": "46627067074",
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46627067074",
+      "head_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "status": "FAIL_RECOVERY_PENDING",
+      "observed": "Admission step failed; authenticated job-log endpoint returned Forbidden. Local state still referenced old source bdfa36f; this checkpoint updates source_sha to product commit."
+    },
+    "r1_state_recovery_checkpoint": {
+      "status": "PREPARED",
+      "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "control_plane_revision": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
+      "changed_paths": "PROJECT_MASTER_STATE, WORK_EXECUTION_STATE, harness/build-log.md, R1 report folder only",
+      "next": "Commit normal state/report checkpoint, push fast-forward, then run local/remote Admission and exact-head CI."
+    },
+    "r1_api36_device_scope": {
+      "api36_emulator": "NOT_RUN_BY_CONTRACT",
+      "android_instrumentation_execution": "NOT_RUN_BY_CONTRACT",
+      "physical_device": "NOT_RUN_BY_CONTRACT",
+      "gpu_visual_native_memory": "NOT_RUN_BY_CONTRACT"
+    },
+    "r1_github_actions_artifacts": [
+      {
+        "artifact_id": 15477623421,
+        "name": "YuJian-debug-17a29a990a25b590ca7f7e61946172eae629456d-MODEL_CROP_M1_v0.2",
+        "archive_size_bytes": 196121509,
+        "status": "UPLOADED_REMOTE_READBACK_BLOCKED_403"
+      },
+      {
+        "artifact_id": 15477633391,
+        "name": "YuJian-runtime-apks-17a29a990a25b590ca7f7e61946172eae629456d-MODEL_CROP_M1_v0.2",
+        "archive_size_bytes": 200639152,
+        "status": "UPLOADED"
+      },
+      {
+        "artifact_id": 15477703310,
+        "name": "YuJian-Full-Surface-17a29a990a25b590ca7f7e61946172eae629456d-MODEL_CROP_M1_v0.2",
+        "archive_size_bytes": 196121812,
+        "status": "UPLOADED"
+      }
+    ],
+    "r1_startup_smoke": {
+      "run_id": "46630478333",
+      "head_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "status": "SKIPPED",
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46630478333"
+    },
+    "r1_delivery_zip": {
+      "status": "PASS_LOCAL_ZIP_INTEGRITY",
+      "file_name": "YuJian_P0_V1_2_R1_Delivery_17a29a99.zip",
+      "size_bytes": 200493383,
+      "sha256": "c5616da612ce8fdb4bcb58868887d400c8f21fc49e7997456a11c8c119ea216c",
+      "embedded_apk_sha256": "fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516",
+      "embedded_apk_matches_standalone": true,
+      "files_total": 26,
+      "required_report_files": 25,
+      "sha256sum_manifest_entries": 25,
+      "unzip_test": "PASS",
+      "manifest_check": "PASS"
+    },
+    "r1_output_attachment": {
+      "status": "BLOCKED_OUTPUT_DIRECTORY_UNAVAILABLE",
+      "requested_directory": "/codex/browser/projectless/0001-work-v2-4-r1-apk-github-release-pan277942135-yuj/output",
+      "directory_exists": false,
+      "root_filesystem": "READ_ONLY",
+      "github_apk_artifact_id": 15477623421,
+      "zip_delivery": "LOCAL_VERIFIED_ONLY"
     }
   },
   "execution_v2": {
@@ -2304,14 +2470,14 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Implement RecognitionDeliveryMode and valid STATIC_RESULT snapshot semantics, then add one idempotent Orchestrator reconciliation path using the existing Gate tracker for PStar and selected OrbOnly deadline recovery.",
+  "next_action": "Commit the corrected Main-owned R1 state and reports, verify local and exact-head remote Admission/Android CI on the recovery checkpoint, then report the final remote Main SHA and artifact access boundary.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
   "requested_task_title": "生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复 × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1",
   "schema_version": "1.0",
-  "source_sha": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
-  "stage": "R1_SOURCE_LOCK_COMPLETE_IMPLEMENTATION_PENDING",
+  "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+  "stage": "R1_PRODUCT_ANDROID_CI_PASS_LOCAL_DELIVERY_ZIP_PASS_STATE_CHECKPOINT_ADMISSION_PENDING",
   "state_update": {
     "last_updated_at": "2026-12-01T08:53:21Z",
     "note": "V1.2 remains PASS with its product source 400c614f62adf562e40693371732cf51faab8340 and final exact-head gates. R1 contract registration passed Main Admission at exact checkpoint 421949ffd572021fe5f82c6faa4957140f5f835c (remote Run 46609899687). Source Lock and read-only call-chain audit match 22 protected files and all 12 frozen model assets to the V1.2 parent; no R1 production edits have begun.",
@@ -2515,7 +2681,7 @@
       "audit_sha256": "7134594ca6fc0f85558cfd07210c4be379a415dc3ccb07c8707ac66c40342fbe"
     }
   },
-  "status": "RUNNING",
+  "status": "VALIDATING",
   "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
   "work_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1"
 }

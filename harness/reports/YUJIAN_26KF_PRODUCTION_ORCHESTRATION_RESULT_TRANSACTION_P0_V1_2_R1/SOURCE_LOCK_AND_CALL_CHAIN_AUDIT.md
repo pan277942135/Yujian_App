@@ -56,3 +56,12 @@
 ## Admission result and next phase
 
 Control Plane Admission passed locally on exact Main checkpoint `421949ffd572021fe5f82c6faa4957140f5f835c` and remotely as Run `46609899687`. R1 Source Lock is complete. The next implementation phase is to add the truthful snapshot outcome and an explicit delivery mode, then route all Classifier/Mask/Contour/PStar/OrbOnly terminal updates through one idempotent Orchestrator reconcile path backed by the existing Gate tracker.
+
+
+## Implementation source and artifact lock
+
+- Product implementation commit: `17a29a990a25b590ca7f7e61946172eae629456d`; parent: `23797337ee2e55bde1db1f33c7b886a5bf8f6b5b`; remote `main` matched after ordinary fast-forward push.
+- Changed source/test paths: 16 committed paths; exact list is in `SOURCE_LOCK.json`.
+- The R1 implementation changed the result snapshot schema to v2 and adds the explicit STATIC_RESULT outcome/delivery mode. The 12 frozen model/runtime assets remain byte-identical to the V1.2 product parent and were re-hashed from the final APK.
+- Final-source Debug APK: `YuJian_P0_V1_2_R1_Debug_17a29a99.apk`, 200409482 bytes, SHA256 `fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516`.
+- Local implementation logic, eight-module JVM, Lint and APK packaging gates passed. Android CI Run `46627067087` passed on the product SHA and uploaded debug artifact `15477623421`. Independent artifact readback returned HTTP 403. Initial state Admission Run `46627067074` failed at the Admission step; its log endpoint returned Forbidden. Local inspection identified the stale Work State source pointer (`bdfa36f...`); the recovery checkpoint binds state to the product SHA, and the report retains the original failed attempt.

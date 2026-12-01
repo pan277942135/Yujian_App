@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+  "evidence_class": "TEST_FIXTURE",
+  "consumer": "production RecognitionResultHandoffConsumer",
+  "coordinator": "RecognitionResultHandoffCommitCoordinator",
+  "tests": [
+    {
+      "id": "N01",
+      "status": "PASS"
+    },
+    {
+      "id": "N02",
+      "status": "PASS"
+    },
+    {
+      "id": "N03",
+      "status": "PASS"
+    },
+    {
+      "id": "N04",
+      "status": "PASS"
+    },
+    {
+      "id": "N05",
+      "status": "PASS"
+    },
+    {
+      "id": "N06",
+      "status": "PASS"
+    },
+    {
+      "id": "N07",
+      "status": "PASS"
+    },
+    {
+      "id": "N08",
+      "status": "PASS"
+    },
+    {
+      "id": "N09",
+      "status": "PASS"
+    },
+    {
+      "id": "N10",
+      "status": "PASS"
+    },
+    {
+      "id": "N11",
+      "status": "PASS"
+    },
+    {
+      "id": "N12",
+      "status": "PASS"
+    }
+  ],
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0
+}

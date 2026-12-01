@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+  "evidence_class": "TEST_FIXTURE",
+  "coordinator": "RecognitionResultHandoffCommitCoordinator",
+  "consumer": "RecognitionResultHandoffConsumer",
+  "endpoint_order": [
+    "controller_prepare",
+    "session_store_prepare",
+    "identity_revision_sequence_recheck",
+    "controller_commit",
+    "session_store_commit",
+    "verify_both",
+    "publish_accepted"
+  ],
+  "covered": [
+    "commit",
+    "retry_idempotency",
+    "controller_commit_failure",
+    "store_commit_failure_compensation",
+    "compensation_idempotency",
+    "compensation_failure_in_doubt",
+    "revision_conflict",
+    "sequence_conflict",
+    "scene_owner_transfer"
+  ],
+  "status": "PASS"
+}
