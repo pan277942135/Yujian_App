@@ -115,6 +115,10 @@ shared_contracts:
     domain: "EXECUTION"
     status: "ACTIVE_CLOSURE"
     refs: ["harness/task_contracts/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2.md"]
+  YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2-R1:
+    domain: "EXECUTION"
+    status: "ACTIVE_CLOSURE"
+    refs: ["harness/task_contracts/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1.md"]
   ANDROID-AISTUDIO-FULL-PAGE-RESTORE-V1:
     domain: "DOMAIN"
     status: "ACTIVE_CLOSURE"
@@ -1699,6 +1703,11 @@ gate_contracts:
     contract_refs: ["YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE"]
     acceptance_domains: ["production_orchestration", "call_graph", "state_ownership", "result_two_phase_prepare", "atomic_commit", "compensation", "transaction_in_doubt", "scene_owner_transfer", "same_consumer_full_flow", "negative_tests_12", "classifier_encoder_parallel_barrier", "decoder_prerequisites", "attempt_isolation", "unit_test", "lint", "build", "model_asset", "apk_provenance", "zip_integrity", "exact_main", "runtime_not_run"]
     exact_sha_required: true
+  G-YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2-R1:
+    purpose: "Exact-SHA incremental production closure from V1.2. Repair Snapshot delivery contracts for truthful STATIC_RESULT while keeping FULL_REVEAL and ORB_ONLY strict; unify PStar and selected OrbOnly deadline recovery; retain the two-endpoint Result transaction and scene-owner transfer; validate three real delivery modes, N01-N12, D01-D12, model barriers, five-Attempt isolation and Activity Recreation through production orchestration. Require all-module JVM regression, lint, exact-source APK and Delivery ZIP provenance. Physical device, API36, instrumentation and visual acceptance remain NOT_RUN; Release publication requires N009 authorization."
+    contract_refs: ["YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2-R1", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE"]
+    acceptance_domains: ["production_orchestration", "state_ownership", "snapshot_static_result_contract", "strict_full_reveal_contract", "strict_orb_only_contract", "delivery_mode_decision", "pstar_deadline_supervision", "orb_only_deadline_fallback", "result_two_endpoint_transaction", "compensation", "scene_owner_transfer", "same_consumer_full_flow", "delivery_mode_tests", "negative_tests_12", "deadline_tests_12", "classifier_encoder_parallel_barrier", "decoder_prerequisites", "attempt_isolation", "activity_recreation", "all_module_jvm", "lint", "build", "model_asset", "apk_provenance", "zip_integrity", "exact_main", "runtime_not_run"]
+    exact_sha_required: true
   G-DET-FISH-V03-ANDROID-PRODUCTION-RELEASE-V1:
     purpose: "Exact-SHA acceptance of the authorized DET_FISH v0.3 Release publication and Android production integration, including immutable ZIP/ONNX/checkpoint provenance, inspected ONNX graph semantics, existing Classifier v0.2 parity, real SlimSAM Mask integration, real Android inference smoke, and APK-internal model hashes. No SAM weights are published; physical-device visual acceptance remains a separate product-owner activity."
     contract_refs: ["MODEL-DET-FISH-V03", "MODEL-RECOGNITION", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE"]
@@ -1948,6 +1957,10 @@ task_contract_bindings:
   YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2:
     contract_refs: ["YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE", "G-YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2"]
     gate_id: "G-YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2"
+    phase: "P6"
+  YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1:
+    contract_refs: ["YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2-R1", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE", "G-YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2-R1"]
+    gate_id: "G-YUJIAN-26KF-PRODUCTION-ORCHESTRATION-RESULT-TRANSACTION-P0-V1-2-R1"
     phase: "P6"
   YUJIAN_ANDROID_DET_FISH_V03_PRODUCTION_RELEASE_AND_RUNTIME_INTEGRATION_V1:
     contract_refs: ["MODEL-DET-FISH-V03", "MODEL-RECOGNITION", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE", "G-DET-FISH-V03-ANDROID-PRODUCTION-RELEASE-V1"]
@@ -2289,8 +2302,8 @@ inventory:
   journey_count: 20
   child_surface_count: 81
   route_count: 22
-  task_count: 84
-  gate_count: 43
+  task_count: 85
+  gate_count: 44
   registry_created_from_pr_head: "ebb6b3904feaa0cf26b4fd4b83bc809a397085a2"
   last_synced_feature_matrix_sha: "098dcbacb0550852cf8330f68a2bb0f242a89627"
   last_synced_phase_task_state_machine_sha: "831a91e8b89be699ac10014e0fb0e2c819a51bdd"
