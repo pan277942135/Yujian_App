@@ -58,7 +58,7 @@ class RecognitionRevealDecisionGateTest {
         )
     }
 
-    @Test fun classifierFirstWithUntrustedMaskChoosesOrbOnly() {
+    @Test fun classifierFirstWithUntrustedMaskWaitsForTheRealOrbOnlyPath() {
         assertDecision(
             RecognitionClassifierTaskState.READY,
             SubjectStatus.PROCESSING,
@@ -69,15 +69,23 @@ class RecognitionRevealDecisionGateTest {
             SubjectStatus.READY,
             trusted = false,
             contourValid = false,
+            expected = RecognitionRevealDecisionState.WAITING_ORB_ONLY_RETURN_PATH,
+        )
+        assertDecision(
+            RecognitionClassifierTaskState.READY,
+            SubjectStatus.READY,
+            trusted = false,
+            contourValid = false,
+            orbOnlyReturnPathReady = true,
             expected = RecognitionRevealDecisionState.ORB_ONLY_READY,
         )
     }
 
-    @Test fun classifierFirstWithSlimSamFailureKeepsRealSpeciesOnOrbPath() {
+    @Test fun classifierFirstWithSlimSamFailureWaitsForTheOrbOnlyPath() {
         assertDecision(
             RecognitionClassifierTaskState.READY,
             SubjectStatus.FAILED,
-            expected = RecognitionRevealDecisionState.ORB_ONLY_READY,
+            expected = RecognitionRevealDecisionState.WAITING_ORB_ONLY_RETURN_PATH,
         )
     }
 
@@ -100,7 +108,7 @@ class RecognitionRevealDecisionGateTest {
         )
     }
 
-    @Test fun untrustedSlimSamFirstWaitsForClassifierThenChoosesOrbOnly() {
+    @Test fun untrustedSlimSamFirstWaitsForClassifierAndThenTheOrbOnlyPath() {
         assertDecision(
             RecognitionClassifierTaskState.WAITING,
             SubjectStatus.READY,
@@ -109,6 +117,12 @@ class RecognitionRevealDecisionGateTest {
         assertDecision(
             RecognitionClassifierTaskState.READY,
             SubjectStatus.READY,
+            expected = RecognitionRevealDecisionState.WAITING_ORB_ONLY_RETURN_PATH,
+        )
+        assertDecision(
+            RecognitionClassifierTaskState.READY,
+            SubjectStatus.READY,
+            orbOnlyReturnPathReady = true,
             expected = RecognitionRevealDecisionState.ORB_ONLY_READY,
         )
     }
@@ -134,7 +148,7 @@ class RecognitionRevealDecisionGateTest {
             contourValid = true,
             contourClosed = false,
             pStarPathReady = true,
-            expected = RecognitionRevealDecisionState.ORB_ONLY_READY,
+            expected = RecognitionRevealDecisionState.STATIC_RESULT,
         )
         assertDecision(
             RecognitionClassifierTaskState.READY,
@@ -153,7 +167,13 @@ class RecognitionRevealDecisionGateTest {
             contourClosed = true,
             pStarPathReady = false,
             pStarPathTerminalUnavailable = true,
-            expected = RecognitionRevealDecisionState.ORB_ONLY_READY,
+            expected = RecognitionRevealDecisionState.STATIC_RESULT,
+        )
+        assertDecision(
+            RecognitionClassifierTaskState.READY,
+            SubjectStatus.FAILED,
+            orbOnlyReturnPathTerminalUnavailable = true,
+            expected = RecognitionRevealDecisionState.STATIC_RESULT,
         )
     }
 
@@ -229,6 +249,8 @@ class RecognitionRevealDecisionGateTest {
         contourClosed: Boolean = false,
         pStarPathReady: Boolean = false,
         pStarPathTerminalUnavailable: Boolean = false,
+        orbOnlyReturnPathReady: Boolean = false,
+        orbOnlyReturnPathTerminalUnavailable: Boolean = false,
         highConfidenceResult: Boolean = true,
         expected: RecognitionRevealDecisionState,
     ) {
@@ -242,6 +264,8 @@ class RecognitionRevealDecisionGateTest {
                 contourClosed = contourClosed,
                 pStarPathReady = pStarPathReady,
                 pStarPathTerminalUnavailable = pStarPathTerminalUnavailable,
+                orbOnlyReturnPathReady = orbOnlyReturnPathReady,
+                orbOnlyReturnPathTerminalUnavailable = orbOnlyReturnPathTerminalUnavailable,
                 highConfidenceResult = highConfidenceResult,
             ),
         )

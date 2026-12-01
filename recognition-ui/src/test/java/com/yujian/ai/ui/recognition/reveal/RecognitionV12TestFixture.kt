@@ -24,6 +24,7 @@ import com.yujian.ai.recognition.domain.PhotoIdentity
 import com.yujian.ai.ui.waterlight.core.RecognitionPathBindingCommitCoordinator
 import com.yujian.ai.ui.waterlight.core.RecognitionSceneAnimationController
 import com.yujian.ai.ui.waterlight.core.RecognitionSceneIdentity
+import com.yujian.ai.ui.waterlight.core.RecognitionOrbOnlyReturnPathSnapshot
 import com.yujian.ai.ui.waterlight.core.WaterLightPathGeometry
 import com.yujian.ai.ui.waterlight.core.WaterLightPathPoint
 import com.yujian.ai.ui.identify.DisplayPoint
@@ -31,6 +32,8 @@ import com.yujian.ai.ui.identify.NormalizedSourceRect
 import com.yujian.ai.ui.identify.RecognitionContentScaleMode
 import com.yujian.ai.ui.identify.RecognitionImageTransform
 import com.yujian.ai.ui.identify.calculateRecognitionImageTransform
+import com.yujian.ai.ui.identify.RecognitionUiState
+import com.yujian.ai.ui.identify.resolveRecognitionUiState
 import com.yujian.ai.ui.recognition.RecognitionContourSegment
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
@@ -75,12 +78,39 @@ internal data class RecognitionV12TestFixture(
             store.markResultAttached(key, nowMs + 2L)
     }
 
+    fun attachCommittedResult(): Boolean {
+        val now = clock.get()
+        return store.requestResultNavigation(key, now + 1L) &&
+            store.markResultAttached(key, now + 2L)
+    }
+
     fun recordClassifierResult(): Boolean = store.recordClassifierResult(
         key,
         recognitionResult,
         inferenceAsset = null,
         highConfidenceResult = highConfidenceResult,
     ) != null
+
+    fun orbOnlyReturnPathSnapshot(nowUptimeMs: Long = clock.get()): RecognitionOrbOnlyReturnPathSnapshot =
+        RecognitionOrbOnlyReturnPathSnapshot(
+            sessionId = key.recognitionSessionId,
+            attemptId = key.recognitionAttemptId,
+            imageId = image.imageId,
+            photoSha256 = image.photoSha256,
+            photoContentVersion = image.photoIdentity?.photoContentVersion ?: 0L,
+            pathId = "TEST_FIXTURE:orb-only:${key.recognitionAttemptId}",
+            geometryVersion = 7L,
+            segment = WaterLightPathGeometry(
+                start = WaterLightPathPoint(20f, 80f),
+                control1 = WaterLightPathPoint(30f, 50f),
+                control2 = WaterLightPathPoint(70f, 50f),
+                end = WaterLightPathPoint(80f, 20f),
+            ),
+            sourceCoordinateSpace = "RECOGNITION_VIEWPORT_PX",
+            creationTimestampMonotonicMs = nowUptimeMs,
+            creationEventSequence = 1L,
+            photoIdentity = image.photoIdentity,
+        )
 
     fun installTrustedMaskFixture(): Boolean {
         val mask = trustedMaskFixture ?: return false
@@ -149,10 +179,13 @@ internal data class RecognitionV12TestFixture(
             sceneController: RecognitionSceneAnimationController = RecognitionSceneAnimationController(),
             trustedMask: Boolean = false,
             speciesName: String = "测试鱼",
+            topConfidenceOverride: Float? = null,
+            secondConfidenceOverride: Float? = null,
             commitResultAtCreate: Boolean = true,
             resultGeometryReady: Boolean = true,
             recordClassifierAtCreate: Boolean = true,
             installTrustedMaskAtCreate: Boolean = true,
+            installOrbOnlyPathAtCreate: Boolean = true,
         ): RecognitionV12TestFixture {
             val color = 0xff000000.toInt() or (imageId.hashCode() and 0x00ffffff)
             // Trusted-mask fixtures must satisfy the production minimum of 60 foreground pixels.
@@ -195,17 +228,40 @@ internal data class RecognitionV12TestFixture(
             val store = sessionStore
             store.beginAttempt(sessionId, attemptId, image, createdTimestampUptimeMs = now - 100L)
             store.updateSubject(key, FishSubjectResult(status = SubjectStatus.FAILED, errorCode = "TEST_FIXTURE_MASK_PENDING"), null)
+            if (!trustedMask && installOrbOnlyPathAtCreate) {
+                val route = RecognitionOrbOnlyReturnPathSnapshot(
+                    sessionId = sessionId,
+                    attemptId = attemptId,
+                    imageId = imageId,
+                    photoSha256 = image.photoSha256,
+                    photoContentVersion = photoIdentity.photoContentVersion,
+                    pathId = "TEST_FIXTURE:orb-only:$attemptId",
+                    geometryVersion = 7L,
+                    segment = WaterLightPathGeometry(
+                        start = WaterLightPathPoint(20f, 80f),
+                        control1 = WaterLightPathPoint(30f, 50f),
+                        control2 = WaterLightPathPoint(70f, 50f),
+                        end = WaterLightPathPoint(80f, 20f),
+                    ),
+                    sourceCoordinateSpace = "RECOGNITION_VIEWPORT_PX",
+                    creationTimestampMonotonicMs = now,
+                    creationEventSequence = 1L,
+                    photoIdentity = photoIdentity,
+                )
+                check(store.updateOrbOnlyReturnPathSnapshot(key, route))
+            }
             val recognitionResult = testRecognitionResult(
                 identity,
-                topConfidence = if (trustedMask) .96f else .4f,
+                topConfidence = topConfidenceOverride ?: if (trustedMask) .96f else .4f,
                 speciesName = speciesName,
+                secondConfidence = secondConfidenceOverride,
             )
             val maskFixture = if (trustedMask) createTrustedMaskFixture(image, identity, recognitionResult) else null
             if (maskFixture != null && installTrustedMaskAtCreate) {
                 store.updateSubject(key, maskFixture.subject, maskFixture.subjectGeometry)
                 store.updateProcessingPhoto(key, maskFixture.processingPhoto)
             }
-            val highConfidenceResult = trustedMask
+            val highConfidenceResult = resolveRecognitionUiState(recognitionResult) == RecognitionUiState.RESULT_HIGH
             val prediction = requireNotNull(recognitionResult.prediction)
             val inputReceipt = requireNotNull(prediction.classifierInputReceipt)
             val outputReceipt = requireNotNull(prediction.classifierOutputReceipt)
@@ -273,6 +329,7 @@ internal data class RecognitionV12TestFixture(
             identity: RecognitionSceneIdentity,
             topConfidence: Float,
             speciesName: String,
+            secondConfidence: Float? = null,
         ): ProductionRecognitionResult {
             val seed = identity.imageId.hashCode().ushr(1) % 1_000
             val left = .16f + seed / 20_000f
@@ -327,11 +384,22 @@ internal data class RecognitionV12TestFixture(
                 speciesName = speciesName,
                 confidence = topConfidence,
             )
+            val candidates = buildList {
+                add(candidate)
+                secondConfidence?.let {
+                    add(RecognitionCandidate(
+                        classIndex = 1,
+                        speciesKey = "test_fixture_species_alternative",
+                        speciesName = "TEST_FIXTURE alternative species",
+                        confidence = it,
+                    ))
+                }
+            }
             val prediction = RecognitionPrediction(
                 modelVersion = model.modelId,
                 modelSha256 = model.runtimeVerifiedModelSha256,
                 top1 = candidate,
-                candidates = listOf(candidate),
+                candidates = candidates,
                 latencyMs = 1L,
                 classifierInputReceipt = input,
                 classifierOutputReceipt = output,

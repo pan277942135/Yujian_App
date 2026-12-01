@@ -2,9 +2,12 @@ package com.yujian.ai.ui.recognition.reveal
 
 import android.util.Log
 import com.yujian.ai.ai.RecognitionAttemptDeadline
+import com.yujian.ai.recognition.domain.RecognitionDeliveryMode
 import kotlinx.coroutines.TimeoutCancellationException
 import com.yujian.ai.ui.waterlight.core.RecognitionGateId
 import com.yujian.ai.ui.waterlight.core.RecognitionGateProducerEvent
+import com.yujian.ai.ui.waterlight.core.RecognitionGateRunSnapshot
+import com.yujian.ai.ui.waterlight.core.RecognitionGateRunStatus
 import com.yujian.ai.ui.waterlight.core.RecognitionPathBindingCommitCoordinator
 import com.yujian.ai.ui.waterlight.core.RecognitionPathBindingCommitReceipt
 import com.yujian.ai.ui.waterlight.core.RecognitionPathBindingIdentity
@@ -13,7 +16,7 @@ import com.yujian.ai.ui.waterlight.core.RecognitionSceneIdentity
 import com.yujian.ai.ui.waterlight.core.RecognitionSceneOwnerTransferReceipt
 import com.yujian.ai.ui.waterlight.core.SceneResourceState
 
-enum class RecognitionModelBranch { MODEL_PIPELINE, DETECTOR, CLASSIFIER, VISION_ENCODER, DECODER }
+enum class RecognitionModelBranch { MODEL_PIPELINE, DETECTOR, CLASSIFIER, VISION_ENCODER, SLIMSAM, DECODER }
 
 enum class RecognitionModelBranchStatus { WAITING, RUNNING, READY, FAILED, TIMED_OUT }
 
@@ -70,6 +73,7 @@ data class RecognitionOrchestratorGatePort(
     val acceptProducerReceipt: (RecognitionGateProducerEvent) -> Boolean,
     val satisfy: (RecognitionGateSatisfaction) -> Boolean,
     val fail: (RecognitionGateId, String) -> Boolean,
+    val snapshot: (RecognitionGateId) -> RecognitionGateRunSnapshot? = { null },
 )
 
 data class RecognitionGateSatisfaction(
@@ -106,6 +110,7 @@ class RecognitionFullFlowOrchestrator(
 ) {
     @Volatile private var gatePort: RecognitionOrchestratorGatePort? = null
     private val modelBranchStatuses = java.util.concurrent.ConcurrentHashMap<RecognitionModelBranch, RecognitionModelBranchStatus>()
+    @Volatile private var lastLoggedDeliveryMode: RecognitionDeliveryMode? = null
 
     init {
         val identity = currentSceneIdentity()
@@ -115,6 +120,121 @@ class RecognitionFullFlowOrchestrator(
 
     fun setGatePort(port: RecognitionOrchestratorGatePort?) {
         gatePort = port
+        if (port != null) reconcileBusinessState("GATE_PORT_ATTACHED")
+    }
+
+    /** Re-evaluates one production Attempt after a state-owner event without copying its state. */
+    fun reconcileBusinessState(
+        trigger: String,
+        decisionBefore: RecognitionRevealDecisionState? = null,
+    ): RecognitionRevealDecisionState? {
+        if (!mainThreadGuard.isMainThread() || !attemptIsCurrent()) return null
+        val state = sessionStore.snapshot?.takeIf { it.matches(attemptKey) } ?: return null
+        val decision = sessionStore.revealDecisionFor(attemptKey) ?: state.revealDecision
+        val mode = when (decision) {
+            RecognitionRevealDecisionState.FISH_FOCUS_READY -> RecognitionDeliveryMode.FULL_REVEAL
+            RecognitionRevealDecisionState.ORB_ONLY_READY -> RecognitionDeliveryMode.ORB_ONLY
+            RecognitionRevealDecisionState.STATIC_RESULT -> RecognitionDeliveryMode.STATIC_RESULT
+            else -> null
+        }
+        if (mode != null && lastLoggedDeliveryMode != mode) {
+            lastLoggedDeliveryMode = mode
+            logOrchestratorEvent(
+                eventName = "DELIVERY_MODE_SELECTED",
+                identity = currentSceneIdentity(),
+                substage = mode.name,
+                resultStatus = "SELECTED",
+                rejectionReason = state.pStarPathFailureReason ?: state.orbOnlyReturnPathFailureReason ?: "NONE",
+                decisionBefore = decisionBefore,
+                decisionAfter = decision,
+            )
+        }
+        when (decision) {
+            RecognitionRevealDecisionState.WAITING_PSTAR_PATH -> armGate(RecognitionGateId.MASK_CONTOUR_PSTAR)
+            RecognitionRevealDecisionState.WAITING_ORB_ONLY_RETURN_PATH,
+            RecognitionRevealDecisionState.ORB_ONLY_READY -> {
+                ensureRevealDecisionGate(decision)
+                val gateId = RecognitionGateId.ORB_ONLY_RETURN_PATH
+                var run = gatePort?.snapshot?.invoke(gateId)
+                if (run == null) {
+                    armGate(gateId)
+                    run = gatePort?.snapshot?.invoke(gateId)
+                }
+                val route = state.orbOnlyReturnPathSnapshot?.takeIf { candidate ->
+                    candidate.isValid() && candidate.sessionId == attemptKey.recognitionSessionId &&
+                        candidate.attemptId == attemptKey.recognitionAttemptId &&
+                        candidate.imageId == state.image?.imageId &&
+                        candidate.photoSha256 == state.image?.photoSha256 &&
+                        candidate.photoIdentity == state.image?.photoIdentity
+                }
+                if (route != null && run?.status in setOf(RecognitionGateRunStatus.WAITING, RecognitionGateRunStatus.RETRYING)) {
+                    val identity = currentSceneIdentity()
+                    if (identity != null) satisfyGate(
+                        RecognitionGateSatisfaction(
+                            gateId = gateId,
+                            sourceEventId = "ORB_ONLY_RETURN_PATH_VALIDATED:${route.pathId}",
+                            stageId = "ORB_ONLY_RETURN_PATH",
+                            keyframeId = "KF14",
+                            geometryVersion = route.geometryVersion,
+                            contentHash = route.calculateContentSha256(),
+                            eventTimestampUptimeMs = monotonicClock.uptimeMillis(),
+                        ),
+                    )
+                }
+            }
+            RecognitionRevealDecisionState.FISH_FOCUS_READY -> ensureRevealDecisionGate(decision)
+            else -> Unit
+        }
+        logDebug("reconcile trigger=$trigger decision=$decision deliveryMode=$mode")
+        return decision
+    }
+
+    /** Terminal Gate snapshots are the only authority for early branch fallback. */
+    fun onGateTerminal(
+        gateTerminal: RecognitionGateRunSnapshot,
+        nowUptimeMs: Long = monotonicClock.uptimeMillis(),
+    ): Boolean {
+        if (!mainThreadGuard.isMainThread() || gateTerminal.identity.attemptId != attemptKey.recognitionAttemptId ||
+            gateTerminal.status !in setOf(RecognitionGateRunStatus.EXPIRED, RecognitionGateRunStatus.FAILED)
+        ) return false
+        val changed = when (gateTerminal.gateId) {
+            RecognitionGateId.MASK_CONTOUR_PSTAR -> sessionStore.markPStarTerminalUnavailable(
+                attemptKey,
+                gateTerminal,
+                nowUptimeMs,
+            )
+            RecognitionGateId.ORB_ONLY_RETURN_PATH -> sessionStore.markOrbOnlyReturnPathTerminalUnavailable(
+                attemptKey,
+                gateTerminal,
+                nowUptimeMs,
+            )
+            else -> false
+        }
+        if (changed) reconcileBusinessState("${gateTerminal.gateId.name}_${gateTerminal.status.name}")
+        return changed
+    }
+
+    private fun ensureRevealDecisionGate(decision: RecognitionRevealDecisionState) {
+        val port = gatePort ?: return
+        val gateId = RecognitionGateId.REVEAL_DECISION
+        var run = port.snapshot(gateId)
+        if (run == null) {
+            armGate(gateId)
+            run = port.snapshot(gateId)
+        }
+        if (run?.status in setOf(RecognitionGateRunStatus.WAITING, RecognitionGateRunStatus.RETRYING)) {
+            val identity = currentSceneIdentity() ?: return
+            satisfyGate(
+                RecognitionGateSatisfaction(
+                    gateId = gateId,
+                    sourceEventId = "REVEAL_BRANCH_DECIDED:${decision.name}",
+                    stageId = "REVEAL_DECISION",
+                    keyframeId = "KF09",
+                    contentHash = identity.photoSha256,
+                    eventTimestampUptimeMs = monotonicClock.uptimeMillis(),
+                ),
+            )
+        }
     }
 
     fun armGate(identity: RecognitionSceneIdentity, gateId: RecognitionGateId, blocksAutoPlayback: Boolean = true): Boolean =
@@ -153,9 +273,11 @@ class RecognitionFullFlowOrchestrator(
             logWarning("event_rejected name=$eventName reason=STALE_ATTEMPT attempt=${identity.attemptId}")
             return null
         }
+        val decisionBefore = sessionStore.snapshot?.takeIf { it.matches(attemptKey) }?.revealDecision
         return try {
             operation().also {
                 logDebug("event_dispatched name=$eventName session=${identity.sessionId} attempt=${identity.attemptId}")
+                reconcileBusinessState(eventName, decisionBefore)
             }
         } catch (failure: Throwable) {
             logError("event_failed name=$eventName session=${identity.sessionId} attempt=${identity.attemptId}", failure)
@@ -169,10 +291,12 @@ class RecognitionFullFlowOrchestrator(
             logWarning("store_event_rejected name=$eventName reason=STALE_ATTEMPT attempt=${attemptKey.recognitionAttemptId}")
             return null
         }
+        val decisionBefore = sessionStore.snapshot?.takeIf { it.matches(attemptKey) }?.revealDecision
         return try {
             operation().also {
                 logDebug("store_event_dispatched name=$eventName session=${attemptKey.recognitionSessionId} " +
                     "attempt=${attemptKey.recognitionAttemptId}")
+                reconcileBusinessState(eventName, decisionBefore)
             }
         } catch (failure: Throwable) {
             logError("store_event_failed name=$eventName attempt=${attemptKey.recognitionAttemptId}", failure)
@@ -249,6 +373,7 @@ class RecognitionFullFlowOrchestrator(
         if (branch in setOf(
                 RecognitionModelBranch.CLASSIFIER,
                 RecognitionModelBranch.VISION_ENCODER,
+                RecognitionModelBranch.SLIMSAM,
                 RecognitionModelBranch.DECODER,
             ) && controller.modelGates.detector != SceneResourceState.READY
         ) {
@@ -263,7 +388,20 @@ class RecognitionFullFlowOrchestrator(
             modelBranchStatuses[branch] = RecognitionModelBranchStatus.TIMED_OUT
             throw StaleRecognitionAttemptException("ATTEMPT_DEADLINE_EXPIRED_BEFORE_${branch.name}")
         }
-        modelBranchStatuses[branch] = RecognitionModelBranchStatus.RUNNING
+        val alreadyClaimed = synchronized(modelBranchStatuses) {
+            val prior = modelBranchStatuses[branch] ?: RecognitionModelBranchStatus.WAITING
+            if (prior == RecognitionModelBranchStatus.WAITING) {
+                modelBranchStatuses[branch] = RecognitionModelBranchStatus.RUNNING
+                false
+            } else {
+                true
+            }
+        }
+        if (alreadyClaimed) {
+            throw StaleRecognitionAttemptException(
+                "MODEL_BRANCH_ALREADY_CLAIMED:${branch.name}:${modelBranchStatus(branch).name}",
+            )
+        }
         return try {
             val result = modelExecutionBoundary?.execute(identity, branch, operation) ?: operation()
             if (!identityMatches(identity) || attemptDeadline?.isExpired(monotonicClock.uptimeMillis()) == true) {
@@ -419,6 +557,8 @@ class RecognitionFullFlowOrchestrator(
         payloadHash: String = "NONE",
         resultStatus: String = "RECEIVED",
         rejectionReason: String = "NONE",
+        decisionBefore: RecognitionRevealDecisionState? = null,
+        decisionAfter: RecognitionRevealDecisionState? = null,
     ) {
         val active = identity ?: currentSceneIdentity()
         val sessionId = active?.sessionId ?: attemptKey.recognitionSessionId
@@ -427,11 +567,25 @@ class RecognitionFullFlowOrchestrator(
         val photoSha256 = active?.photoSha256 ?: "UNAVAILABLE"
         val controllerRevision = controller.resultHandoffTransactionRevision()
         val storeRevision = sessionStore.resultHandoffTransactionRevision()
+        val state = sessionStore.snapshot?.takeIf { it.matches(attemptKey) }
+        val mask = state?.subjectResult
+        val contour = state?.subjectGeometry?.contour
+        val pStarGate = gatePort?.snapshot?.invoke(RecognitionGateId.MASK_CONTOUR_PSTAR)
+        val committed = state?.committedResultSnapshot
         logInfo(
             "event=$eventName sessionId=$sessionId attemptId=$attemptId imageId=$imageId " +
                 "photoSha256=$photoSha256 eventSequence=$eventSequence substage=$substage " +
                 "transactionId=$transactionId payloadHash=$payloadHash controllerRevision=$controllerRevision " +
                 "storeRevision=$storeRevision eventTimestamp=$eventTimestamp resultStatus=$resultStatus " +
+                "decisionBefore=${decisionBefore ?: state?.revealDecision} " +
+                "decisionAfter=${decisionAfter ?: state?.revealDecision} deliveryMode=${state?.deliveryMode} " +
+                "maskStatus=${mask?.status} maskSha256=${mask?.maskSha256} " +
+                "contourStatus=${if (contour.isNullOrEmpty()) "UNAVAILABLE" else if (contour.last().closesContour) "CLOSED" else "OPEN"} " +
+                "pStarState=${state?.pStarPathState} fishPathId=${state?.fishPathSnapshot?.fishPathId} " +
+                "orbOnlyPathId=${state?.orbOnlyReturnPathSnapshot?.pathId} gateId=${pStarGate?.gateId} " +
+                "gateStart=${pStarGate?.startedAtUptimeMs} gateDeadline=${pStarGate?.deadlineUptimeMs} " +
+                "gateTerminalStatus=${pStarGate?.status} snapshotId=${committed?.snapshotId} " +
+                "snapshotHash=${committed?.contentHash} " +
                 "rejectionReason=$rejectionReason",
         )
     }

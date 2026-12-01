@@ -3,7 +3,10 @@ package com.yujian.ai.recognition.domain
 import java.security.MessageDigest
 import java.util.Collections
 
-enum class RecognitionOutcome { FULL_REVEAL, ORB_ONLY, CLASSIFICATION_FAILED }
+enum class RecognitionOutcome { FULL_REVEAL, ORB_ONLY, STATIC_RESULT, CLASSIFICATION_FAILED }
+
+/** Business delivery contract. Visual eligibility remains a separate UI policy. */
+enum class RecognitionDeliveryMode { FULL_REVEAL, ORB_ONLY, STATIC_RESULT }
 
 data class ModelIdentity(val id: String, val version: String, val sha256: String) {
     fun isValid(): Boolean = id.isNotBlank() && version.isNotBlank() && sha256.isSha256()
@@ -121,6 +124,10 @@ class RecognitionResultSnapshot private constructor(
             RecognitionOutcome.ORB_ONLY -> classifierResult.terminalStatus == "READY" &&
                 !maskOutcome.trusted && maskOutcome.terminalStatus !in setOf("PENDING", "IDLE", "RUNNING") &&
                 !contourOutcome.closed && pStarGeometry == null && fishPathSnapshotRef == null
+            RecognitionOutcome.STATIC_RESULT -> classifierResult.terminalStatus == "READY" &&
+                classifierResult.species?.isValid() == true &&
+                (pStarGeometry == null || pStarGeometry.isValid()) &&
+                (fishPathSnapshotRef == null || fishPathSnapshotRef.isValid())
             RecognitionOutcome.CLASSIFICATION_FAILED -> classifierResult.terminalStatus != "READY" &&
                 classifierResult.species == null
         }
@@ -158,7 +165,7 @@ class RecognitionResultSnapshot private constructor(
         "${sourceX.toBits()}|${sourceY.toBits()}|${viewportX.toBits()}|${viewportY.toBits()}|$geometryVersion"
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 1
+        const val CURRENT_SCHEMA_VERSION = 2
 
         fun create(
             snapshotId: String,

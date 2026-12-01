@@ -6,6 +6,7 @@ import com.yujian.ai.ai.subject.FishSubjectQuality
 import com.yujian.ai.ai.subject.SubjectStatus
 import com.yujian.ai.model.SelectedImage
 import com.yujian.ai.recognition.domain.PhotoIdentity
+import com.yujian.ai.recognition.domain.RecognitionDeliveryMode
 import com.yujian.ai.ui.identify.DisplayPoint
 import com.yujian.ai.ui.identify.NormalizedSourceRect
 import com.yujian.ai.ui.identify.RecognitionImageTransform
@@ -133,6 +134,11 @@ data class RecognitionRevealHandoff(
     val photoContentVersion: Long = 0L,
     val photoIdentity: PhotoIdentity? = null,
     val recognitionSnapshotId: String = "",
+    val deliveryMode: RecognitionDeliveryMode = when (revealDecision) {
+        RecognitionRevealDecisionState.FISH_FOCUS_READY -> RecognitionDeliveryMode.FULL_REVEAL
+        RecognitionRevealDecisionState.ORB_ONLY_READY -> RecognitionDeliveryMode.ORB_ONLY
+        else -> RecognitionDeliveryMode.STATIC_RESULT
+    },
 )
 
 object RecognitionRevealHandoffFactory {
@@ -149,6 +155,7 @@ object RecognitionRevealHandoffFactory {
         fishPathSnapshot: RecognitionFishPathSnapshot? = null,
         orbOnlyReturnPathSnapshot: RecognitionOrbOnlyReturnPathSnapshot? = null,
         pStarPathTerminalUnavailable: Boolean = false,
+        orbOnlyReturnPathTerminalUnavailable: Boolean = false,
         frozenRevealDecision: RecognitionRevealDecisionState? = null,
         recognitionSnapshotId: String = "",
     ): RecognitionRevealHandoff {
@@ -242,6 +249,14 @@ object RecognitionRevealHandoffFactory {
             contourClosed = contourClosed,
             pStarPathReady = validFishPathSnapshot != null,
             pStarPathTerminalUnavailable = pStarPathTerminalUnavailable,
+            orbOnlyReturnPathTerminalUnavailable = orbOnlyReturnPathTerminalUnavailable,
+            orbOnlyReturnPathReady = orbOnlyReturnPathSnapshot?.let { route ->
+                route.isValid() && route.sessionId == recognitionSessionId &&
+                    route.attemptId == recognitionAttemptId && route.imageId == image.imageId &&
+                    route.photoSha256 == image.photoSha256 &&
+                    route.photoContentVersion == (image.photoIdentity?.photoContentVersion ?: 0L) &&
+                    route.photoIdentity == image.photoIdentity
+            } == true,
             highConfidenceResult = highConfidenceResult,
         )
         val decision = if (frozenRevealDecision == RecognitionRevealDecisionState.FISH_FOCUS_READY &&
@@ -254,7 +269,7 @@ object RecognitionRevealHandoffFactory {
                 route.photoContentVersion == (image.photoIdentity?.photoContentVersion ?: 0L) &&
                 route.photoIdentity == image.photoIdentity
         }
-        val eligibility = RecognitionRevealPolicy.eligibility(
+        val policyEligibility = RecognitionRevealPolicy.eligibility(
             resultReady = result.ready,
             identityValid = identityValid,
             highConfidenceResult = highConfidenceResult,
@@ -264,6 +279,18 @@ object RecognitionRevealHandoffFactory {
             contourClosed = contourClosed,
             pStarPathValid = validFishPathSnapshot != null,
         )
+        val deliveryMode = when (decision) {
+            RecognitionRevealDecisionState.FISH_FOCUS_READY -> RecognitionDeliveryMode.FULL_REVEAL
+            RecognitionRevealDecisionState.ORB_ONLY_READY -> RecognitionDeliveryMode.ORB_ONLY
+            RecognitionRevealDecisionState.STATIC_RESULT -> RecognitionDeliveryMode.STATIC_RESULT
+            else -> null
+        }
+        val eligibility = when (deliveryMode) {
+            RecognitionDeliveryMode.STATIC_RESULT -> RecognitionRevealEligibility.STATIC_RESULT
+            RecognitionDeliveryMode.FULL_REVEAL,
+            RecognitionDeliveryMode.ORB_ONLY -> policyEligibility
+            null -> policyEligibility
+        }
 
         return RecognitionRevealHandoff(
             key = key,
@@ -301,6 +328,12 @@ object RecognitionRevealHandoffFactory {
             photoContentVersion = image.photoIdentity?.photoContentVersion ?: 0L,
             photoIdentity = image.photoIdentity,
             recognitionSnapshotId = recognitionSnapshotId,
+            deliveryMode = deliveryMode ?: when (eligibility) {
+                RecognitionRevealEligibility.FULL_REVEAL -> RecognitionDeliveryMode.FULL_REVEAL
+                RecognitionRevealEligibility.STATIC_RESULT,
+                RecognitionRevealEligibility.PHOTO_ONLY -> RecognitionDeliveryMode.STATIC_RESULT
+                RecognitionRevealEligibility.TITLE_FADE_ONLY -> RecognitionDeliveryMode.ORB_ONLY
+            },
         )
     }
 

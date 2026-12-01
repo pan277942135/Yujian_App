@@ -12,6 +12,7 @@ enum class RecognitionRevealDecisionState {
     WAITING_SLIMSAM,
     WAITING_BOTH,
     WAITING_PSTAR_PATH,
+    WAITING_ORB_ONLY_RETURN_PATH,
     FISH_FOCUS_READY,
     ORB_ONLY_READY,
     STATIC_RESULT,
@@ -47,6 +48,8 @@ object RecognitionRevealDecisionGate {
         contourClosed: Boolean = false,
         pStarPathReady: Boolean = false,
         pStarPathTerminalUnavailable: Boolean = false,
+        orbOnlyReturnPathReady: Boolean = false,
+        orbOnlyReturnPathTerminalUnavailable: Boolean = false,
         highConfidenceResult: Boolean = true,
     ): RecognitionRevealDecisionState {
         if (!identityCurrent || classifier == RecognitionClassifierTaskState.CANCELLED) {
@@ -66,10 +69,16 @@ object RecognitionRevealDecisionGate {
             else RecognitionRevealDecisionState.WAITING_BOTH
         }
         if (!subjectTerminal) return RecognitionRevealDecisionState.WAITING_SLIMSAM
-        if (subject != SubjectStatus.READY || !maskTrusted || !contourValid) {
-            return RecognitionRevealDecisionState.ORB_ONLY_READY
+        if (subject != SubjectStatus.READY || !maskTrusted) {
+            return when {
+                orbOnlyReturnPathReady -> RecognitionRevealDecisionState.ORB_ONLY_READY
+                orbOnlyReturnPathTerminalUnavailable -> RecognitionRevealDecisionState.STATIC_RESULT
+                else -> RecognitionRevealDecisionState.WAITING_ORB_ONLY_RETURN_PATH
+            }
         }
-        if (!contourClosed || pStarPathTerminalUnavailable) return RecognitionRevealDecisionState.ORB_ONLY_READY
+        if (!contourValid || !contourClosed || pStarPathTerminalUnavailable) {
+            return RecognitionRevealDecisionState.STATIC_RESULT
+        }
         if (!pStarPathReady) return RecognitionRevealDecisionState.WAITING_PSTAR_PATH
         return RecognitionRevealDecisionState.FISH_FOCUS_READY
     }

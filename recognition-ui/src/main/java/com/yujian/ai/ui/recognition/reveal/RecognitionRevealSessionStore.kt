@@ -3,6 +3,7 @@ package com.yujian.ai.ui.recognition.reveal
 import androidx.lifecycle.ViewModel
 import com.yujian.ai.ui.recognition.result.resultSpeciesDisplayName
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,6 +26,7 @@ import com.yujian.ai.recognition.domain.ModelBundleIdentity as FrozenModelBundle
 import com.yujian.ai.recognition.domain.ModelIdentity as FrozenModelIdentity
 import com.yujian.ai.recognition.domain.PStarGeometry as FrozenPStarGeometry
 import com.yujian.ai.recognition.domain.RecognitionOutcome as FrozenRecognitionOutcome
+import com.yujian.ai.recognition.domain.RecognitionDeliveryMode
 import com.yujian.ai.recognition.domain.RecognitionResultSnapshot as FrozenRecognitionResultSnapshot
 import com.yujian.ai.recognition.domain.RecognitionSnapshotCommitter
 import com.yujian.ai.recognition.domain.SnapshotCommitStatus
@@ -36,6 +38,9 @@ import com.yujian.ai.ui.waterlight.core.RecognitionOrbOnlyReturnPathSnapshot
 import com.yujian.ai.ui.waterlight.core.RecognitionSceneIdentity
 import com.yujian.ai.ui.waterlight.core.RecognitionPathBindingCommitReceipt
 import com.yujian.ai.ui.waterlight.core.RecognitionSceneOwnerTransferReceipt
+import com.yujian.ai.ui.waterlight.core.RecognitionGateId
+import com.yujian.ai.ui.waterlight.core.RecognitionGateRunSnapshot
+import com.yujian.ai.ui.waterlight.core.RecognitionGateRunStatus
 import com.yujian.ai.ui.waterlight.core.WaterLightPathPoint
 import java.security.MessageDigest
 
@@ -68,6 +73,9 @@ data class RecognitionRevealSessionSnapshot(
     val handoffFreezePathBound: Boolean? = null,
     val pStarPathTerminalUnavailable: Boolean = false,
     val pStarPathFailureReason: String? = null,
+    val orbOnlyReturnPathTerminalUnavailable: Boolean = false,
+    val orbOnlyReturnPathFailureReason: String? = null,
+    val snapshotCommitRejectionReason: String? = null,
     val attemptStartedUptimeMs: Long = 0L,
     val handoff: RecognitionRevealHandoff? = null,
     val highConfidenceResult: Boolean = false,
@@ -81,6 +89,14 @@ data class RecognitionRevealSessionSnapshot(
             hasBoundPath = fishPathSnapshot?.isValid() == true,
             terminalUnavailable = pStarPathTerminalUnavailable,
         )
+
+    val deliveryMode: RecognitionDeliveryMode?
+        get() = when (revealDecision) {
+            RecognitionRevealDecisionState.FISH_FOCUS_READY -> RecognitionDeliveryMode.FULL_REVEAL
+            RecognitionRevealDecisionState.ORB_ONLY_READY -> RecognitionDeliveryMode.ORB_ONLY
+            RecognitionRevealDecisionState.STATIC_RESULT -> RecognitionDeliveryMode.STATIC_RESULT
+            else -> null
+        }
 }
 
 fun RecognitionRevealSessionSnapshot.matches(key: RecognitionRevealKey): Boolean =
@@ -302,6 +318,7 @@ class RecognitionRevealSessionStore : ViewModel() {
 
     private var resultTransactionRevision = 0L
     private var resultTransactionTokenSequence = 0L
+    private var lastSnapshotCommitRejectionReason: String? = null
     private val preparedResultTransactions = linkedMapOf<String, PendingStoreResultTransaction>()
     private val preparedSceneOwnerTransfers = linkedMapOf<String, PendingStoreSceneOwnerTransfer>()
     private val transactionInDoubtAttempts = mutableSetOf<String>()
@@ -787,9 +804,10 @@ class RecognitionRevealSessionStore : ViewModel() {
         ) return false
         if (current.orbOnlyReturnPathSnapshot == route) return true
         if (current.handoff != null) return false
-        snapshot = current.copy(
-            orbOnlyReturnPathSnapshot = route,
-            revealDecision = decisionFor(current),
+        val candidate = current.copy(orbOnlyReturnPathSnapshot = route)
+        snapshot = candidate.copy(
+            handoff = rebuildHandoff(candidate),
+            revealDecision = decisionFor(candidate),
         )
         return true
     }
@@ -811,6 +829,94 @@ class RecognitionRevealSessionStore : ViewModel() {
         )
         return true
     }
+
+    /** A branch-specific P* gate may end before the shared 60s Model Attempt deadline. */
+    @Synchronized
+    fun markPStarTerminalUnavailable(
+        key: RecognitionRevealKey,
+        gateTerminal: RecognitionGateRunSnapshot,
+        nowUptimeMs: Long,
+    ): Boolean {
+        val current = snapshot?.takeIf { it.matches(key) } ?: return false
+        if (!isCurrentTerminalGate(current, gateTerminal, RecognitionGateId.MASK_CONTOUR_PSTAR, nowUptimeMs) ||
+            current.fishPathSnapshot?.isValid() == true || current.handoff != null ||
+            current.committedResultSnapshot != null
+        ) return false
+        if (current.pStarPathTerminalUnavailable) return false
+        val reason = "${gateTerminal.status.name}:${gateTerminal.failureCode}"
+        val candidate = current.copy(
+            pStarPathTerminalUnavailable = true,
+            pStarPathFailureReason = reason,
+        )
+        val updated = candidate.copy(revealDecision = decisionFor(candidate))
+        snapshot = updated
+        Log.i(
+            "RecognitionDeliveryMode",
+            "PSTAR_TERMINAL_UNAVAILABLE sessionId=${key.recognitionSessionId} attemptId=${key.recognitionAttemptId} " +
+                "imageId=${current.image?.imageId} gateId=${gateTerminal.gateId.name} " +
+                "gateStart=${gateTerminal.startedAtUptimeMs} gateDeadline=${gateTerminal.deadlineUptimeMs} " +
+                "gateStatus=${gateTerminal.status.name} reason=$reason decisionBefore=${current.revealDecision} " +
+                "decisionAfter=${updated.revealDecision}",
+        )
+        return true
+    }
+
+    /** An OrbOnly route failure only affects the selected OrbOnly branch. */
+    @Synchronized
+    fun markOrbOnlyReturnPathTerminalUnavailable(
+        key: RecognitionRevealKey,
+        gateTerminal: RecognitionGateRunSnapshot,
+        nowUptimeMs: Long,
+    ): Boolean {
+        val current = snapshot?.takeIf { it.matches(key) } ?: return false
+        if (current.revealDecision !in setOf(
+                RecognitionRevealDecisionState.WAITING_ORB_ONLY_RETURN_PATH,
+                RecognitionRevealDecisionState.ORB_ONLY_READY,
+            ) ||
+            !isCurrentTerminalGate(current, gateTerminal, RecognitionGateId.ORB_ONLY_RETURN_PATH, nowUptimeMs) ||
+            current.orbOnlyReturnPathSnapshot?.isValid() == true || current.handoff != null ||
+            current.committedResultSnapshot != null
+        ) return false
+        if (current.orbOnlyReturnPathTerminalUnavailable) return false
+        val reason = "${gateTerminal.status.name}:${gateTerminal.failureCode}"
+        val candidate = current.copy(
+            orbOnlyReturnPathTerminalUnavailable = true,
+            orbOnlyReturnPathFailureReason = reason,
+        )
+        val updated = candidate.copy(revealDecision = decisionFor(candidate))
+        snapshot = updated
+        Log.i(
+            "RecognitionDeliveryMode",
+            "ORB_ONLY_GATE_EXPIRED sessionId=${key.recognitionSessionId} attemptId=${key.recognitionAttemptId} " +
+                "imageId=${current.image?.imageId} gateId=${gateTerminal.gateId.name} " +
+                "gateStart=${gateTerminal.startedAtUptimeMs} gateDeadline=${gateTerminal.deadlineUptimeMs} " +
+                "gateStatus=${gateTerminal.status.name} reason=$reason decisionBefore=${current.revealDecision} " +
+                "decisionAfter=${updated.revealDecision}",
+        )
+        return true
+    }
+
+    private fun isCurrentTerminalGate(
+        current: RecognitionRevealSessionSnapshot,
+        terminal: RecognitionGateRunSnapshot,
+        expectedGate: RecognitionGateId,
+        nowUptimeMs: Long,
+    ): Boolean {
+        val image = current.image ?: return false
+        val identity = terminal.identity
+        val expectedPhotoIdentity = image.photoIdentity?.canonicalPixelSha256 ?: image.photoSha256
+        val terminalStatus = terminal.status in setOf(RecognitionGateRunStatus.EXPIRED, RecognitionGateRunStatus.FAILED)
+        val hasFailureEvidence = !terminal.failureCode.isNullOrBlank() && terminal.lastEventSequence > 0L
+        val deadlineEvidence = terminal.startedAtUptimeMs >= 0L && terminal.deadlineUptimeMs > terminal.startedAtUptimeMs &&
+            (terminal.status != RecognitionGateRunStatus.EXPIRED || nowUptimeMs >= terminal.deadlineUptimeMs)
+        return terminal.gateId == expectedGate && terminalStatus && hasFailureEvidence && deadlineEvidence &&
+            terminal.identity.attemptId == keyAttemptId(current) &&
+            identity.recognitionSessionId == current.recognitionSessionId && identity.photoId == image.imageId &&
+            identity.photoIdentityHash == expectedPhotoIdentity
+    }
+
+    private fun keyAttemptId(current: RecognitionRevealSessionSnapshot): String =
+        current.recognitionAttemptId.orEmpty()
 
     private fun acceptPendingFishPathIfReady(
         candidate: RecognitionRevealSessionSnapshot,
@@ -1084,7 +1190,10 @@ class RecognitionRevealSessionStore : ViewModel() {
                 outcome = FrozenRecognitionOutcome.CLASSIFICATION_FAILED,
                 snapshotId = requireNotNull(failedCandidate.commitCandidateSnapshotId),
             )
-            snapshot = failedCandidate.copy(committedResultSnapshot = frozenFailure)
+            snapshot = failedCandidate.copy(
+                committedResultSnapshot = frozenFailure,
+                snapshotCommitRejectionReason = if (frozenFailure == null) lastSnapshotCommitRejectionReason else null,
+            )
             return null
         }
         val existingHandoff = current.handoff?.takeIf {
@@ -1197,6 +1306,7 @@ class RecognitionRevealSessionStore : ViewModel() {
             fishPathSnapshot = current.fishPathSnapshot,
             orbOnlyReturnPathSnapshot = orbOnlyPath,
             pStarPathTerminalUnavailable = current.pStarPathState == RecognitionPStarPathState.PSTAR_TERMINAL_UNAVAILABLE,
+            orbOnlyReturnPathTerminalUnavailable = current.orbOnlyReturnPathTerminalUnavailable,
             frozenRevealDecision = decision,
             recognitionSnapshotId = snapshotId,
         )
@@ -1212,16 +1322,20 @@ class RecognitionRevealSessionStore : ViewModel() {
             ))
             return null
         }
-        val readyStatus = if (handoff.eligibility == RecognitionRevealEligibility.STATIC_RESULT) {
-            RecognitionHandoffTransactionStatus.NON_ANIMATED_RESULT_READY
-        } else RecognitionHandoffTransactionStatus.HANDOFF_READY
+        val readyStatus = when (handoff.deliveryMode) {
+            RecognitionDeliveryMode.STATIC_RESULT -> RecognitionHandoffTransactionStatus.NON_ANIMATED_RESULT_READY
+            RecognitionDeliveryMode.FULL_REVEAL,
+            RecognitionDeliveryMode.ORB_ONLY -> RecognitionHandoffTransactionStatus.HANDOFF_READY
+        }
         val frozen = createAndCommitSnapshot(
             candidate.copy(commitCandidateSnapshotId = snapshotId),
             result,
             handoff,
-            if (handoff.eligibility == RecognitionRevealEligibility.FULL_REVEAL) {
-                FrozenRecognitionOutcome.FULL_REVEAL
-            } else FrozenRecognitionOutcome.ORB_ONLY,
+            when (handoff.deliveryMode) {
+                RecognitionDeliveryMode.FULL_REVEAL -> FrozenRecognitionOutcome.FULL_REVEAL
+                RecognitionDeliveryMode.ORB_ONLY -> FrozenRecognitionOutcome.ORB_ONLY
+                RecognitionDeliveryMode.STATIC_RESULT -> FrozenRecognitionOutcome.STATIC_RESULT
+            },
             snapshotId,
         )
         if (frozen == null) {
@@ -1233,7 +1347,7 @@ class RecognitionRevealSessionStore : ViewModel() {
                     "RecognitionSnapshotCommitter.commitOnce",
                     current.resultHandoffState.lastEventSequence,
                 ),
-            ))
+            ), snapshotCommitRejectionReason = lastSnapshotCommitRejectionReason)
             return null
         }
         snapshot = candidate.copy(
@@ -1242,6 +1356,7 @@ class RecognitionRevealSessionStore : ViewModel() {
             handoffFreezeAtUptimeMs = handoffTimestampUptimeMs,
             handoffFreezePathBound = current.fishPathSnapshot != null,
             committedResultSnapshot = frozen,
+            snapshotCommitRejectionReason = null,
             commitCandidateSnapshotId = snapshotId,
             resultHandoffState = candidate.resultHandoffState.copy(
                 transactionStatus = readyStatus,
@@ -1263,9 +1378,30 @@ class RecognitionRevealSessionStore : ViewModel() {
         outcome: FrozenRecognitionOutcome,
         snapshotId: String,
     ): FrozenRecognitionResultSnapshot? {
-        val image = source.image ?: return null
-        val photoIdentity = image.photoIdentity?.takeIf(PhotoIdentity::isValid) ?: return null
-        if (handoff != null && handoff.recognitionSnapshotId != snapshotId) return null
+        lastSnapshotCommitRejectionReason = null
+        fun reject(reason: String): FrozenRecognitionResultSnapshot? {
+            lastSnapshotCommitRejectionReason = reason
+            Log.e(
+                "RecognitionSnapshotCommit",
+                "SNAPSHOT_COMMIT_REJECTED sessionId=${source.recognitionSessionId} " +
+                    "attemptId=${source.recognitionAttemptId} imageId=${source.image?.imageId} " +
+                    "snapshotId=$snapshotId reason=$reason",
+            )
+            return null
+        }
+        Log.i(
+            "RecognitionSnapshotCommit",
+            "SNAPSHOT_COMMIT_STARTED sessionId=${source.recognitionSessionId} " +
+                "attemptId=${source.recognitionAttemptId} imageId=${source.image?.imageId} " +
+                "deliveryMode=${handoff?.deliveryMode} maskStatus=${source.subjectResult.status} " +
+                "maskSha256=${source.subjectResult.maskSha256} " +
+                "contourStatus=${source.subjectGeometry?.contour?.lastOrNull()?.let { if (it.closesContour) "CLOSED" else "OPEN" } ?: "UNAVAILABLE"} " +
+                "pStarState=${source.pStarPathState} fishPathId=${handoff?.fishPathSnapshot?.fishPathId} " +
+                "orbOnlyPathId=${handoff?.orbOnlyReturnPathSnapshot?.pathId} snapshotId=$snapshotId",
+        )
+        val image = source.image ?: return reject("PHOTO_MISSING")
+        val photoIdentity = image.photoIdentity?.takeIf(PhotoIdentity::isValid) ?: return reject("PHOTO_IDENTITY_INVALID")
+        if (handoff != null && handoff.recognitionSnapshotId != snapshotId) return reject("HANDOFF_SNAPSHOT_ID_MISMATCH")
         val prediction = result.prediction
         val contour = source.subjectGeometry?.contour.orEmpty()
         val contourSha = contour.takeIf { it.isNotEmpty() }?.let { segments ->
@@ -1281,10 +1417,10 @@ class RecognitionRevealSessionStore : ViewModel() {
         }
         val trustedMask = handoff?.geometryTrustState == RecognitionGeometryTrustState.TRUSTED_MASK &&
             source.subjectResult.maskSha256.isSha256()
-        val path = handoff?.fishPathSnapshot?.takeIf { outcome == FrozenRecognitionOutcome.FULL_REVEAL }
+        val path = handoff?.fishPathSnapshot?.takeIf { outcome != FrozenRecognitionOutcome.ORB_ONLY }
         val sourcePStar = handoff?.subjectAnchorNormalizedSource
         val viewportPStar = handoff?.processingSubjectAnchor
-        val pStar = if (outcome == FrozenRecognitionOutcome.FULL_REVEAL && sourcePStar != null &&
+        val pStar = if (outcome != FrozenRecognitionOutcome.ORB_ONLY && sourcePStar != null &&
             viewportPStar != null && handoff.contactPointGeometryVersion > 0L
         ) FrozenPStarGeometry(
             sourceX = sourcePStar.x,
@@ -1298,11 +1434,11 @@ class RecognitionRevealSessionStore : ViewModel() {
                 pathId = snapshot.fishPathId,
                 contentSha256 = snapshot.snapshotSha256.ifBlank { snapshot.calculateContentSha256() },
                 geometryVersion = snapshot.geometryVersion,
-                photoIdentity = snapshot.photoIdentity ?: return null,
+                photoIdentity = snapshot.photoIdentity ?: return reject("FISH_PATH_PHOTO_IDENTITY_MISSING"),
             )
         }
         val detectorRun = result.detectorRun
-        val detectorSha = detectorRun.onnxSha256.takeIf(String::isSha256) ?: return null
+        val detectorSha = detectorRun.onnxSha256.takeIf(String::isSha256) ?: return reject("DETECTOR_MODEL_SHA256_INVALID")
         val classifierSha = prediction?.modelSha256?.takeIf(String::isSha256)
             ?: FishRecognitionEngine.FROZEN_CLASSIFIER_SHA256
         val geometryModels = source.subjectResult.geometry?.modelSha256.orEmpty()
@@ -1313,7 +1449,7 @@ class RecognitionRevealSessionStore : ViewModel() {
         val candidate = FrozenRecognitionResultSnapshot.create(
             snapshotId = snapshotId,
             recognitionSessionId = source.recognitionSessionId,
-            attemptId = source.recognitionAttemptId ?: return null,
+            attemptId = source.recognitionAttemptId ?: return reject("ATTEMPT_IDENTITY_MISSING"),
             photoIdentity = photoIdentity,
             modelBundleIdentity = FrozenModelBundleIdentity(
                 detector = FrozenModelIdentity("DET_FISH", detectorRun.modelVersion, detectorSha),
@@ -1357,7 +1493,12 @@ class RecognitionRevealSessionStore : ViewModel() {
                 failureCode = source.subjectResult.errorCode,
             ),
             contourOutcome = FrozenContourOutcome(
-                terminalStatus = if (contour.lastOrNull()?.closesContour == true && trustedMask) "CLOSED" else "UNAVAILABLE",
+                terminalStatus = when {
+                    trustedMask && contour.lastOrNull()?.closesContour == true -> "CLOSED"
+                    contour.isNotEmpty() -> "OPEN"
+                    source.subjectResult.status == SubjectStatus.PROCESSING -> "PENDING"
+                    else -> "UNAVAILABLE"
+                },
                 closed = trustedMask && contour.lastOrNull()?.closesContour == true,
                 geometrySha256 = contourSha,
             ),
@@ -1369,10 +1510,17 @@ class RecognitionRevealSessionStore : ViewModel() {
         val commit = snapshotCommitter.commitOnce(candidate.attemptId, candidate)
         return when (commit.status) {
             SnapshotCommitStatus.COMMITTED,
-            SnapshotCommitStatus.ALREADY_COMMITTED -> commit.snapshot
+            SnapshotCommitStatus.ALREADY_COMMITTED -> commit.snapshot.also {
+                Log.i(
+                    "RecognitionSnapshotCommit",
+                    "SNAPSHOT_COMMIT_ACCEPTED sessionId=${source.recognitionSessionId} " +
+                        "attemptId=${source.recognitionAttemptId} snapshotId=${commit.snapshot?.snapshotId} " +
+                        "snapshotHash=${commit.snapshot?.contentHash} status=${commit.status.name}",
+                )
+            }
             SnapshotCommitStatus.CONFLICT,
             SnapshotCommitStatus.STALE_ATTEMPT,
-            SnapshotCommitStatus.INVALID -> null
+            SnapshotCommitStatus.INVALID -> reject("COMMIT_${commit.status.name}")
         }
     }
 
@@ -1932,6 +2080,7 @@ class RecognitionRevealSessionStore : ViewModel() {
             fishPathSnapshot = current.fishPathSnapshot,
                 orbOnlyReturnPathSnapshot = current.orbOnlyReturnPathSnapshot,
             pStarPathTerminalUnavailable = current.pStarPathTerminalUnavailable,
+            orbOnlyReturnPathTerminalUnavailable = current.orbOnlyReturnPathTerminalUnavailable,
             frozenRevealDecision = handoff.revealDecision,
             recognitionSnapshotId = handoff.recognitionSnapshotId,
         )
@@ -1976,6 +2125,13 @@ class RecognitionRevealSessionStore : ViewModel() {
                 path.pStarNormalizedSource == contact?.let { WaterLightPathPoint(it.x, it.y) }
         }
         val pStarPathReady = registeredPath != null
+        val registeredOrbOnlyPath = current.orbOnlyReturnPathSnapshot?.takeIf { path ->
+            image != null && path.isValid() && path.sessionId == current.recognitionSessionId &&
+                path.attemptId == current.recognitionAttemptId && path.imageId == image.imageId &&
+                path.photoSha256 == image.photoSha256 &&
+                path.photoContentVersion == (image.photoIdentity?.photoContentVersion ?: 0L) &&
+                path.photoIdentity == image.photoIdentity
+        }
         val effectiveSubjectStatus = RecognitionRevealDecisionGate.effectiveSubjectStatus(
             current.subjectResult.status,
             hasAuthoritativeGeometry = current.subjectGeometry != null,
@@ -1991,6 +2147,8 @@ class RecognitionRevealSessionStore : ViewModel() {
             contourClosed = contourClosed,
             pStarPathReady = pStarPathReady,
             pStarPathTerminalUnavailable = current.pStarPathTerminalUnavailable,
+            orbOnlyReturnPathReady = registeredOrbOnlyPath != null,
+            orbOnlyReturnPathTerminalUnavailable = current.orbOnlyReturnPathTerminalUnavailable,
             highConfidenceResult = current.highConfidenceResult,
         )
     }

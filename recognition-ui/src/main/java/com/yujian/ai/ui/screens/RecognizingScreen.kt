@@ -287,6 +287,8 @@ fun RecognizingScreen(
     onPhotoFrameRequested: (() -> Unit)? = null,
     onPhotoFrameCommitted: ((Long) -> Unit)? = null,
     onFinishedAccepted: (ProductionRecognitionResult) -> Boolean = { true },
+    initialRecognitionResult: ProductionRecognitionResult? = null,
+    initialSubjectResult: FishSubjectResult? = null,
 ) = RecognitionProcessingScene(
     image, onBack, recognize, generateSubject, onFinished, onFailure,
     phaseOverride, visualClockOverrideMs, motionPolicyOverride = motionPolicyOverride,
@@ -310,6 +312,8 @@ fun RecognizingScreen(
     onPhotoFrameRequested = onPhotoFrameRequested,
     onPhotoFrameCommitted = onPhotoFrameCommitted,
     onFinishedAccepted = onFinishedAccepted,
+    initialRecognitionResult = initialRecognitionResult,
+    initialSubjectResult = initialSubjectResult,
 )
 
 /** Presentation-only shell: it never changes detector, crop, classifier, or result semantics. */
@@ -348,6 +352,8 @@ fun RecognitionProcessingScene(
     onPhotoFrameRequested: (() -> Unit)? = null,
     onPhotoFrameCommitted: ((Long) -> Unit)? = null,
     onFinishedAccepted: (ProductionRecognitionResult) -> Boolean = { true },
+    initialRecognitionResult: ProductionRecognitionResult? = null,
+    initialSubjectResult: FishSubjectResult? = null,
 ) {
     val motionPolicy = motionPolicyOverride ?: rememberRecognitionMotionPolicy()
     val pageContext = LocalContext.current
@@ -436,7 +442,7 @@ fun RecognitionProcessingScene(
     var productionSceneStage by remember(sceneKey) { mutableStateOf(RecognitionSceneStage.PHOTO_STABLE) }
     var productionStageElapsedMs by remember(sceneKey) { mutableLongStateOf(0L) }
     var productionStageProgress by remember(sceneKey) { mutableFloatStateOf(0f) }
-    var assessment by remember(sceneKey) { mutableStateOf<FishInputAssessment?>(null) }
+    var assessment by remember(sceneKey) { mutableStateOf(initialRecognitionResult?.assessment) }
     var subjectBitmap by remember(sceneKey) { mutableStateOf<Bitmap?>(null) }
     var subjectBox by remember(sceneKey) { mutableStateOf<NormalizedFishBox?>(null) }
     var contour by remember(sceneKey) { mutableStateOf(emptyList<RecognitionContourSegment>()) }
@@ -455,8 +461,12 @@ fun RecognitionProcessingScene(
     var processingPhotoSnapshotForReveal by remember(sceneKey) {
         mutableStateOf<RecognitionProcessingPhotoSnapshot?>(null)
     }
-    var subjectResult by remember(sceneKey) { mutableStateOf(FishSubjectResult(SubjectStatus.IDLE)) }
-    var finishedResult by remember(sceneKey) { mutableStateOf<ProductionRecognitionResult?>(null) }
+    var subjectResult by remember(sceneKey) {
+        mutableStateOf(initialSubjectResult ?: FishSubjectResult(SubjectStatus.IDLE))
+    }
+    var finishedResult by remember(sceneKey) {
+        mutableStateOf(initialRecognitionResult?.takeIf { it.ready })
+    }
     var pipelineError by remember(sceneKey) { mutableStateOf<Throwable?>(null) }
     var delivered by remember(sceneKey) { mutableStateOf(false) }
     var deliveryInProgress by remember(sceneKey) { mutableStateOf(false) }
@@ -578,6 +588,10 @@ fun RecognitionProcessingScene(
         contourClosed = contourClosed,
         pStarPathReady = pStarPathCandidateReady,
         pStarPathTerminalUnavailable = pStarPathTerminalUnavailable,
+        orbOnlyReturnPathReady = recognitionFullFlowOrchestrator?.sessionStore?.snapshot?.let { saved ->
+            saved.recognitionSessionId == recognitionSessionId && saved.recognitionAttemptId == recognitionAttemptId &&
+                saved.orbOnlyReturnPathSnapshot?.isValid() == true
+        } == true,
         highConfidenceResult = finishedResult?.let { resolveRecognitionUiState(it) == RecognitionUiState.RESULT_HIGH } == true,
         identityCurrent = !recognitionSessionId.isNullOrBlank() && !recognitionAttemptId.isNullOrBlank() &&
             !image?.imageId.isNullOrBlank() && !image?.photoSha256.isNullOrBlank(),
@@ -751,6 +765,9 @@ fun RecognitionProcessingScene(
         val selected = image ?: return@LaunchedEffect
         val primary = assessment?.primary ?: return@LaunchedEffect
         if (generateSubject == null && generateSubjectWithConfidence == null) return@LaunchedEffect
+        val restoredSubjectResult = subjectResult.takeIf {
+            it.status == SubjectStatus.READY || it.status == SubjectStatus.FAILED
+        }
         dispatchProductionEvent("MASK_PROCESSING_STARTED") { controller.onMaskProcessingStarted(sceneIdentity) }
         val slimSamUiStartedNs = SystemClock.elapsedRealtimeNanos()
         subjectBitmap = null; subjectBox = null; contour = emptyList(); trustedSubjectMask = false
@@ -771,7 +788,7 @@ fun RecognitionProcessingScene(
             "SLIMSAM_START session=${recognitionSessionId.orEmpty()} attempt=${recognitionAttemptId.orEmpty()} " +
                 "image=${selected.imageId} sha256=${selected.photoSha256} bbox=${primary.box} uptime_ms=$startedAtMs",
         )
-        val result = try {
+        val result = restoredSubjectResult ?: try {
             withTimeout(attemptDeadline.remainingMs(recognitionMonotonicNowMs())) {
                 val executeSubject: suspend () -> FishSubjectResult? = {
                     generateSubjectWithConfidence?.invoke(selected, primary.box, primary.confidence)
@@ -779,7 +796,7 @@ fun RecognitionProcessingScene(
                 }
                 val orchestrator = recognitionFullFlowOrchestrator
                 if (orchestrator == null) executeSubject()
-                else orchestrator.executeModelBoundary(sceneIdentity, RecognitionModelBranch.MODEL_PIPELINE) {
+                else orchestrator.executeModelBoundary(sceneIdentity, RecognitionModelBranch.SLIMSAM) {
                     check(controller.modelGates.detector == SceneResourceState.READY) {
                         "DETECTOR_NOT_VALID_BEFORE_SUBJECT_PIPELINE"
                     }
@@ -823,7 +840,7 @@ fun RecognitionProcessingScene(
             null
         }
         currentCoroutineContext().ensureActive()
-        if (attemptDeadline.isExpired(recognitionMonotonicNowMs())) {
+        if (restoredSubjectResult == null && attemptDeadline.isExpired(recognitionMonotonicNowMs())) {
             val failureCode = RecognitionAttemptFailureCode.SLIMSAM_TIMEOUT
             Log.e(
                 LOG_TAG,
@@ -1178,6 +1195,12 @@ fun RecognitionProcessingScene(
             return@LaunchedEffect
         }
         val selected = image
+        val restoredResult = finishedResult?.takeIf { it.ready }
+        if (restoredResult != null) {
+            assessment = restoredResult.assessment
+            realPhase = RecognitionPhase.RESULT
+            return@LaunchedEffect
+        }
         Log.i(
             LOG_TAG,
             "PIPELINE_START session=${recognitionSessionId.orEmpty()} attempt=${recognitionAttemptId.orEmpty()} " +
@@ -3635,6 +3658,7 @@ private fun createRecognitionEnergyProducerSnapshot(
         fishPathRegistrationAttempted && arrivalSnapshot != null -> RecognitionFishPathBindingStatus.PATH_IDENTITY_MISMATCH
         else -> RecognitionFishPathBindingStatus.WAITING_FOR_PATH_REGISTRATION
     }
+    val orbOnlyReturnPathSnapshot = ledger.exportOrbOnlyReturnPathSnapshot(frame)
     var decision = RecognitionRevealDecisionGate.decide(
         classifier = classifier,
         subject = subjectStatus,
@@ -3644,6 +3668,7 @@ private fun createRecognitionEnergyProducerSnapshot(
         contourClosed = contourClosed,
         pStarPathReady = fishPathRegistered,
         pStarPathTerminalUnavailable = pStarUnavailable,
+        orbOnlyReturnPathReady = orbOnlyReturnPathSnapshot?.isValid() == true,
         highConfidenceResult = highConfidenceResult,
     )
     val fishEnergyAllowed = decision == RecognitionRevealDecisionState.FISH_FOCUS_READY && maskTrusted && fishPathRegistered
@@ -3727,11 +3752,11 @@ private fun createRecognitionEnergyProducerSnapshot(
                 } else {
                     // Ledger registration can lag the callback that supplies measured Photo
                     // geometry. Keep waiting until the real Attempt deadline or explicit error.
-                    decision = if (pStarDeadlineExpired) RecognitionRevealDecisionState.ORB_ONLY_READY
+                    decision = if (pStarDeadlineExpired) RecognitionRevealDecisionState.STATIC_RESULT
                     else RecognitionRevealDecisionState.WAITING_PSTAR_PATH
                 }
             } else if (decision == RecognitionRevealDecisionState.FISH_FOCUS_READY) {
-                decision = if (pStarDeadlineExpired) RecognitionRevealDecisionState.ORB_ONLY_READY
+                decision = if (pStarDeadlineExpired) RecognitionRevealDecisionState.STATIC_RESULT
                 else RecognitionRevealDecisionState.WAITING_PSTAR_PATH
             }
         }
@@ -3755,11 +3780,11 @@ private fun createRecognitionEnergyProducerSnapshot(
                     eventPathGeometryVersion = fishPathSnapshot?.geometryVersion
                     eventContact = fishPathSnapshot?.pStarNormalizedSource
                 } else {
-                    decision = if (pStarDeadlineExpired) RecognitionRevealDecisionState.ORB_ONLY_READY
+                    decision = if (pStarDeadlineExpired) RecognitionRevealDecisionState.STATIC_RESULT
                     else RecognitionRevealDecisionState.WAITING_PSTAR_PATH
                 }
             } else if (fishEnergyAllowed) {
-                decision = if (pStarDeadlineExpired) RecognitionRevealDecisionState.ORB_ONLY_READY
+                decision = if (pStarDeadlineExpired) RecognitionRevealDecisionState.STATIC_RESULT
                 else RecognitionRevealDecisionState.WAITING_PSTAR_PATH
             }
             if (decision == RecognitionRevealDecisionState.ORB_ONLY_READY) {
@@ -3789,7 +3814,6 @@ private fun createRecognitionEnergyProducerSnapshot(
             pathContactPointNormalizedSource = eventContact,
         )
     }
-    val orbOnlyReturnPathSnapshot = ledger.exportOrbOnlyReturnPathSnapshot(frame)
     return RecognitionEnergyProducerSnapshot(
         decision = decision,
         event = event,

@@ -12,12 +12,15 @@ import com.yujian.ai.ui.waterlight.core.RecognitionSceneStage
 import java.util.concurrent.atomic.AtomicLong
 
 /** Uses the real Gate tracker and production producer receipts with a deterministic JVM clock. */
-internal class RecognitionV12GateHarness(private val fixture: RecognitionV12TestFixture) {
+internal class RecognitionV12GateHarness(
+    private val fixture: RecognitionV12TestFixture,
+    private val orchestrator: RecognitionFullFlowOrchestrator = fixture.orchestrator,
+) {
     val tracker = RecognitionGateDeadlineTracker(fixture.identity.attemptId)
     private val sequence = AtomicLong(0L)
 
     init {
-        fixture.orchestrator.setGatePort(
+        orchestrator.setGatePort(
             RecognitionOrchestratorGatePort(
                 arm = { id, blocks -> arm(id, blocks) },
                 acceptProducerReceipt = ::acceptProducerReceipt,
@@ -26,12 +29,13 @@ internal class RecognitionV12GateHarness(private val fixture: RecognitionV12Test
                     val now = fixture.clock.get()
                     tracker.markFailed(id, code, RecognitionGateEvent(code, sequence.incrementAndGet(), gateIdentity()), now)
                 },
+                snapshot = { id -> tracker.snapshot(fixture.clock.get()).gates[id] },
             ),
         )
-        fixture.controller.setGateProducerObserver(fixture.orchestrator::publishGateProducerEvent)
+        fixture.controller.setGateProducerObserver(orchestrator::publishGateProducerEvent)
         fixture.controller.setStageEventObserver { event ->
             if (event.action == com.yujian.ai.ui.waterlight.core.RecognitionSceneStageEventAction.ENTERED) {
-                stageGate(event.stage)?.let { fixture.orchestrator.armGate(it) }
+                stageGate(event.stage)?.let { orchestrator.armGate(it) }
             }
         }
         fixture.controller.setStageAdvanceAuthorizer { stage, _ ->

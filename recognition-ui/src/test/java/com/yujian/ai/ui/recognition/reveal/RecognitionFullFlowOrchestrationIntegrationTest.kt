@@ -80,6 +80,32 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
     }
 
     @Test
+    fun duplicateModelBranchSubmissionCannotRepeatAnAttemptInference() = runBlocking {
+        val fixture = RecognitionV12TestFixture.create()
+        assertDetectorReady(fixture)
+        var invocationCount = 0
+        assertEquals(
+            "TEST_FIXTURE_DETECTOR",
+            fixture.orchestrator.executeModelBoundary(fixture.identity, RecognitionModelBranch.DETECTOR) {
+                invocationCount += 1
+                "TEST_FIXTURE_DETECTOR"
+            },
+        )
+
+        val duplicate = runCatching {
+            fixture.orchestrator.executeModelBoundary(fixture.identity, RecognitionModelBranch.DETECTOR) {
+                invocationCount += 1
+                "TEST_FIXTURE_DUPLICATE_DETECTOR"
+            }
+        }.exceptionOrNull()
+
+        assertTrue(duplicate is StaleRecognitionAttemptException)
+        assertTrue(duplicate?.message.orEmpty().contains("MODEL_BRANCH_ALREADY_CLAIMED:DETECTOR:READY"))
+        assertEquals(1, invocationCount)
+        assertEquals(RecognitionModelBranchStatus.READY, fixture.orchestrator.modelBranchStatus(RecognitionModelBranch.DETECTOR))
+    }
+
+    @Test
     fun classifierEncoderAndDecoderCannotStartBeforeDetectorIsValid() = runBlocking {
         val fixture = RecognitionV12TestFixture.create()
         var operationCount = 0
@@ -232,7 +258,9 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
         assertFalse(b.orchestrator.consumeResultHandoff(a.identity, aEvent).accepted)
         assertEquals("TEST_FIXTURE:attempt-B", store.snapshot?.recognitionAttemptId)
         assertTrue(store.snapshot?.fishPathSnapshot == null)
-        assertTrue(store.snapshot?.orbOnlyReturnPathSnapshot == null)
+        val bOrbOnlyPath = requireNotNull(store.snapshot?.orbOnlyReturnPathSnapshot)
+        assertEquals(b.identity.attemptId, bOrbOnlyPath.attemptId)
+        assertEquals(b.identity.imageId, bOrbOnlyPath.imageId)
 
         val c = RecognitionV12TestFixture.create(
             sessionId = a.key.recognitionSessionId,
@@ -671,7 +699,10 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
             contactPointNormalizedSource = mask.pStar,
         ))
         val maskPathId = requireNotNull(ledger.pathId(pathStageFrame, mask.maskSha256, mask.maskVersion, mask.pStar))
-        assertTrue(gates.arm(RecognitionGateId.REVEAL_DECISION))
+        assertNotNull(
+            "the Orchestrator should already own the reveal-decision Gate",
+            gates.tracker.snapshot(fixture.clock.get()).gates[RecognitionGateId.REVEAL_DECISION],
+        )
         assertTrue(fixture.controller.onFishContactPathAvailable(
             pathId = maskPathId,
             maskSha256 = mask.maskSha256,
