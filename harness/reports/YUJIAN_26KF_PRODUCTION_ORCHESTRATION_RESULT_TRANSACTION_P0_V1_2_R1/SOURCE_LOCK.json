@@ -1,0 +1,387 @@
+{
+  "schema_version": "1.0",
+  "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
+  "parent_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
+  "repository": "pan277942135/Yujian_App",
+  "branch": "main",
+  "main_head_sha": "421949ffd572021fe5f82c6faa4957140f5f835c",
+  "origin_main_sha": "421949ffd572021fe5f82c6faa4957140f5f835c",
+  "main_equals_origin_main": true,
+  "worktree_clean_before_lock": false,
+  "worktree_note": "Tracked product tree clean. Existing untracked V1.2 reports, Python __pycache__ output and work/v12-tmp scratch were preserved; no uncommitted production source was present.",
+  "control_plane_revision": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
+  "admission_checkpoint_sha": "421949ffd572021fe5f82c6faa4957140f5f835c",
+  "remote_control_plane_admission": {
+    "run_id": "46609899687",
+    "head_sha": "421949ffd572021fe5f82c6faa4957140f5f835c",
+    "status": "PASS",
+    "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46609899687"
+  },
+  "task_baseline_sha": "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8",
+  "product_source_baseline_sha": "400c614f62adf562e40693371732cf51faab8340",
+  "v1_2_product_commit": "400c614f62adf562e40693371732cf51faab8340",
+  "protected_production_path_commits_after_product_baseline": [],
+  "protected_source_files": [
+    {
+      "path": "app/src/main/java/com/yujian/ai/YujianApp.kt",
+      "baseline_size_bytes": 164012,
+      "baseline_sha256": "590874e3cfaefc7f1330b2e9233be8b82351b6fe5e04ff4cbb05779d4a0129c2",
+      "current_size_bytes": 164012,
+      "current_sha256": "590874e3cfaefc7f1330b2e9233be8b82351b6fe5e04ff4cbb05779d4a0129c2",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "application-core/src/main/java/com/yujian/ai/ai/FishRecognitionPipeline.kt",
+      "baseline_size_bytes": 17241,
+      "baseline_sha256": "b8261adb1dc873c178637de83f2350e91030bdb788d4b7663b6409bb3ca673ee",
+      "current_size_bytes": 17241,
+      "current_sha256": "b8261adb1dc873c178637de83f2350e91030bdb788d4b7663b6409bb3ca673ee",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "application-core/src/main/java/com/yujian/ai/ai/RecognitionAttemptDeadline.kt",
+      "baseline_size_bytes": 1548,
+      "baseline_sha256": "82581bbf1058ee1b472cb9119415a74d6222578d3d86dc33316b89745b16db6a",
+      "current_size_bytes": 1548,
+      "current_sha256": "82581bbf1058ee1b472cb9119415a74d6222578d3d86dc33316b89745b16db6a",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-domain/src/main/kotlin/com/yujian/ai/recognition/domain/RecognitionResultSnapshot.kt",
+      "baseline_size_bytes": 11080,
+      "baseline_sha256": "3247f2773ed2109bb23becc99f616509636b56695cda753b7cfdd7e3664dc8a0",
+      "current_size_bytes": 11080,
+      "current_sha256": "3247f2773ed2109bb23becc99f616509636b56695cda753b7cfdd7e3664dc8a0",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-result-ui/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt",
+      "baseline_size_bytes": 54615,
+      "baseline_sha256": "fc70822179b11e30ff285cddf1d983d2282ada463c7036f0ffae063e4a349e70",
+      "current_size_bytes": 54615,
+      "current_sha256": "fc70822179b11e30ff285cddf1d983d2282ada463c7036f0ffae063e4a349e70",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionResultHandoffTransactionContracts.kt",
+      "baseline_size_bytes": 6562,
+      "baseline_sha256": "6a496de4a152b69eb79dc3c93352e75441b03079aff6fb5ffc1efa3c73f98e0b",
+      "current_size_bytes": 6562,
+      "current_sha256": "6a496de4a152b69eb79dc3c93352e75441b03079aff6fb5ffc1efa3c73f98e0b",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionResultRuntimeContracts.kt",
+      "baseline_size_bytes": 15077,
+      "baseline_sha256": "40c400cdc75057f580437ff71a37cef7cfb255a36e8bc8ff17b64480bc9a5b37",
+      "current_size_bytes": 15077,
+      "current_sha256": "40c400cdc75057f580437ff71a37cef7cfb255a36e8bc8ff17b64480bc9a5b37",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealDecisionGate.kt",
+      "baseline_size_bytes": 3676,
+      "baseline_sha256": "daba6e5b7d7789a8257600a4f58d3b2648c98745d2780b0f13ddf3629f670195",
+      "current_size_bytes": 3676,
+      "current_sha256": "daba6e5b7d7789a8257600a4f58d3b2648c98745d2780b0f13ddf3629f670195",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/waterlight/core/RecognitionGateDeadlineTracker.kt",
+      "baseline_size_bytes": 36729,
+      "baseline_sha256": "58c0ca2505770d7ca3fd5bc1fd0ff01198a2efaf091b5be879b1b67625cafe18",
+      "current_size_bytes": 36729,
+      "current_sha256": "58c0ca2505770d7ca3fd5bc1fd0ff01198a2efaf091b5be879b1b67625cafe18",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/waterlight/core/RecognitionPathBindingCommitCoordinator.kt",
+      "baseline_size_bytes": 4577,
+      "baseline_sha256": "a42523d65fa0187f8b4f886d79737557d5fb35766fac0cc12f933bfe04ed3dee",
+      "current_size_bytes": 4577,
+      "current_sha256": "a42523d65fa0187f8b4f886d79737557d5fb35766fac0cc12f933bfe04ed3dee",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/waterlight/core/RecognitionSceneAnimationController.kt",
+      "baseline_size_bytes": 146788,
+      "baseline_sha256": "2594cb2ca584153fe694745c88b44c114752034ff84b5f67365de67fd8098c58",
+      "current_size_bytes": 146788,
+      "current_sha256": "2594cb2ca584153fe694745c88b44c114752034ff84b5f67365de67fd8098c58",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/waterlight/core/RecognitionSceneFrame.kt",
+      "baseline_size_bytes": 21222,
+      "baseline_sha256": "0e97e906509f9028c94e9114b83cb153ee454c3812c4a9b3bc5fb39100c7ff97",
+      "current_size_bytes": 21222,
+      "current_sha256": "0e97e906509f9028c94e9114b83cb153ee454c3812c4a9b3bc5fb39100c7ff97",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionFullFlowOrchestrator.kt",
+      "baseline_size_bytes": 21761,
+      "baseline_sha256": "35e7dd490c1dec02fffad140af9063bcaf12bdfa54e2413c036033b0020cb538",
+      "current_size_bytes": 21761,
+      "current_sha256": "35e7dd490c1dec02fffad140af9063bcaf12bdfa54e2413c036033b0020cb538",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionResultHandoffCommitCoordinator.kt",
+      "baseline_size_bytes": 23028,
+      "baseline_sha256": "97001bb43b713d68f7ef61121e3e01eb22bb1eb9bb0401ab861a4eeac62478c0",
+      "current_size_bytes": 23028,
+      "current_sha256": "97001bb43b713d68f7ef61121e3e01eb22bb1eb9bb0401ab861a4eeac62478c0",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionResultHandoffConsumer.kt",
+      "baseline_size_bytes": 6858,
+      "baseline_sha256": "ddfc8974cae5c1b1619b38bdb3a42e7d471cc6b3d6cfd49eebcfa09b668c3bdc",
+      "current_size_bytes": 6858,
+      "current_sha256": "ddfc8974cae5c1b1619b38bdb3a42e7d471cc6b3d6cfd49eebcfa09b668c3bdc",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionResultRuntime.kt",
+      "baseline_size_bytes": 6735,
+      "baseline_sha256": "e6509e614d3ce4bd21117d0fdf8db797f6869c0bcd0ba6e5f9ff42b260cfbba1",
+      "current_size_bytes": 6735,
+      "current_sha256": "e6509e614d3ce4bd21117d0fdf8db797f6869c0bcd0ba6e5f9ff42b260cfbba1",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealHandoff.kt",
+      "baseline_size_bytes": 15766,
+      "baseline_sha256": "3d1edaad956fc8f8bb6e623b4daaaaeb47b524cbbbb39f7d8e5564aeeb8d9f3e",
+      "current_size_bytes": 15766,
+      "current_sha256": "3d1edaad956fc8f8bb6e623b4daaaaeb47b524cbbbb39f7d8e5564aeeb8d9f3e",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealPolicy.kt",
+      "baseline_size_bytes": 5518,
+      "baseline_sha256": "992a7dd96c05a8c33dc3cabdc096390430adb41ba91cbe987bbdbb5bb6713e7f",
+      "current_size_bytes": 5518,
+      "current_sha256": "992a7dd96c05a8c33dc3cabdc096390430adb41ba91cbe987bbdbb5bb6713e7f",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealSessionStore.kt",
+      "baseline_size_bytes": 109250,
+      "baseline_sha256": "b2f0726f7bfa758cac97214d78a7098d4090192fb5537947be710e27fc4db153",
+      "current_size_bytes": 109250,
+      "current_sha256": "b2f0726f7bfa758cac97214d78a7098d4090192fb5537947be710e27fc4db153",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/screens/RecognizingScreen.kt",
+      "baseline_size_bytes": 227819,
+      "baseline_sha256": "4564311a6f43d7cd957e30c2327f23745e63be86a677b96411b5937626c82d02",
+      "current_size_bytes": 227819,
+      "current_sha256": "4564311a6f43d7cd957e30c2327f23745e63be86a677b96411b5937626c82d02",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionFullFlowOrchestrationIntegrationTest.kt",
+      "baseline_size_bytes": 82853,
+      "baseline_sha256": "568595961117d538c8533190a6f4ae3bbae131042263116c186f91b49cfbc44a",
+      "current_size_bytes": 82853,
+      "current_sha256": "568595961117d538c8533190a6f4ae3bbae131042263116c186f91b49cfbc44a",
+      "unchanged_from_v1_2_product_parent": true
+    },
+    {
+      "path": "recognition-ui/src/test/java/com/yujian/ai/ui/recognition/reveal/RecognitionResultHandoffTransactionTest.kt",
+      "baseline_size_bytes": 20863,
+      "baseline_sha256": "75381320b34b49851472ce6eb9a36b9e898a6f98192155c991afa1162f8de5d7",
+      "current_size_bytes": 20863,
+      "current_sha256": "75381320b34b49851472ce6eb9a36b9e898a6f98192155c991afa1162f8de5d7",
+      "unchanged_from_v1_2_product_parent": true
+    }
+  ],
+  "frozen_model_assets": [
+    {
+      "apk_path": "assets/fish_detector_yolox_nano_v0_1.onnx",
+      "path": "app/src/main/assets/fish_detector_yolox_nano_v0_1.onnx",
+      "size_bytes": 3753998,
+      "sha256": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1",
+      "baseline_sha256": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/detector_metadata.json",
+      "path": "app/src/main/assets/detector_metadata.json",
+      "size_bytes": 3255235,
+      "sha256": "91482359627ba909ab9ba42a434d8d7f48090e1339eaef1da9f247aa9f0ccd28",
+      "baseline_sha256": "91482359627ba909ab9ba42a434d8d7f48090e1339eaef1da9f247aa9f0ccd28",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/recognition_pipeline_v1.json",
+      "path": "app/src/main/assets/recognition_pipeline_v1.json",
+      "size_bytes": 733,
+      "sha256": "c5183e2a3f2bdf0ef3d613060ea1cff6c3bd6b5d4d334920d4ab850f97b031cc",
+      "baseline_sha256": "c5183e2a3f2bdf0ef3d613060ea1cff6c3bd6b5d4d334920d4ab850f97b031cc",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/fish_classifier.tflite",
+      "path": "app/src/main/assets/fish_classifier.tflite",
+      "size_bytes": 6244908,
+      "sha256": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18",
+      "baseline_sha256": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/fish_classifier_v0_2.metadata.json",
+      "path": "app/src/main/assets/fish_classifier_v0_2.metadata.json",
+      "size_bytes": 909,
+      "sha256": "4f5ed860106dd213eef02081f92a8d53ef52cc4f8d63b34a2c67575b613bd01d",
+      "baseline_sha256": "4f5ed860106dd213eef02081f92a8d53ef52cc4f8d63b34a2c67575b613bd01d",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/class_map.json",
+      "path": "app/src/main/assets/class_map.json",
+      "size_bytes": 2705,
+      "sha256": "dcf7ef7b85e7a88fda6669cf5681e41413755a73d4367c2c90a5d5861bc95d5e",
+      "baseline_sha256": "dcf7ef7b85e7a88fda6669cf5681e41413755a73d4367c2c90a5d5861bc95d5e",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/tensor_contract.json",
+      "path": "app/src/main/assets/tensor_contract.json",
+      "size_bytes": 345,
+      "sha256": "78f74bd1deddfb4815e2a80db7ae83774abc10be4e68b822902172ed91c9fd1b",
+      "baseline_sha256": "78f74bd1deddfb4815e2a80db7ae83774abc10be4e68b822902172ed91c9fd1b",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/model_release_contract.json",
+      "path": "app/src/main/assets/model_release_contract.json",
+      "size_bytes": 1059,
+      "sha256": "0524b2c4b01b4ed411454f37491153799862e09b3b5da639fac84a83e2281e84",
+      "baseline_sha256": "0524b2c4b01b4ed411454f37491153799862e09b3b5da639fac84a83e2281e84",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/slimsam/vision_encoder_quantized.onnx",
+      "path": "app/src/main/assets/slimsam/vision_encoder_quantized.onnx",
+      "size_bytes": 8882165,
+      "sha256": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971",
+      "baseline_sha256": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+      "path": "app/src/main/assets/slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+      "size_bytes": 4903810,
+      "sha256": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2",
+      "baseline_sha256": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/slimsam/slimsam_model_manifest.json",
+      "path": "app/src/main/assets/slimsam/slimsam_model_manifest.json",
+      "size_bytes": 2607,
+      "sha256": "269f457e90a55a9e7947dd1e33d6b9151bb6dc86759cd95bde1d83202a08beb2",
+      "baseline_sha256": "269f457e90a55a9e7947dd1e33d6b9151bb6dc86759cd95bde1d83202a08beb2",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/slimsam/preprocessor_config.json",
+      "path": "app/src/main/assets/slimsam/preprocessor_config.json",
+      "size_bytes": 466,
+      "sha256": "225545a743c654e3c495ec6f545a0eaba57c8ba3fbbd8483b3cb1c0fc58db517",
+      "baseline_sha256": "225545a743c654e3c495ec6f545a0eaba57c8ba3fbbd8483b3cb1c0fc58db517",
+      "matches_v1_2_product_parent": true,
+      "matches_v1_1_manifest": true
+    }
+  ],
+  "frozen_scene_stages": [
+    {
+      "stage": "PHOTO_STABLE",
+      "minimum_ms": 0
+    },
+    {
+      "stage": "ORB_WAKE",
+      "minimum_ms": 350
+    },
+    {
+      "stage": "ORB_RELEASE",
+      "minimum_ms": 600
+    },
+    {
+      "stage": "PERIMETER_ARRIVAL",
+      "minimum_ms": 125
+    },
+    {
+      "stage": "PATH_TO_FISH",
+      "minimum_ms": 125
+    },
+    {
+      "stage": "CONTOUR_A",
+      "minimum_ms": 450
+    },
+    {
+      "stage": "CONTOUR_B",
+      "minimum_ms": 450
+    },
+    {
+      "stage": "CONTOUR_C",
+      "minimum_ms": 450
+    },
+    {
+      "stage": "FISH_GOLD_PEAK",
+      "minimum_ms": 1000
+    },
+    {
+      "stage": "ORB_RETURN",
+      "minimum_ms": 350
+    },
+    {
+      "stage": "ORB_TO_NAME",
+      "minimum_ms": 850
+    },
+    {
+      "stage": "SPECIES_NAME_REVEAL",
+      "minimum_ms": 800
+    },
+    {
+      "stage": "RESIDUE_SETTLE",
+      "minimum_ms": 450
+    }
+  ],
+  "frozen_total_scene_ms": 6000,
+  "frozen_model_attempt_deadline_ms": 60000,
+  "frozen_gate_deadlines_ms": {
+    "MASK_CONTOUR_PSTAR": 2000,
+    "ORB_ONLY_RETURN_PATH": 1500,
+    "MODEL_ATTEMPT": 60000,
+    "MAX_NON_MODEL_BLOCKED_WAIT_PER_ATTEMPT": 10000
+  },
+  "audit_findings": [
+    "V1.2 product code remains unchanged since 400c614f62adf562e40693371732cf51faab8340; post-parent commits only register the R1 contract, update validation/control-plane rules, and checkpoint state.",
+    "The existing RecognitionFullFlowOrchestrator is attempt-scoped and already mediates events, model boundaries, FishPath two-phase binding, Result Consumer commits, and Scene Owner transfer; R1 extends this owner rather than adding another flow.",
+    "RecognitionResultSnapshot.RecognitionOutcome currently lacks STATIC_RESULT. Its FULL_REVEAL and ORB_ONLY invariants are strict and must remain so.",
+    "RecognitionRevealSessionStore.completeAttempt maps every non-FULL_REVEAL handoff to RecognitionOutcome.ORB_ONLY. A low-confidence static handoff with pending or trusted Mask therefore violates the domain snapshot ORB_ONLY validator and cannot commit.",
+    "RecognitionRevealDecisionGate selects STATIC_RESULT immediately for a ready low-confidence classifier, but RecognitionRevealPolicy is a visual eligibility policy and does not express all three delivery modes or timeout fallback.",
+    "RecognitionRevealDecisionGate currently maps trusted-mask PStar terminal unavailability to ORB_ONLY_READY; Store navigation then waits for an OrbOnly return path that the PStar-failure branch does not own.",
+    "RecognitionRevealSessionStore.expirePendingPathBinding is correctly protected by the 60,000 ms Attempt deadline. YujianApp schedules its retry at the remaining Attempt deadline, so it does not enforce the separate 2,000 ms MASK_CONTOUR_PSTAR Gate.",
+    "The Gate tracker already owns original monotonic deadlines, retries, status receipts and nextDeadlineUptimeMs. The current Orchestrator Gate port lacks a unified delivery reconciliation callback for every SessionStore/terminal event.",
+    "ORB_ONLY_RETURN_PATH is an optional Gate; its failed terminal must be reconciled only when ORB_ONLY is selected. An unselected optional failure must not block FULL_REVEAL.",
+    "The existing Result Handoff Consumer/Commit Coordinator and Scene Owner transfer remain the transaction owners; R1 must preserve their two-endpoint atomic compensation behavior."
+  ],
+  "status": "SOURCE_LOCK_PASS_READ_ONLY_BASELINE_ESTABLISHED"
+}

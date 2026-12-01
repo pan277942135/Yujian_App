@@ -14,7 +14,7 @@ state_control:
 source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: "V1.2 COMPLETE: product source 400c614f62adf562e40693371732cf51faab8340; final Main checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8 passed exact-head Android CI Run 46604067888 and Control Plane Admission Run 46604067944; local all-module JVM 722/722, lint 0 errors, exact-source APK and Delivery ZIP CRC/embedded APK verified. V1.2 source history remains preserved. R1 is registered on Main from the V1.2 product parent; exact admission is pending on the state checkpoint."
+  evidence_status: "V1.2 COMPLETE: product source 400c614f62adf562e40693371732cf51faab8340; final Main checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8 passed exact-head Android CI Run 46604067888 and Control Plane Admission Run 46604067944; local all-module JVM 722/722, lint 0 errors, exact-source APK and Delivery ZIP CRC/embedded APK verified. V1.2 source history remains preserved. R1 is registered on Main from the V1.2 product parent. Local and remote exact-head Admission passed at 421949ffd572021fe5f82c6faa4957140f5f835c (Run 46609899687); Source Lock confirms 22 protected files and all 12 frozen model assets match product parent 400c614f62adf562e40693371732cf51faab8340."
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
@@ -204,13 +204,22 @@ apk_and_evidence:
     apk_sha256: "01a869c6c4f9eecdf8cf2a31582adb7e40605885bb28ba77deb98bade1975700"
     delivery_zip_sha256: "338a854cbf26e157e403a5bc3db786bb150b6195f5150b907ba7bb663690e80b"
 
+  r1_control_plane_admission:
+    status: PASS
+    exact_checkpoint_sha: "421949ffd572021fe5f82c6faa4957140f5f835c"
+    product_parent_sha: "400c614f62adf562e40693371732cf51faab8340"
+    local_result: CONTROL_PLANE_ADMISSION_PASS
+    remote_run_id: "46609899687"
+    remote_url: https://github.com/pan277942135/Yujian_App/actions/runs/46609899687
+    source_lock: PASS_22_SOURCE_FILES_12_MODEL_ASSETS_UNCHANGED
+
 current_work:
   id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   phase: P6
   task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   exact_head: bdfa36f2071b6d60f17a1519dc4d0294dfd271fe
   status: RUNNING
-  stage: R1_CONTROL_PLANE_ADMISSION_PENDING
+  stage: R1_SOURCE_LOCK_COMPLETE_IMPLEMENTATION_PENDING
   requested_task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   requested_task_title: 生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复
     × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1
@@ -242,9 +251,9 @@ current_work:
     android_ci_run_id: '46604067888'
     control_plane_admission_run_id: '46604067944'
   blockers: []
-  next_action: Commit a state-only R1 checkpoint on Main with the registered control-plane
-    SHA as source/control-plane revision, push it, then run the required six-layer
-    Admission before source-lock or production-code work.
+  next_action: Implement the explicit three-mode Result contract and truthful STATIC_RESULT
+    snapshot, then route PStar and selected OrbOnly deadline outcomes through the
+    existing Orchestrator and Gate tracker.
 blockers:
 - id: P0-V1-2-ADMISSION-STATE-001
   severity: P0

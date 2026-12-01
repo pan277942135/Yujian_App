@@ -4,14 +4,14 @@
   "base_sha": "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8",
   "blockers": [],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-01T08:41:58Z",
+  "checkpoint_updated_at": "2026-12-01T08:53:21Z",
   "control_plane_revision": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
   "current_work": {
     "blockers": [],
     "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
     "exact_head": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
     "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
-    "next_action": "Commit a state-only R1 checkpoint with source_sha and control_plane_revision bound to the registered R1 contract commit, push it by fast-forward, and run the six-layer Main Admission before production edits.",
+    "next_action": "Implement RecognitionDeliveryMode and valid STATIC_RESULT snapshot semantics, then add one idempotent Orchestrator reconciliation path using the existing Gate tracker for PStar and selected OrbOnly deadline recovery.",
     "parent_product_commit": "400c614f62adf562e40693371732cf51faab8340",
     "parent_product_task": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
     "phase": "P6",
@@ -71,7 +71,7 @@
     },
     "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
     "requested_task_title": "生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复 × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1",
-    "stage": "R1_CONTROL_PLANE_ADMISSION_PENDING",
+    "stage": "R1_SOURCE_LOCK_COMPLETE_IMPLEMENTATION_PENDING",
     "status": "RUNNING",
     "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1"
   },
@@ -1395,9 +1395,31 @@
       "registration_commit": "042432a41678a342e90d6a9721aef06b8649cb53",
       "evidence_validator_commit": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
       "product_parent": "400c614f62adf562e40693371732cf51faab8340",
-      "admission": "PENDING_STATE_CHECKPOINT",
+      "admission": "PASS",
       "release_authorization": "N009_REQUIRED_NO_RELEASE_CREATED",
-      "output_directory": "UNAVAILABLE_READ_ONLY_ROOT_MOUNT; local APK/ZIP retained under work/v12-tmp/delivery and GitHub Actions APK artifact available"
+      "output_directory": "UNAVAILABLE_READ_ONLY_ROOT_MOUNT; local APK/ZIP retained under work/v12-tmp/delivery and GitHub Actions APK artifact available",
+      "admission_checkpoint_sha": "421949ffd572021fe5f82c6faa4957140f5f835c",
+      "local_admission": "CONTROL_PLANE_ADMISSION_PASS",
+      "remote_admission_run_id": "46609899687",
+      "remote_admission_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46609899687",
+      "remote_android_ci_run_id": "46609899723",
+      "remote_android_ci_status_at_checkpoint": "PENDING"
+    },
+    "r1_source_lock": {
+      "status": "PASS_READ_ONLY_BASELINE_ESTABLISHED",
+      "product_parent_sha": "400c614f62adf562e40693371732cf51faab8340",
+      "source_checkpoint_sha": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
+      "main_checkpoint_sha": "421949ffd572021fe5f82c6faa4957140f5f835c",
+      "origin_main_matches": true,
+      "protected_source_file_count": 22,
+      "protected_source_hashes_match_parent": true,
+      "frozen_model_asset_count": 12,
+      "frozen_model_hashes_match_parent": true,
+      "production_source_commits_after_parent": [],
+      "source_lock_path": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1/SOURCE_LOCK.json",
+      "source_lock_sha256": "608787e3c2a94fe83d652fd3cc43640901ff007da8597a015d84ba3543d47976",
+      "audit_path": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1/SOURCE_LOCK_AND_CALL_CHAIN_AUDIT.md",
+      "audit_sha256": "7134594ca6fc0f85558cfd07210c4be379a415dc3ccb07c8707ac66c40342fbe"
     }
   },
   "execution_v2": {
@@ -2282,17 +2304,17 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Commit a state-only R1 checkpoint with source_sha and control_plane_revision bound to the registered R1 contract commit, push it by fast-forward, and run the six-layer Main Admission before production edits.",
+  "next_action": "Implement RecognitionDeliveryMode and valid STATIC_RESULT snapshot semantics, then add one idempotent Orchestrator reconciliation path using the existing Gate tracker for PStar and selected OrbOnly deadline recovery.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
   "requested_task_title": "生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复 × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1",
   "schema_version": "1.0",
   "source_sha": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
-  "stage": "R1_CONTROL_PLANE_ADMISSION_PENDING",
+  "stage": "R1_SOURCE_LOCK_COMPLETE_IMPLEMENTATION_PENDING",
   "state_update": {
-    "last_updated_at": "2026-12-01T08:41:58Z",
-    "note": "V1.2 is complete: 722/722 JVM tests, six-module lint with 0 errors, exact-source APK and Delivery ZIP verified; final Main checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8 passed Android CI Run 46604067888 and Control Plane Admission Run 46604067944. R1 contract is registered on Main. The current R1 registration source is bdfa36f2071b6d60f17a1519dc4d0294dfd271fe; a state-only checkpoint and fresh Admission must pass before implementation.",
+    "last_updated_at": "2026-12-01T08:53:21Z",
+    "note": "V1.2 remains PASS with its product source 400c614f62adf562e40693371732cf51faab8340 and final exact-head gates. R1 contract registration passed Main Admission at exact checkpoint 421949ffd572021fe5f82c6faa4957140f5f835c (remote Run 46609899687). Source Lock and read-only call-chain audit match 22 protected files and all 12 frozen model assets to the V1.2 parent; no R1 production edits have begun.",
     "p0_v1_1_final_snapshot": {
       "admission": "CONTROL_PLANE_ADMISSION=PASS on exact Main checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; the finalized release state checkpoint d17b180b486fa14dc45b92be889b1edb77158ac8 also passed local six-layer admission and GitHub Actions run 46494011760. The full-flow integration gate remains blocked.",
       "base_sha": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",
@@ -2468,6 +2490,29 @@
       "admission": "PENDING_STATE_CHECKPOINT",
       "release_authorization": "N009_REQUIRED_NO_RELEASE_CREATED",
       "output_directory": "UNAVAILABLE_READ_ONLY_ROOT_MOUNT; local APK/ZIP retained under work/v12-tmp/delivery and GitHub Actions APK artifact available"
+    },
+    "r1_control_plane_admission": {
+      "status": "PASS",
+      "head_sha": "421949ffd572021fe5f82c6faa4957140f5f835c",
+      "run_id": "46609899687",
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46609899687",
+      "local": "CONTROL_PLANE_ADMISSION_PASS"
+    },
+    "r1_source_lock_snapshot": {
+      "status": "PASS_READ_ONLY_BASELINE_ESTABLISHED",
+      "product_parent_sha": "400c614f62adf562e40693371732cf51faab8340",
+      "source_checkpoint_sha": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
+      "main_checkpoint_sha": "421949ffd572021fe5f82c6faa4957140f5f835c",
+      "origin_main_matches": true,
+      "protected_source_file_count": 22,
+      "protected_source_hashes_match_parent": true,
+      "frozen_model_asset_count": 12,
+      "frozen_model_hashes_match_parent": true,
+      "production_source_commits_after_parent": [],
+      "source_lock_path": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1/SOURCE_LOCK.json",
+      "source_lock_sha256": "608787e3c2a94fe83d652fd3cc43640901ff007da8597a015d84ba3543d47976",
+      "audit_path": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1/SOURCE_LOCK_AND_CALL_CHAIN_AUDIT.md",
+      "audit_sha256": "7134594ca6fc0f85558cfd07210c4be379a415dc3ccb07c8707ac66c40342fbe"
     }
   },
   "status": "RUNNING",
