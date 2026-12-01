@@ -1,25 +1,25 @@
 schema_version: '1.0'
-state_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
+state_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
 project:
   name: YuJian Android App
   repository: pan277942135/Yujian_App
-  scope: 'YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2: 生产全链路 Orchestrator、Result 双端事务补偿、正向全流程与 12 个同 Consumer 负向 JVM 测试及 Debug APK 文件交付。'
+  scope: 'YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1: 在 V1.2 生产编排上增量修复三种 Result 交付合同、PStar/OrbOnly Deadline 自动恢复、双端事务与完整业务集成测试，并交付 exact-source Debug APK。'
 state_control:
-  execution_baseline_sha: "400c614f62adf562e40693371732cf51faab8340"
+  execution_baseline_sha: "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe"
   current_branch: main
   current_pr: null
-  base_sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
+  base_sha: "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8"
   state_origin: 'initialized on this Work branch from canonical control-plane definitions; no prior branch-local state existed; migrated
     to Main-only state while preserving historical PR #346 state and issue ledgers'
 source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: "V1.1 remains PARTIAL/BLOCKED with its verified pre-release preserved at source 18e1a2ff1043723d4466ef8f5ca504124a5ced33. V1.2 task text SHA256 419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a is registered at Main 25b109f0c613d9e8c7cc930937170c10b5459328; V1.2 state checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 passed local and remote Main Admission. Latest baseline Main ea7a88b3aadcee360c9e5d00d07595a63b73230a passed local six-layer Admission. V1.2 production code and required business tests are committed as product source 400c614f62adf562e40693371732cf51faab8340. Local JVM regression passed 722/722 across eight modules; six-module Android Lint passed with 0 errors (90 warnings); exact-source APK built and Android CI Run 46600455133 passed. Control-plane admission Run 46600455160 failed because WORK_EXECUTION_STATE.source_sha was stale; a normal fast-forward state checkpoint and exact-head rerun are pending. Device/API36/visual runtime remains excluded by contract; GitHub Release publication remains subject to N009."
+  evidence_status: "V1.2 COMPLETE: product source 400c614f62adf562e40693371732cf51faab8340; final Main checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8 passed exact-head Android CI Run 46604067888 and Control Plane Admission Run 46604067944; local all-module JVM 722/722, lint 0 errors, exact-source APK and Delivery ZIP CRC/embedded APK verified. V1.2 source history remains preserved. R1 is registered on Main from the V1.2 product parent; exact admission is pending on the state checkpoint."
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: "400c614f62adf562e40693371732cf51faab8340"
+    head_sha: "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe"
 pull_requests:
   PR346:
     number: 346
@@ -84,8 +84,8 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: "400c614f62adf562e40693371732cf51faab8340"
-    admission: "V1.2 product commit 400c614f62adf562e40693371732cf51faab8340 is pushed to Main. Local eight-module JVM (722/722), six-module Lint (0 errors), exact-source Debug APK and Android CI Run 46600455133 passed. Control-plane Run 46600455160 exposed a stale WORK_EXECUTION_STATE.source_sha; a normal fast-forward state checkpoint and exact-head rerun are pending."
+    sha: "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe"
+    admission: "R1 contract and Gate are registered on Main at bdfa36f2071b6d60f17a1519dc4d0294dfd271fe; V1.2 final Main checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8 passed exact-head Android CI Run 46604067888 and Control Plane Admission Run 46604067944. R1 state checkpoint Admission is pending. V1.2 product code parent remains 400c614f62adf562e40693371732cf51faab8340."
     android_ci:
       status: PASS
       run_id: '46600455133'
@@ -190,24 +190,61 @@ apk_and_evidence:
     confirms A PASS, B SLIMSAM_TIMEOUT at 60,000ms, C picker assertion failure. Vision Encoder 52,352.72ms including 47,340.97ms native;
     output finite scan 3,772.17ms, output hash 904.55ms, Decoder count 0. Runtime threads and picker activity component are pending
     compact annotation readback; no AUTO PASS claimed.
+  v1_2_final_checkpoint:
+    product_source_sha: "400c614f62adf562e40693371732cf51faab8340"
+    final_main_sha: "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8"
+    android_ci:
+      status: PASS
+      run_id: "46604067888"
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46604067888
+    control_plane_admission:
+      status: PASS
+      run_id: "46604067944"
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46604067944
+    apk_sha256: "01a869c6c4f9eecdf8cf2a31582adb7e40605885bb28ba77deb98bade1975700"
+    delivery_zip_sha256: "338a854cbf26e157e403a5bc3db786bb150b6195f5150b907ba7bb663690e80b"
+
 current_work:
-  id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
+  id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   phase: P6
-  task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
-  exact_head: "400c614f62adf562e40693371732cf51faab8340"
-  status: "RUNNING"
-  stage: "V1_2_PRODUCT_COMMIT_ANDROID_CI_PASS_CONTROL_PLANE_CHECKPOINT_PENDING"
-  requested_task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
-  requested_task_title: '生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付 V1.2'
-  prior_work_snapshot:
-    id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
-    exact_head: 44bfec941a08003fa005b45457c442172a08112f
-    checkpoint_head: 385ffea33b77cbb40946d76cf3277da695b20ce4
-    status: BLOCKED
-    stage: LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN
-    note: R1 source fix and local 677/677 history are retained; API36/device runtime, native-memory attribution and hard TFLite termination remain unverified.
+  task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
+  exact_head: bdfa36f2071b6d60f17a1519dc4d0294dfd271fe
+  status: RUNNING
+  stage: R1_CONTROL_PLANE_ADMISSION_PENDING
+  requested_task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
+  requested_task_title: 生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复
+    × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1
+  parent_product_commit: 400c614f62adf562e40693371732cf51faab8340
+  parent_task: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
+  parent_task_snapshot:
+    id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
+    phase: P6
+    task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
+    exact_head: ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8
+    status: PASS
+    stage: V1_2_ALL_REQUIRED_GATES_PASS
+    requested_task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
+    requested_task_title: 生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug
+      APK 交付 V1.2
+    prior_work_snapshot:
+      id: YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1
+      exact_head: 44bfec941a08003fa005b45457c442172a08112f
+      checkpoint_head: 385ffea33b77cbb40946d76cf3277da695b20ce4
+      status: BLOCKED
+      stage: LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN
+      note: R1 source fix and local 677/677 history are retained; API36/device runtime,
+        native-memory attribution and hard TFLite termination remain unverified.
+    blockers: []
+    next_action: V1.2 complete; continue with its product source commit as the sole
+      R1 product parent.
+    product_source_sha: 400c614f62adf562e40693371732cf51faab8340
+    final_main_sha: ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8
+    android_ci_run_id: '46604067888'
+    control_plane_admission_run_id: '46604067944'
   blockers: []
-  next_action: "Record product SHA 400c614f62adf562e40693371732cf51faab8340 as the validated source baseline in a normal fast-forward state checkpoint, then rerun exact-head control-plane and Android CI."
+  next_action: Commit a state-only R1 checkpoint on Main with the registered control-plane
+    SHA as source/control-plane revision, push it, then run the required six-layer
+    Admission before source-lock or production-code work.
 blockers:
 - id: P0-V1-2-ADMISSION-STATE-001
   severity: P0
