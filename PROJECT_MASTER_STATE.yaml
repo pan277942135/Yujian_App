@@ -15,7 +15,7 @@ source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
   evidence_status: >-
-    V1.2 remains COMPLETE from product source 400c614f62adf562e40693371732cf51faab8340 and final checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8. R1 product source 17a29a990a25b590ca7f7e61946172eae629456d is pushed to Main and remote SHA matches. Local eight-module JVM: 741/741, 0 failed/errors/skipped; lint 0 errors; final-source APK is 200409482 bytes, SHA256 fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516; all 12 frozen assets match. Android CI Run 46627067087 passed on exact product SHA 17a29a990a25b590ca7f7e61946172eae629456d and uploaded debug artifact 15477623421 (remote inner APK readback returned 403). Initial Admission Run 46627067074 failed while Work State still contained the old source pointer; the state-only recovery checkpoint binds source_sha to the product commit. Local Delivery ZIP integrity PASS: 200493383 bytes, SHA256 c5616da612ce8fdb4bcb58868887d400c8f21fc49e7997456a11c8c119ea216c; embedded APK equals standalone SHA256 fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516. The designated output directory is absent and root filesystem is read-only, so the ZIP remains local-only; GitHub APK artifact 15477623421 exists. No Release was created per N009.
+    V1.2 is complete from product source 400c614f62adf562e40693371732cf51faab8340 and final checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8. R1 product source 17a29a990a25b590ca7f7e61946172eae629456d is on Main. Local eight-module JVM: 741/741, zero failures/errors/skips; lint: 0 errors; exact-source APK: 200409482 bytes, SHA256 fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516; all 12 frozen assets match Source Lock. Exact checkpoint f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9 passed Control Plane Admission Run 46631936386 and Android CI Run 46631936355; uploaded debug artifact 15479947854 (196121058-byte archive). Artifact readback returned HTTP 403, so remote inner APK hash remains unverified. Local Delivery ZIP integrity passed and contains the standalone APK byte-for-byte; the required output directory is absent and the root mount is read-only, so the ZIP is locally verified only. API36/device/visual/native-memory jobs were skipped by contract. No Release/tag was created per N009.
 
 repositories:
   android_app:
@@ -87,7 +87,7 @@ recognition_main_journey:
 runtime_gates:
   exact_head:
     sha: "17a29a990a25b590ca7f7e61946172eae629456d"
-    admission: "R1 product source 17a29a990a25b590ca7f7e61946172eae629456d was pushed to Main. Run 46627067074 failed at the Admission step; GitHub log readback returned Forbidden. Local WORK_EXECUTION_STATE.source_sha was stale at bdfa36f2071b6d60f17a1519dc4d0294dfd271fe; a normal state-only recovery checkpoint now binds source_sha to the product commit. Product Android CI Run 46627067087 is in progress. V1.2 final checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8 and product parent 400c614f62adf562e40693371732cf51faab8340 are preserved."
+    admission: "Exact checkpoint f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9 passed Control Plane Admission Run 46631936386 and Android CI Run 46631936355. R1 product source is 17a29a990a25b590ca7f7e61946172eae629456d; V1.2 product parent 400c614f62adf562e40693371732cf51faab8340 and final checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8 are preserved. API36/device/visual runtime jobs were skipped by contract."
     android_ci:
       status: PASS
       run_id: '46600455133'
@@ -110,11 +110,27 @@ runtime_gates:
       artifact_archive_size_bytes: 196121509
       remote_inner_apk_sha256: NOT_VERIFIED_READBACK_403
       api36_runtime: SKIPPED_BY_CONTRACT
+    r1_checkpoint_control_plane_admission:
+      status: PASS
+      exact_checkpoint_sha: "f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9"
+      run_id: '46631936386'
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46631936386
+    r1_checkpoint_android_ci:
+      status: PASS
+      exact_checkpoint_sha: "f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9"
+      run_id: '46631936355'
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46631936355
+      build_job: PASS
+      api36_runtime: SKIPPED_BY_CONTRACT
+      artifact_id: 15479947854
+      artifact_name: YuJian-debug-f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9-MODEL_CROP_M1_v0.2
+      artifact_archive_size_bytes: 196121058
+      remote_inner_apk_sha256: NOT_VERIFIED_READBACK_403
     r1_delivery_zip:
       status: PASS_LOCAL_ZIP_INTEGRITY
       file_name: YuJian_P0_V1_2_R1_Delivery_17a29a99.zip
-      size_bytes: 200493391
-      sha256: b514f5833be62debc90c649a10eb1955dc7bf4af951464554bead02c71fc93c1
+      size_bytes: 200491857
+      sha256: 686c35c8a947041bdcd8172768d5b9149c484310ec226d20df3b116f6b59abea
       embedded_apk_sha256: fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516
       attachment: LOCAL_ONLY_OUTPUT_MOUNT_UNAVAILABLE
     r1_initial_control_plane_admission:
@@ -237,14 +253,30 @@ apk_and_evidence:
     remote_run_id: "46609899687"
     remote_url: https://github.com/pan277942135/Yujian_App/actions/runs/46609899687
     source_lock: PASS_22_SOURCE_FILES_12_MODEL_ASSETS_UNCHANGED
+  r1_exact_checkpoint_validation:
+    exact_checkpoint_sha: "f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9"
+    main_remote_sha_match: true
+    admission:
+      status: PASS
+      run_id: '46631936386'
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46631936386
+    android_ci:
+      status: PASS
+      run_id: '46631936355'
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46631936355
+    debug_artifact_id: 15479947854
+    debug_artifact_name: YuJian-debug-f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9-MODEL_CROP_M1_v0.2
+    debug_artifact_archive_size_bytes: 196121058
+    remote_inner_apk_sha256: NOT_VERIFIED_READBACK_403
+    api36_device_visual_jobs: SKIPPED_BY_CONTRACT
 
 current_work:
   id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   phase: P6
   task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   exact_head: 17a29a990a25b590ca7f7e61946172eae629456d
-  status: VALIDATING
-  stage: R1_PRODUCT_ANDROID_CI_PASS_STATE_ADMISSION_RECOVERY_PENDING
+  status: PASS
+  stage: CODE_CLOSURE_PASS_APK_READY_FOR_DEVICE_TEST
   requested_task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   requested_task_title: 生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复
     × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1
@@ -275,7 +307,7 @@ current_work:
     android_ci_run_id: '46604067888'
     control_plane_admission_run_id: '46604067944'
   blockers: []
-  next_action: Confirm the recovery checkpoint's Main Admission and the exact-head Android CI, then verify the uploaded APK artifact and final remote Main SHA.
+  next_action: Product Owner to install the APK on HUAWEI CMS-AL20 / Android 16 and record device/runtime evidence under a separate acceptance task.
 blockers:
 - id: P0-V1-2-ADMISSION-STATE-001
   severity: P0

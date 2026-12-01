@@ -4,14 +4,14 @@
   "base_sha": "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8",
   "blockers": [],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-01T10:52:30Z",
+  "checkpoint_updated_at": "2026-12-01T11:19:33Z",
   "control_plane_revision": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
   "current_work": {
     "blockers": [],
     "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
-    "exact_head": "17a29a990a25b590ca7f7e61946172eae629456d",
+    "exact_head": "f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9",
     "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
-    "next_action": "Commit the corrected Main-owned R1 state and reports, verify local and exact-head remote Admission/Android CI on the recovery checkpoint, then report the final remote Main SHA and artifact access boundary.",
+    "next_action": "Product Owner: install the delivered Debug APK on HUAWEI CMS-AL20 / Android 16 and record device/runtime evidence under a separate acceptance task.",
     "parent_product_commit": "400c614f62adf562e40693371732cf51faab8340",
     "parent_product_task": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
     "phase": "P6",
@@ -71,8 +71,8 @@
     },
     "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
     "requested_task_title": "生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复 × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1",
-    "stage": "R1_PRODUCT_ANDROID_CI_PASS_LOCAL_DELIVERY_ZIP_PASS_STATE_CHECKPOINT_ADMISSION_PENDING",
-    "status": "VALIDATING",
+    "stage": "CODE_CLOSURE_PASS_APK_READY_FOR_DEVICE_TEST",
+    "status": "PASS",
     "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1"
   },
   "dependencies": [
@@ -1528,11 +1528,18 @@
       "observed": "Admission step failed; authenticated job-log endpoint returned Forbidden. Local state still referenced old source bdfa36f; this checkpoint updates source_sha to product commit."
     },
     "r1_state_recovery_checkpoint": {
-      "status": "PREPARED",
+      "status": "PASS",
       "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "checkpoint_sha": "f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9",
       "control_plane_revision": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
-      "changed_paths": "PROJECT_MASTER_STATE, WORK_EXECUTION_STATE, harness/build-log.md, R1 report folder only",
-      "next": "Commit normal state/report checkpoint, push fast-forward, then run local/remote Admission and exact-head CI."
+      "changed_paths": "state, project master, build log and final R1 reports only",
+      "local_admission": "CONTROL_PLANE_ADMISSION_PASS",
+      "remote_admission_run_id": "46631936386",
+      "remote_admission_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46631936386",
+      "remote_android_ci_run_id": "46631936355",
+      "remote_android_ci_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46631936355",
+      "remote_android_ci": "PASS_EXACT_HEAD",
+      "next": "Record this code-free report checkpoint on Main and verify its exact-head workflows; then device acceptance is owned by Product Owner."
     },
     "r1_api36_device_scope": {
       "api36_emulator": "NOT_RUN_BY_CONTRACT",
@@ -1569,8 +1576,8 @@
     "r1_delivery_zip": {
       "status": "PASS_LOCAL_ZIP_INTEGRITY",
       "file_name": "YuJian_P0_V1_2_R1_Delivery_17a29a99.zip",
-      "size_bytes": 200493383,
-      "sha256": "c5616da612ce8fdb4bcb58868887d400c8f21fc49e7997456a11c8c119ea216c",
+      "size_bytes": 200491857,
+      "sha256": "686c35c8a947041bdcd8172768d5b9149c484310ec226d20df3b116f6b59abea",
       "embedded_apk_sha256": "fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516",
       "embedded_apk_matches_standalone": true,
       "files_total": 26,
@@ -1584,8 +1591,30 @@
       "requested_directory": "/codex/browser/projectless/0001-work-v2-4-r1-apk-github-release-pan277942135-yuj/output",
       "directory_exists": false,
       "root_filesystem": "READ_ONLY",
-      "github_apk_artifact_id": 15477623421,
-      "zip_delivery": "LOCAL_VERIFIED_ONLY"
+      "github_apk_artifact_id": 15479947854,
+      "zip_delivery": "LOCAL_VERIFIED_ONLY_OUTPUT_MOUNT_UNAVAILABLE"
+    },
+    "r1_final_exact_head_validation": {
+      "validated_checkpoint_sha": "f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9",
+      "remote_main_matched_checkpoint": true,
+      "control_plane_admission": {
+        "status": "PASS",
+        "run_id": "46631936386",
+        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46631936386"
+      },
+      "android_ci": {
+        "status": "PASS",
+        "run_id": "46631936355",
+        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46631936355"
+      },
+      "debug_artifact": {
+        "artifact_id": 15479947854,
+        "name": "YuJian-debug-f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9-MODEL_CROP_M1_v0.2",
+        "archive_size_bytes": 196121058,
+        "remote_inner_apk_sha256": "NOT_VERIFIED_READBACK_403"
+      },
+      "api36_device_and_visual_jobs": "SKIPPED_BY_CONTRACT",
+      "output_mount": "UNAVAILABLE_READ_ONLY_ROOT_MOUNT; ZIP remains locally verified only"
     }
   },
   "execution_v2": {
@@ -2470,17 +2499,17 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Commit the corrected Main-owned R1 state and reports, verify local and exact-head remote Admission/Android CI on the recovery checkpoint, then report the final remote Main SHA and artifact access boundary.",
+  "next_action": "Product Owner: install the delivered Debug APK on HUAWEI CMS-AL20 / Android 16 and record device/runtime evidence under a separate acceptance task.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
   "requested_task_title": "生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复 × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1",
   "schema_version": "1.0",
   "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
-  "stage": "R1_PRODUCT_ANDROID_CI_PASS_LOCAL_DELIVERY_ZIP_PASS_STATE_CHECKPOINT_ADMISSION_PENDING",
+  "stage": "CODE_CLOSURE_PASS_APK_READY_FOR_DEVICE_TEST",
   "state_update": {
-    "last_updated_at": "2026-12-01T08:53:21Z",
-    "note": "V1.2 remains PASS with its product source 400c614f62adf562e40693371732cf51faab8340 and final exact-head gates. R1 contract registration passed Main Admission at exact checkpoint 421949ffd572021fe5f82c6faa4957140f5f835c (remote Run 46609899687). Source Lock and read-only call-chain audit match 22 protected files and all 12 frozen model assets to the V1.2 parent; no R1 production edits have begun.",
+    "last_updated_at": "2026-12-01T11:19:33Z",
+    "note": "R1 product source 17a29a990a25b590ca7f7e61946172eae629456d passed the 741-test local eight-module JVM regression, lint, Debug APK build, and ZIP integrity checks. Corrected state checkpoint f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9 passed exact-head Control Plane Admission (46631936386) and Android CI (46631936355). APK is available as Actions artifact 15479947854; remote inner APK readback returned 403. API36/device/visual/native-memory gates were skipped by contract. The required output mount is absent/read-only, so the Delivery ZIP remains locally verified only; N009 Release/tag remains uncreated.",
     "p0_v1_1_final_snapshot": {
       "admission": "CONTROL_PLANE_ADMISSION=PASS on exact Main checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; the finalized release state checkpoint d17b180b486fa14dc45b92be889b1edb77158ac8 also passed local six-layer admission and GitHub Actions run 46494011760. The full-flow integration gate remains blocked.",
       "base_sha": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",
@@ -2681,7 +2710,7 @@
       "audit_sha256": "7134594ca6fc0f85558cfd07210c4be379a415dc3ccb07c8707ac66c40342fbe"
     }
   },
-  "status": "VALIDATING",
+  "status": "PASS",
   "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
   "work_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1"
 }
