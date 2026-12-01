@@ -725,3 +725,12 @@
 - Debug APK artifact `15479947854` (`YuJian-debug-f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5-MODEL_CROP_M1_v0.2`) is uploaded; archive size 196121058 bytes. `gh run download` was retried and returned HTTP 403, so inner artifact APK SHA remains unverified.
 - Local exact-source APK remains 200409482 bytes, SHA256 `fa6b9fc81101387cfb55722f1f74f5adaac66e04711e8d77808a72d107bd8516`. Delivery ZIP contains 25 required report/checksum files, passes `unzip -t`, manifest verification and byte-identical embedded APK comparison. The projectless output mount is unavailable/read-only, so ZIP attachment is blocked; no GitHub Release/tag was created under N009.
 - R1 code closure is `CODE_CLOSURE_PASS_APK_READY_FOR_DEVICE_TEST`. Product Owner device acceptance remains the next independent gate; API36, instrumentation, physical-device, GPU/visual and native-memory runs were explicitly out of scope.
+
+## 2026-12-01T14:44:33Z — V1.3 task registration and source-lock checkpoint
+
+- Task: `YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3`; Main control-plane registration commit: `30337606f6a8124690b63e5bee3abb3fa22d013d`.
+- Main source lock at task entry: `07cd77b3122c633805f536af4a987aa405adbbb4`; preserved V1.2 R1 product parent: `17a29a990a25b590ca7f7e61946172eae629456d`.
+- Static Control Plane, Feature Matrix, Phase/Task Machine and Unified Contract validators: PASS.
+- Required original archives/video: NOT FOUND in the workspace attachment/repository search or current repository Actions/Release metadata. Historical replay and 77-point Mask identity comparison remain blocked by B010.
+- No V1.3 production code, model runtime, GPU receipt, five-attempt run, APK build or overall PASS is claimed at this checkpoint.
+- Next action: audit the existing production call chain and preserve all historical ownership and failure records.

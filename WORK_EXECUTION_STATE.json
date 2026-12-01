@@ -1,82 +1,101 @@
 {
   "$schema": "./harness/WORK_EXECUTION_STATE_SCHEMA_V1.json",
   "base_branch": "main",
-  "base_sha": "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8",
-  "blockers": [],
+  "base_sha": "07cd77b3122c633805f536af4a987aa405adbbb4",
+  "blockers": [
+    "B010: Required original device archives and 299389.mp4 are unavailable; historical raw replay and five-attempt evidence cannot be accepted until restored."
+  ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-01T11:19:33Z",
-  "control_plane_revision": "bdfa36f2071b6d60f17a1519dc4d0294dfd271fe",
+  "checkpoint_updated_at": "2026-12-01T14:44:33Z",
+  "control_plane_revision": "30337606f6a8124690b63e5bee3abb3fa22d013d",
   "current_work": {
-    "blockers": [],
-    "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
-    "exact_head": "f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9",
-    "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
-    "next_action": "Product Owner: install the delivered Debug APK on HUAWEI CMS-AL20 / Android 16 and record device/runtime evidence under a separate acceptance task.",
-    "parent_product_commit": "400c614f62adf562e40693371732cf51faab8340",
-    "parent_product_task": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
+    "blockers": [
+      "B010: Required original device archives and 299389.mp4 are unavailable; historical raw replay and five-attempt evidence cannot be accepted until restored."
+    ],
+    "canonical_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
+    "exact_head": "30337606f6a8124690b63e5bee3abb3fa22d013d",
+    "id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
+    "next_action": "Audit the current Detector/Classifier/SlimSAM/Decoder, Geometry/Anchor, FishPath, Orb/Glyph and Result production chain at the V1.2 R1 product parent; keep historical device and GPU claims unverified until raw evidence is restored.",
+    "parent_product_commit": "17a29a990a25b590ca7f7e61946172eae629456d",
+    "parent_product_task": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
     "phase": "P6",
     "prior_task_snapshot": {
       "blockers": [],
-      "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-      "exact_head": "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8",
-      "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-      "next_action": "Use the V1.2 product source commit as the R1 parent; admit the registered R1 contract before implementation.",
+      "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
+      "exact_head": "f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9",
+      "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
+      "next_action": "Product Owner: install the delivered Debug APK on HUAWEI CMS-AL20 / Android 16 and record device/runtime evidence under a separate acceptance task.",
+      "parent_product_commit": "400c614f62adf562e40693371732cf51faab8340",
+      "parent_product_task": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
       "phase": "P6",
       "prior_task_snapshot": {
-        "blockers": [
-          "FULL_FLOW_LOGIC_INTEGRATION_MISSING: RecognitionFullFlowOrchestrationIntegrationTest was not present or run; current production orchestration is distributed across Compose/App/runtime owners, and the Result consumer requires Android Main Looper. Do not claim the required end-to-end logic closure.",
-          "SOURCE_DEVICE_EVIDENCE_UNAVAILABLE: task-supplied Huawei video and Evidence ZIP are absent from this checkout; retain supplied hashes as unverified references.",
-          "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device runtime is excluded from this Work."
-        ],
-        "canonical_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
-        "exact_head": "d17b180b486fa14dc45b92be889b1edb77158ac8",
-        "id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
-        "next_action": "Implement RecognitionFullFlowOrchestrationIntegrationTest and the twelve same-consumer negative cases; retain the verified pre-release as a delivery artifact and keep full-flow status BLOCKED until those gates pass.",
+        "blockers": [],
+        "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
+        "exact_head": "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8",
+        "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
+        "next_action": "Use the V1.2 product source commit as the R1 parent; admit the registered R1 contract before implementation.",
         "phase": "P6",
         "prior_task_snapshot": {
           "blockers": [
-            "API36_RUNTIME_NOT_RUN: no Emulator executable/system image and adb reports no attached devices; HUAWEI CMS-AL20 is not connected.",
-            "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination is not verified; Encoder native-memory attribution remains unknown without profiler/device evidence.",
-            "GITHUB_ACTIONS_API_READ_BLOCKED: configured GH_TOKEN is invalid and api.github.com CONNECT returns 403; exact-head remote CI cannot be read."
+            "FULL_FLOW_LOGIC_INTEGRATION_MISSING: RecognitionFullFlowOrchestrationIntegrationTest was not present or run; current production orchestration is distributed across Compose/App/runtime owners, and the Result consumer requires Android Main Looper. Do not claim the required end-to-end logic closure.",
+            "SOURCE_DEVICE_EVIDENCE_UNAVAILABLE: task-supplied Huawei video and Evidence ZIP are absent from this checkout; retain supplied hashes as unverified references.",
+            "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination remains NOT_VERIFIED and SlimSAM Encoder native-memory attribution remains UNKNOWN; device runtime is excluded from this Work."
           ],
-          "control_plane_revision": "12bd86de0663b8c7519cdc98acca4890bdf90012",
-          "exact_head": "44bfec941a08003fa005b45457c442172a08112f",
-          "next_action": "Run the delivered exact-H1 APK through API36 production AUTO and runtime evidence collection; run Huawei hardware acceptance when the device is connected. Preserve native termination and memory attribution as unresolved.",
+          "canonical_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
+          "exact_head": "d17b180b486fa14dc45b92be889b1edb77158ac8",
+          "id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
+          "next_action": "Implement RecognitionFullFlowOrchestrationIntegrationTest and the twelve same-consumer negative cases; retain the verified pre-release as a delivery artifact and keep full-flow status BLOCKED until those gates pass.",
           "phase": "P6",
-          "requested_task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
-          "requested_task_title": "26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1",
-          "source_sha": "0d414579593c5975a1fef3e1ee3fa1147aa6c91f",
-          "stage": "LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN",
+          "prior_task_snapshot": {
+            "blockers": [
+              "API36_RUNTIME_NOT_RUN: no Emulator executable/system image and adb reports no attached devices; HUAWEI CMS-AL20 is not connected.",
+              "NATIVE_RUNTIME_LIMITATION: TFLite hard native termination is not verified; Encoder native-memory attribution remains unknown without profiler/device evidence.",
+              "GITHUB_ACTIONS_API_READ_BLOCKED: configured GH_TOKEN is invalid and api.github.com CONNECT returns 403; exact-head remote CI cannot be read."
+            ],
+            "control_plane_revision": "12bd86de0663b8c7519cdc98acca4890bdf90012",
+            "exact_head": "44bfec941a08003fa005b45457c442172a08112f",
+            "next_action": "Run the delivered exact-H1 APK through API36 production AUTO and runtime evidence collection; run Huawei hardware acceptance when the device is connected. Preserve native termination and memory attribution as unresolved.",
+            "phase": "P6",
+            "requested_task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
+            "requested_task_title": "26KF 全链路系统级根因审计、跨层故障闭环与统一恢复机制 R1",
+            "source_sha": "0d414579593c5975a1fef3e1ee3fa1147aa6c91f",
+            "stage": "LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN",
+            "status": "BLOCKED",
+            "task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
+            "work_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1"
+          },
+          "requested_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
+          "requested_task_title": "26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1",
+          "stage": "RELEASE_ASSETS_VERIFIED_FULL_FLOW_INTEGRATION_GAP_REMAINS",
           "status": "BLOCKED",
-          "task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
-          "work_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1"
+          "task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1"
         },
-        "requested_task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1",
-        "requested_task_title": "26KF 真实识别 × Mask × FishPath × 鱼体绘制 × Orb 揭晓 × Result 全链路系统级一次性闭环整改 V1.1",
-        "stage": "RELEASE_ASSETS_VERIFIED_FULL_FLOW_INTEGRATION_GAP_REMAINS",
-        "status": "BLOCKED",
-        "task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1"
+        "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
+        "requested_task_title": "生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付",
+        "stage": "V1_2_ALL_LOCAL_AND_EXACT_HEAD_GATES_PASS",
+        "status": "PASS",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
+        "product_source_sha": "400c614f62adf562e40693371732cf51faab8340",
+        "final_main_sha": "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8",
+        "android_ci_run_id": "46604067888",
+        "android_ci_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46604067888",
+        "control_plane_admission_run_id": "46604067944",
+        "control_plane_admission_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46604067944"
       },
-      "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-      "requested_task_title": "生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付",
-      "stage": "V1_2_ALL_LOCAL_AND_EXACT_HEAD_GATES_PASS",
+      "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
+      "requested_task_title": "生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复 × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1",
+      "stage": "CODE_CLOSURE_PASS_APK_READY_FOR_DEVICE_TEST",
       "status": "PASS",
-      "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-      "product_source_sha": "400c614f62adf562e40693371732cf51faab8340",
-      "final_main_sha": "ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8",
-      "android_ci_run_id": "46604067888",
-      "android_ci_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46604067888",
-      "control_plane_admission_run_id": "46604067944",
-      "control_plane_admission_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46604067944"
+      "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1"
     },
-    "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
-    "requested_task_title": "生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复 × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1",
-    "stage": "CODE_CLOSURE_PASS_APK_READY_FOR_DEVICE_TEST",
-    "status": "PASS",
-    "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1"
+    "requested_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
+    "requested_task_title": "Work P0 V1.3｜26KF 真实生产全链路一次性终局整改",
+    "stage": "V1_3_TASK_REGISTERED_SOURCE_AUDIT_READY",
+    "status": "RUNNING",
+    "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3"
   },
   "dependencies": [
-    "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+    "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1"
   ],
   "evidence": {
     "admission": "CONTROL_PLANE_ADMISSION=PASS on Main state checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 with Work/product source baseline 25b109f0c613d9e8c7cc930937170c10b5459328. Local six-layer admission and GitHub Actions control-plane-admission Run 46539511355 both passed. V1.1 history remains preserved; V1.2 source audit and implementation may begin.",
@@ -1615,6 +1634,19 @@
       },
       "api36_device_and_visual_jobs": "SKIPPED_BY_CONTRACT",
       "output_mount": "UNAVAILABLE_READ_ONLY_ROOT_MOUNT; ZIP remains locally verified only"
+    },
+    "v1_3_registration_and_source_lock": {
+      "task_contract_sha256": "ef23545c11a4c806ca150f14853fb8094bee3f74969541458d6363cc235819c6",
+      "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
+      "main_source_lock_sha": "07cd77b3122c633805f536af4a987aa405adbbb4",
+      "product_code_parent_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
+      "control_plane_registration_commit": "30337606f6a8124690b63e5bee3abb3fa22d013d",
+      "branch": "main",
+      "local_original_evidence_archives": "NOT_FOUND: exact three ZIPs and 299389.mp4 absent from /workspace/attachments and repository workspace search",
+      "github_actions_artifacts": "NOT_FOUND: authenticated repository artifact metadata search returned no exact-name match",
+      "github_releases": "NOT_FOUND: current repository releases contain only the unrelated V1.1 release; no requested raw ZIP/video assets",
+      "static_validation": "PASS: registry, feature matrix, phase/task machine, unified contract, git diff check",
+      "runtime_status": "NOT_RUN"
     }
   },
   "execution_v2": {
@@ -2499,17 +2531,17 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Product Owner: install the delivered Debug APK on HUAWEI CMS-AL20 / Android 16 and record device/runtime evidence under a separate acceptance task.",
+  "next_action": "Audit the current Detector/Classifier/SlimSAM/Decoder, Geometry/Anchor, FishPath, Orb/Glyph and Result production chain at the V1.2 R1 product parent; keep historical device and GPU claims unverified until raw evidence is restored.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
-  "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
-  "requested_task_title": "生产全链路统一 Orchestrator × 三种 Result 交付合同修复 × P* Deadline 自动恢复 × Result 双端原子事务 × 完整业务集成测试 × Debug APK 交付 R1",
+  "requested_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
+  "requested_task_title": "Work P0 V1.3｜26KF 真实生产全链路一次性终局整改",
   "schema_version": "1.0",
-  "source_sha": "17a29a990a25b590ca7f7e61946172eae629456d",
-  "stage": "CODE_CLOSURE_PASS_APK_READY_FOR_DEVICE_TEST",
+  "source_sha": "30337606f6a8124690b63e5bee3abb3fa22d013d",
+  "stage": "V1_3_TASK_REGISTERED_SOURCE_AUDIT_READY",
   "state_update": {
-    "last_updated_at": "2026-12-01T11:19:33Z",
-    "note": "R1 product source 17a29a990a25b590ca7f7e61946172eae629456d passed the 741-test local eight-module JVM regression, lint, Debug APK build, and ZIP integrity checks. Corrected state checkpoint f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9 passed exact-head Control Plane Admission (46631936386) and Android CI (46631936355). APK is available as Actions artifact 15479947854; remote inner APK readback returned 403. API36/device/visual/native-memory gates were skipped by contract. The required output mount is absent/read-only, so the Delivery ZIP remains locally verified only; N009 Release/tag remains uncreated.",
+    "last_updated_at": "2026-12-01T14:44:33Z",
+    "note": "V1.3 task registration is on Main control-plane commit 30337606f6a8124690b63e5bee3abb3fa22d013d, with product-code parent 17a29a990a25b590ca7f7e61946172eae629456d and source-lock Main 07cd77b3122c633805f536af4a987aa405adbbb4. Static validators pass. Exact original device archives and 299389.mp4 are absent locally and from matching repository Actions/Release assets; raw historical replay and overall real-flow acceptance remain blocked. No V1.3 production code or runtime PASS is claimed.",
     "p0_v1_1_final_snapshot": {
       "admission": "CONTROL_PLANE_ADMISSION=PASS on exact Main checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; the finalized release state checkpoint d17b180b486fa14dc45b92be889b1edb77158ac8 also passed local six-layer admission and GitHub Actions run 46494011760. The full-flow integration gate remains blocked.",
       "base_sha": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",
@@ -2710,7 +2742,7 @@
       "audit_sha256": "7134594ca6fc0f85558cfd07210c4be379a415dc3ccb07c8707ac66c40342fbe"
     }
   },
-  "status": "PASS",
-  "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
-  "work_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1"
+  "status": "RUNNING",
+  "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
+  "work_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3"
 }
