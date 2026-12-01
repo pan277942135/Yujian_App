@@ -7,7 +7,7 @@
     "B011: API36 dispatch 46704451852 failed at AndroidTest APK packaging with Java heap space; the physical job was skipped. No local adb/emulator/KVM/device exists; exact-source device runtime remains required."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-01T21:01:20Z",
+  "checkpoint_updated_at": "2026-12-01T21:17:18Z",
   "control_plane_revision": "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529",
   "current_work": {
     "blockers": [
@@ -17,7 +17,7 @@
     "canonical_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
     "exact_head": "94a26d6b38f598eea7f1727ced392265bbfa338e",
     "id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
-    "next_action": "Finish the in-progress exact-C6 Android CI run; create a state-only Main checkpoint bound to source_sha a8eb5525dc5964868957df03960a8f5b2bc5bc9b; validate locally and rerun exact-head Admission/Android CI. After code/build gates, retry the registered API36 runtime workflow once if its inputs remain valid. Restore original device archives/video before claiming replay or five-attempt acceptance.",
+    "next_action": "Push the corrected state-only checkpoint to Main with source baseline 5e3da1cf55ad8dd329dbd52ca24955db196b9cae; require remote exact-head Admission and Android CI with artifact readback. Then check the API36 retry budget and dispatch the registered physical workflow once if allowed. Restore the three original evidence ZIPs and 299389.mp4 to complete historical replay and five-attempt evidence.",
     "parent_product_commit": "17a29a990a25b590ca7f7e61946172eae629456d",
     "parent_product_task": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
     "phase": "P6",
@@ -92,7 +92,7 @@
     },
     "requested_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
     "requested_task_title": "Work P0 V1.3｜26KF 真实生产全链路一次性终局整改",
-    "stage": "V1_3_C6_SOURCE_BASELINE_RECOVERY_PREPARING",
+    "stage": "V1_3_C6_CI_AND_REMOTE_READBACK_PASS_LOCAL_ADMISSION_PASS_C8_REMOTE_PENDING",
     "status": "RUNNING",
     "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3"
   },
@@ -1608,7 +1608,7 @@
       "run_id": "46704451852",
       "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46704451852"
     },
-    "v1_3_delivery_status": "Local exact workflow package-step replay passed after 77caee17; first exact-head CI package step failed and was corrected. Corrected Main CI and API36 physical workflow are pending. No Release or Tag created.",
+    "v1_3_delivery_status": "C6 exact-head Android CI and GitHub readback passed (Run 46742914067). The exact APK and inner Delivery ZIP hashes/byte counts are recorded in v1_3_latest_exact_head_android_ci. C6 remote Admission Run 46742914074 had the stale-source-only failure; local correction and full Admission passed at 5e3da1cf55ad; remote exact-head Admission for the next pushed state checkpoint remains pending. No Release or Tag was created under N009.",
     "v1_3_exact_head_ci": {
       "android_ci_result": "PASS",
       "android_ci_run_id": "46704410753",
@@ -1635,10 +1635,40 @@
       "remote_readback": "Direct workspace download was blocked by restricted blob host. Workflow readback through actions/download-artifact was added and awaits a fresh exact-head run."
     },
     "v1_3_latest_exact_head_android_ci": {
+      "api36_runtime": "NOT_RUN on this push event; separate exact-source physical workflow required",
+      "debug_apk": {
+        "artifact_archive_bytes": 196148162,
+        "artifact_archive_sha256": "a5d4ae0d424c206f287b2b507e54f3ff86d8166fd337757f8759fbbe0d14e1c3",
+        "artifact_id": "15541855142",
+        "bytes": 200151571,
+        "filename": "YuJian_P0_V1_3_26KF_Debug_a8eb5525.apk",
+        "github_redownload": "PASS",
+        "sha256": "41c015f0ae14fb2a8e334fa049b52ae2f9afb050e6ec8ac992a14307515e0b1e"
+      },
+      "delivery_zip": {
+        "artifact_archive_bytes": 196052613,
+        "artifact_archive_sha256": "4bfdc0e27940a61b929b5fd98d9d7234d8215b4f3c570f20404333669965480a",
+        "artifact_id": "15540627287",
+        "bytes": 196005034,
+        "filename": "YuJian_P0_V1_3_26KF_Delivery_a8eb5525.zip",
+        "github_redownload": "PASS",
+        "sha256": "772257269b310b71183309cfa110a4318a19fe692ac0f7244e7ce87df4cba7c7"
+      },
+      "gates": "751 JVM tests; Camera runtime harness; Debug and AndroidTest APKs; packaged model/resource/tensor/icon checks; lint; Release Kotlin compile; Delivery ZIP CRC/SHA/embedded APK checks; all artifact uploads; GitHub artifact re-download and readback checks.",
       "head_sha": "a8eb5525dc5964868957df03960a8f5b2bc5bc9b",
-      "purpose": "Execute the GitHub artifact re-download/checksum gate added in workflow commit a8eb5525.",
+      "readback_record_artifact": {
+        "archive_bytes": 423,
+        "archive_sha256": "797d08596932ad9f0555995988dd53be78da6a785599dde19e8b3a2b8eb4377f",
+        "artifact_id": "15539912251",
+        "embedded_apk_byte_identity": "PASS",
+        "record_bytes": 465,
+        "record_path": "REMOTE_READBACK.txt"
+      },
+      "remote_admission_result": "FAIL_STALE_WORK_EXECUTION_SOURCE_SHA_ONLY; local correction passed full Admission at 5e3da1cf55ad; fresh pushed exact-head Admission pending",
+      "remote_admission_run_id": "46742914074",
+      "remote_readback_artifact_id": "15539912251",
       "run_id": "46742914067",
-      "status_at_checkpoint": "IN_PROGRESS_IN_UNIT_TESTS",
+      "status": "SUCCESS_BUILD_TEST_PACKAGE_ARTIFACT_UPLOAD_REMOTE_READBACK",
       "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46742914067"
     },
     "v1_3_local_gates": {
@@ -1795,13 +1825,14 @@
       "task_contract_sha256": "ef23545c11a4c806ca150f14853fb8094bee3f74969541458d6363cc235819c6",
       "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3"
     },
-    "v1_3_remote_readback_workflow": "Added actions/download-artifact steps to independently re-download the exact-head standalone APK and Delivery ZIP, verify byte counts/SHA256, validate ZIP manifest, and compare embedded APK bytes. Extracted script passed bash -n and local product-source APK/ZIP simulation; this is not remote readback. The next exact-head CI run is authoritative.",
+    "v1_3_remote_readback_workflow": "Exact C6 GitHub Actions Run 46742914067 re-downloaded YuJian_P0_V1_3_26KF_Delivery_a8eb5525.zip and YuJian_P0_V1_3_26KF_Debug_a8eb5525.apk from GitHub artifact storage. The workflow recomputed size/SHA256, validated the ZIP root manifest and CRC, and compared the embedded APK byte-for-byte with the standalone APK. All checks passed. The 465-byte REMOTE_READBACK.txt is retained in Actions artifact 15539912251.",
     "v1_3_source_baseline_admission_recovery": {
       "failed_admission_run_id": "46742914074",
       "failed_admission_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46742914074",
       "failure_gate_id": "b915159c4018d18c909b",
+      "local_fix_verification": "FIX_VERIFIED by failure_gate.py after local C7 state checkpoint 5e3da1cf55ad passed Work Execution State, Project Master State, Unified Contract, and full Control Plane Admission. Remote exact-head C8 admission/CI remains pending.",
       "reason": "WORK_EXECUTION_STATE source_sha was still 77caee1706119225d9585f95fc828769d7c6d9bd after .github/workflows/android.yml changed in the readback workflow commit. Other five admission layers passed.",
-      "recovery": "WORK_EXECUTION_STATE.source_sha is now rebound to C6 a8eb5525. Finish exact-C6 Android CI, then make a state-only Main checkpoint with source_sha C6; run local validators and exact-head Admission/Android CI. Close this recorded stale-source issue only after the corrected Admission passes.",
+      "recovery": "C6 source/workflow baseline was rebound and locally validated at Main state checkpoint 5e3da1cf55ad. Full local Admission passed and the stale-source issue was marked FIX_VERIFIED. C6 Android CI and artifact readback passed; push the coherent state-only checkpoint and require fresh remote exact-head Admission/Android CI.",
       "workflow_commit": "a8eb5525dc5964868957df03960a8f5b2bc5bc9b"
     },
     "v23_build_limits": "Current-source Gradle/JVM, AndroidTest compilation, Release Kotlin, lint, APK, API36 runtime, and hosted CI remain pending. This environment cannot resolve the Gradle wrapper distribution host services.gradle.org and has no Android SDK/KVM/adb/emulator. Historical 604/604 and 574/574 are not current-source claims.",
@@ -1853,7 +1884,7 @@
     "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence."
   },
   "execution_v2": {
-    "current_admission_attempt": "C6 Main a8eb5525: remote Control Plane Admission Run 46742914074 failed only WORK_EXECUTION_STATE validation because source_sha remained 77caee17 after the Android readback workflow change; the other five admission layers passed. State recovery is being bound to C6. Android CI Run 46742914067 is still in progress at all-module JVM tests.",
+    "current_admission_attempt": "Local Main checkpoint 5e3da1cf55ad passes full Control Plane Admission after rebinding source_sha to C6. Remote Android CI Run 46742914067 at C6 passed 751 JVM tests, build/package/lint/Release compile and GitHub artifact readback. Remote C6 Admission Run 46742914074 failed only stale WORK_EXECUTION_STATE.source_sha and is locally fixed; fresh remote exact-head Admission at the pending pushed recovery checkpoint remains required.",
     "issues": {
       "119c662306873b3b3f29": {
         "closed": true,
@@ -2606,7 +2637,7 @@
         "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
       },
       "b915159c4018d18c909b": {
-        "closed": false,
+        "closed": true,
         "failures": [
           {
             "evidence": "Exact Main commit a8eb5525dc5964868957df03960a8f5b2bc5bc9b Admission Run 46742914074 passed Control Plane, Feature Matrix, Phase Task, Unified Contract, and Project Master validation, then failed WORK_EXECUTION_STATE validation with: code or contract changes after source_sha require revalidation: .github/workflows/android.yml. Android CI Run 46742914067 is separately running at a8eb5525.",
@@ -2614,6 +2645,10 @@
             "source_sha": "77caee1706119225d9585f95fc828769d7c6d9bd"
           }
         ],
+        "fix_evidence": {
+          "evidence": "At local Main state checkpoint 5e3da1cf55ad8dd329dbd52ca24955db196b9cae, validate_work_execution_state.py, validate_project_master_state.py, validate_unified_contract.py, and validate_control_plane_admission.py all PASS. This verifies the stale-source correction locally; remote exact-head admission/CI for the eventual pushed checkpoint is still pending and is not claimed by this record.",
+          "source_sha": "a8eb5525dc5964868957df03960a8f5b2bc5bc9b"
+        },
         "gate_id": "G-CONTROL-PLANE-ADMISSION",
         "symptom_key": "V1_3_SOURCE_SHA_STALE_AFTER_GITHUB_READBACK_WORKFLOW_CHANGE",
         "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3"
@@ -2930,14 +2965,14 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Finish the in-progress exact-C6 Android CI run; create a state-only Main checkpoint bound to source_sha a8eb5525dc5964868957df03960a8f5b2bc5bc9b; validate locally and rerun exact-head Admission/Android CI. After code/build gates, retry the registered API36 runtime workflow once if its inputs remain valid. Restore original device archives/video before claiming replay or five-attempt acceptance.",
+  "next_action": "Push the corrected state-only checkpoint to Main with source baseline 5e3da1cf55ad8dd329dbd52ca24955db196b9cae; require remote exact-head Admission and Android CI with artifact readback. Then check the API36 retry budget and dispatch the registered physical workflow once if allowed. Restore the three original evidence ZIPs and 299389.mp4 to complete historical replay and five-attempt evidence.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
   "requested_task_title": "Work P0 V1.3｜26KF 真实生产全链路一次性终局整改",
   "schema_version": "1.0",
-  "source_sha": "a8eb5525dc5964868957df03960a8f5b2bc5bc9b",
-  "stage": "V1_3_C6_SOURCE_BASELINE_RECOVERY_PREPARING",
+  "source_sha": "5e3da1cf55ad8dd329dbd52ca24955db196b9cae",
+  "stage": "V1_3_C6_CI_AND_REMOTE_READBACK_PASS_LOCAL_ADMISSION_PASS_C8_REMOTE_PENDING",
   "state_update": {
     "last_updated_at": "2026-12-01T14:44:33Z",
     "note": "V1.3 task registration is on Main control-plane commit 30337606f6a8124690b63e5bee3abb3fa22d013d, with product-code parent 17a29a990a25b590ca7f7e61946172eae629456d and source-lock Main 07cd77b3122c633805f536af4a987aa405adbbb4. Static validators pass. Exact original device archives and 299389.mp4 are absent locally and from matching repository Actions/Release assets; raw historical replay and overall real-flow acceptance remain blocked. No V1.3 production code or runtime PASS is claimed.",

@@ -773,3 +773,17 @@
 - C6 Control Plane Admission Run `46742914074` failed WORK_EXECUTION_STATE validation because `source_sha` remained `77caee17` after `.github/workflows/android.yml` changed in C6. The other five admission layers passed. Failure Gate check for `G-CONTROL-PLANE-ADMISSION / V1_3_SOURCE_SHA_STALE_AFTER_GITHUB_READBACK_WORKFLOW_CHANGE` allows one repair attempt.
 - Exact-C6 Android CI Run `46742914067` remains in progress at all-module JVM tests; the API36 jobs are skipped for this ordinary CI trigger. The new GitHub artifact re-download/readback steps have not run yet.
 - Rebound the Work source baseline to C6 in the local state draft and recorded the current CI/admission state. No production code, model, Tag, or Release was changed. After the C6 CI result, create a state-only Main checkpoint and run exact-HEAD Admission and Android CI. Device/runtime and original archive/video evidence remain blocked.
+
+## 2026-12-01T21:07:43Z — V1.3 local state-recovery admission passed
+
+- State-only checkpoint `5e3da1cf55ad8dd329dbd52ca24955db196b9cae` binds Project Master and Work Execution state to C6 `a8eb5525dc5964868957df03960a8f5b2bc5bc9b`.
+- `validate_work_execution_state.py`, `validate_project_master_state.py`, `validate_unified_contract.py`, and full local `validate_control_plane_admission.py` all passed. The recorded stale-source Admission issue is now `FIX_VERIFIED` based on this local evidence; this does not assert remote Admission or remote CI success.
+- C6 Android CI Run `46742914067` has passed JVM, AndroidTest compilation, APK/model/resource verification and remains in progress at lint/remaining package/readback steps. Remote Admission for the corrected state checkpoint is pending.
+- Historical archives/video remain missing. API36 runtime remains NOT_RUN after the prior AndroidTest packaging OOM. No production code, Tag or Release changed.
+
+## 2026-12-01T21:17:18Z — V1.3 C6 exact-head CI and GitHub readback complete
+
+- Android CI Run `46742914067` completed SUCCESS on exact C6 `a8eb5525dc5964868957df03960a8f5b2bc5bc9b`. All 751 JVM tests, Camera harness, Debug/AndroidTest APK builds, model/resource/tensor/icon package checks, Android lint, Release Kotlin compile, Delivery ZIP package/CRC/SHA/embedded APK checks, and artifact uploads passed.
+- GitHub Actions re-downloaded both uploaded assets and verified their bytes/checksums. APK `YuJian_P0_V1_3_26KF_Debug_a8eb5525.apk`: 200151571 bytes, SHA256 `41c015f0ae14fb2a8e334fa049b52ae2f9afb050e6ec8ac992a14307515e0b1e`. Delivery ZIP `YuJian_P0_V1_3_26KF_Delivery_a8eb5525.zip`: 196005034 bytes, SHA256 `772257269b310b71183309cfa110a4318a19fe692ac0f7244e7ce87df4cba7c7`. ZIP manifest/CRC passed and embedded APK matched the standalone APK byte-for-byte. Readback record artifact `15539912251`.
+- C6 remote Admission Run `46742914074` remains a stale-source failure; the stale baseline correction and full local Admission pass are recorded at C7 `5e3da1cf55ad`. The next ordinary fast-forward state checkpoint must pass remote Admission and exact-head Android CI.
+- This was an ordinary push CI run; API36 physical runtime, full five-round execution, GPU evidence and native-memory attribution remain NOT_RUN/BLOCKED. Original replay ZIPs and `299389.mp4` remain missing. No Release or Tag was created.
