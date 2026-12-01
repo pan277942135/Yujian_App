@@ -766,3 +766,10 @@
 - Added two `actions/download-artifact@v4` steps and a fail-closed verification step to `.github/workflows/android.yml`. On its next exact-head CI run, GitHub Actions will independently re-download the APK and Delivery ZIP, verify SHA256/byte counts and the ZIP manifest, compare the standalone APK to the embedded APK, and upload a small verification record. This gate is pending that run.
 - The new verification script was extracted from the workflow, passed `bash -n`, and passed a local simulation against the existing product-source APK/ZIP. That checks script behavior only; the C5 GitHub artifacts were not read back by this simulation.
 - The original three historical Evidence ZIPs and `299389.mp4` remain unavailable. Historical replay, five real attempts, API36 device runtime, GPU receipts, and native memory remain BLOCKED/NOT_RUN; overall V1.3 is not PASS. No Release or Tag was created under N009.
+
+## 2026-12-01T21:01:20Z — V1.3 C6 admission recovery preparation
+
+- Latest Main and origin/main are both `a8eb5525dc5964868957df03960a8f5b2bc5bc9b`; the only local changes are Main-owned V1.3 execution/project state drafts.
+- C6 Control Plane Admission Run `46742914074` failed WORK_EXECUTION_STATE validation because `source_sha` remained `77caee17` after `.github/workflows/android.yml` changed in C6. The other five admission layers passed. Failure Gate check for `G-CONTROL-PLANE-ADMISSION / V1_3_SOURCE_SHA_STALE_AFTER_GITHUB_READBACK_WORKFLOW_CHANGE` allows one repair attempt.
+- Exact-C6 Android CI Run `46742914067` remains in progress at all-module JVM tests; the API36 jobs are skipped for this ordinary CI trigger. The new GitHub artifact re-download/readback steps have not run yet.
+- Rebound the Work source baseline to C6 in the local state draft and recorded the current CI/admission state. No production code, model, Tag, or Release was changed. After the C6 CI result, create a state-only Main checkpoint and run exact-HEAD Admission and Android CI. Device/runtime and original archive/video evidence remain blocked.
