@@ -10,6 +10,9 @@ MACHINE=ROOT/"harness/PHASE_TASK_STATE_MACHINE.yaml"
 CONTRACT=ROOT/"harness/UNIFIED_CONTRACT_REGISTRY.yaml"
 SHA=re.compile(r"^[0-9a-f]{40}$")
 STATUS={"READY","RUNNING","VALIDATING","FAIL","RECOVERING","BLOCKED","PASS","CLOSED","FINAL_GATE","CANCELLED"}
+TASK_EVIDENCE_PREFIXES = (
+    "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/",
+)
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True,stderr=subprocess.DEVNULL).strip()
 
@@ -45,7 +48,10 @@ def validate_source_sha(source_sha, expected_source, parents, state_is_tracked,
             "docs/baselines/YUJIAN_MAINLINE_BASELINE_V1_0.md",
             "docs/baselines/YUJIAN_MAINLINE_BASELINE_V1_0.json",
         }
-        forbidden = sorted(set(changed_paths) - allowed)
+        forbidden = sorted(
+            path for path in set(changed_paths)
+            if path not in allowed and not path.startswith(TASK_EVIDENCE_PREFIXES)
+        )
         if forbidden:
             return "code or contract changes after source_sha require revalidation: " + ", ".join(forbidden)
     return None

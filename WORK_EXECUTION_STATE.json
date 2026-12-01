@@ -11,7 +11,7 @@
     "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
     "exact_head": "25b109f0c613d9e8c7cc930937170c10b5459328",
     "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-    "next_action": "Run the V1.2 source lock and read-only production call-chain audit from Main baseline 25b109f0c613d9e8c7cc930937170c10b5459328; protect model/timing contracts, then implement only the unified production Orchestrator and Result transaction gaps.",
+    "next_action": "Implement the shared production Orchestrator and atomic Result transaction on locked Main 34e59d638cfce3507c2e9356e2c91170b38a3da6; preserve frozen model assets and timing contracts.",
     "phase": "P6",
     "prior_task_snapshot": {
       "blockers": [
@@ -50,7 +50,7 @@
     },
     "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
     "requested_task_title": "生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付",
-    "stage": "V1_2_ADMITTED_SOURCE_LOCK_READY",
+    "stage": "V1_2_SOURCE_LOCKED_AUDIT_COMPLETE",
     "status": "RUNNING",
     "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
   },
@@ -979,7 +979,7 @@
         "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46539511355"
       },
       "state_migration_checkpoint": "ee479166d133c5391a80ca5e88f0f7646a569e23",
-      "source_lock_status": "PENDING"
+      "source_lock_status": "PASS_BEFORE_PRODUCT_EDITS"
     },
     "packaged_apk_verification": "PENDING final merged exact-HEAD APK.",
     "performance_after": "NOT_RUN; no same-device post-fix run exists. Do not claim device performance improvement.",
@@ -1224,7 +1224,24 @@
     },
     "video_attachment": "302e51a0725b602704363f264b1c70dc.mp4 is available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392; source evidence is historical/pre-fix.",
     "visual_status": "Reference inventory/tokens/mapping/ROIs and diagnostic-only comparisons for six historical captures are recorded under artifacts/26kf_visual_reference_v1. Current source visual acceptance NOT_RUN.",
-    "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence."
+    "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence.",
+    "v1_2_source_lock": {
+      "source_lock": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/SOURCE_LOCK.json",
+      "audit_report": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/SOURCE_LOCK_AND_CALL_CHAIN_AUDIT.md",
+      "locked_main_sha": "34e59d638cfce3507c2e9356e2c91170b38a3da6",
+      "product_source_baseline_sha": "18e1a2ff1043723d4466ef8f5ca504124a5ced33",
+      "model_asset_manifest_matches": true,
+      "test_status": "PRODUCT_TESTS_NOT_RUN",
+      "admission_status": "PASS",
+      "android_ci_run_id": "46540342440",
+      "android_ci_status": "IN_PROGRESS",
+      "provenance_regression_test": {
+        "command": "python -B -m unittest tests.test_work_execution_state_provenance -v",
+        "passed": 12,
+        "failed": 0,
+        "result": "PASS"
+      }
+    }
   },
   "execution_v2": {
     "current_admission_attempt": "CONTROL_PLANE_ADMISSION=PASS at local Main checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; remote origin/main verified at the same SHA; product/application source baseline remains 0a18dbf2d8aa6c8aa7a188920efedb945887b044.",
@@ -1700,17 +1717,17 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Run the V1.2 source lock and read-only production call-chain audit from Main baseline 25b109f0c613d9e8c7cc930937170c10b5459328; protect model/timing contracts, then implement only the unified production Orchestrator and Result transaction gaps.",
+  "next_action": "Implement the shared production Orchestrator and atomic Result transaction on locked Main 34e59d638cfce3507c2e9356e2c91170b38a3da6; preserve frozen model assets and timing contracts.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
   "requested_task_title": "生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付",
   "schema_version": "1.0",
   "source_sha": "25b109f0c613d9e8c7cc930937170c10b5459328",
-  "stage": "V1_2_ADMITTED_SOURCE_LOCK_READY",
+  "stage": "V1_2_SOURCE_LOCKED_AUDIT_COMPLETE",
   "state_update": {
-    "last_updated_at": "2026-11-30T23:51:04Z",
-    "note": "V1.2 task registration and state migration are admitted. The state-only Main checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 passed local six-layer admission and GitHub control-plane-admission Run 46539511355. The initial stale-state Admission failure ID 387653f0fae41beba925 is retained and marked FIX_VERIFIED in execution_v2. V1.1 release/test history remains preserved. No V1.2 production code or tests have run; next step is source lock and production call-chain audit at baseline 25b109f0c613d9e8c7cc930937170c10b5459328. Related Page Freeze Pipeline W1 Contract Run 46538225015 at the prior registration SHA 25b109f0c613d9e8c7cc930937170c10b5459328 stopped at its Control Plane Admission step for the same stale Work State; W1 schema checks were skipped. It is recorded as a prior-SHA admission failure and is not represented as a W1 contract result for the admitted checkpoint.",
+    "last_updated_at": "2026-12-01T00:02:55Z",
+    "note": "V1.2 source lock and read-only call-chain audit completed on exact Main 34e59d638cfce3507c2e9356e2c91170b38a3da6 before product edits. All 12 frozen model assets and the 13-stage/6000ms and 60000ms contracts match. The V1.2 evidence-path allowlist regression test passed 12/12; local state validators pass. Main admission at 34e passed locally and remotely; Android CI run 46540342440 remains in progress. Product tests remain NOT_RUN.",
     "p0_v1_1_final_snapshot": {
       "admission": "CONTROL_PLANE_ADMISSION=PASS on exact Main checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; the finalized release state checkpoint d17b180b486fa14dc45b92be889b1edb77158ac8 also passed local six-layer admission and GitHub Actions run 46494011760. The full-flow integration gate remains blocked.",
       "base_sha": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",

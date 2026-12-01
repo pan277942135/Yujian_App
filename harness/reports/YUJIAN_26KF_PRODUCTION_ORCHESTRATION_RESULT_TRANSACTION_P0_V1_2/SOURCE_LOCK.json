@@ -1,0 +1,231 @@
+{
+  "schema_version": "1.0",
+  "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
+  "repository": "pan277942135/Yujian_App",
+  "branch": "main",
+  "main_head_sha": "34e59d638cfce3507c2e9356e2c91170b38a3da6",
+  "origin_main_sha": "34e59d638cfce3507c2e9356e2c91170b38a3da6",
+  "main_equals_origin_main": true,
+  "worktree_clean_before_lock": false,
+  "control_plane_revision": "25b109f0c613d9e8c7cc930937170c10b5459328",
+  "task_baseline_sha": "8c14b4e97a789489893c3135271fd50428c83977",
+  "product_source_baseline_sha": "18e1a2ff1043723d4466ef8f5ca504124a5ced33",
+  "protected_production_path_commits_after_product_baseline": [],
+  "protected_source_files": [
+    {
+      "path": "app/src/main/java/com/yujian/ai/YujianApp.kt",
+      "size_bytes": 155373,
+      "sha256": "aade335b882cf36f8a037edbfedf4b2ba0be622dee941c2e1a2f7ecb9c98f36a"
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/screens/RecognizingScreen.kt",
+      "size_bytes": 222466,
+      "sha256": "75bb9fbb547bd077c7465eeaeace06edfc8bd69cc2b9da34e3cd47ba7892355e"
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionRevealSessionStore.kt",
+      "size_bytes": 93541,
+      "sha256": "714b76067895b06d883c700ec7c47abf86468e8f5ff938e17a348b59768f8848"
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionResultHandoffConsumer.kt",
+      "size_bytes": 3058,
+      "sha256": "e5f582af096848db77aefc49188193e307526c9b83efac93c8ada2b5b59a0c6d"
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/waterlight/core/RecognitionSceneAnimationController.kt",
+      "size_bytes": 126639,
+      "sha256": "35ca38bde1e60c6cb03f848e1b28a78bc45c0fdd9ada61c38609ab386c8ca719"
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/waterlight/core/RecognitionGateDeadlineTracker.kt",
+      "size_bytes": 36718,
+      "sha256": "f1758f3ba21fb97cf3f30ed348d50a5c572f4e3c40e7740769e792af58aa42e9"
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/waterlight/core/RecognitionPathBindingCommitCoordinator.kt",
+      "size_bytes": 4577,
+      "sha256": "a42523d65fa0187f8b4f886d79737557d5fb35766fac0cc12f933bfe04ed3dee"
+    },
+    {
+      "path": "application-core/src/main/java/com/yujian/ai/ai/FishRecognitionPipeline.kt",
+      "size_bytes": 17241,
+      "sha256": "b8261adb1dc873c178637de83f2350e91030bdb788d4b7663b6409bb3ca673ee"
+    },
+    {
+      "path": "recognition-result-ui/src/main/java/com/yujian/ai/ui/screens/RecognitionResultScreen.kt",
+      "size_bytes": 54615,
+      "sha256": "fc70822179b11e30ff285cddf1d983d2282ada463c7036f0ffae063e4a349e70"
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionResultRuntimeContracts.kt",
+      "size_bytes": 15077,
+      "sha256": "40c400cdc75057f580437ff71a37cef7cfb255a36e8bc8ff17b64480bc9a5b37"
+    },
+    {
+      "path": "recognition-ui/src/main/java/com/yujian/ai/ui/recognition/reveal/RecognitionResultRuntime.kt",
+      "size_bytes": 6735,
+      "sha256": "e6509e614d3ce4bd21117d0fdf8db797f6869c0bcd0ba6e5f9ff42b260cfbba1"
+    },
+    {
+      "path": "recognition-runtime/src/main/java/com/yujian/ai/ui/waterlight/core/RecognitionSceneFrame.kt",
+      "size_bytes": 21222,
+      "sha256": "0e97e906509f9028c94e9114b83cb153ee454c3812c4a9b3bc5fb39100c7ff97"
+    },
+    {
+      "path": "application-core/src/main/java/com/yujian/ai/ai/RecognitionAttemptDeadline.kt",
+      "size_bytes": 1548,
+      "sha256": "82581bbf1058ee1b472cb9119415a74d6222578d3d86dc33316b89745b16db6a"
+    }
+  ],
+  "frozen_model_assets": [
+    {
+      "apk_path": "assets/fish_detector_yolox_nano_v0_1.onnx",
+      "path": "app/src/main/assets/fish_detector_yolox_nano_v0_1.onnx",
+      "size_bytes": 3753998,
+      "sha256": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/detector_metadata.json",
+      "path": "app/src/main/assets/detector_metadata.json",
+      "size_bytes": 3255235,
+      "sha256": "91482359627ba909ab9ba42a434d8d7f48090e1339eaef1da9f247aa9f0ccd28",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/recognition_pipeline_v1.json",
+      "path": "app/src/main/assets/recognition_pipeline_v1.json",
+      "size_bytes": 733,
+      "sha256": "c5183e2a3f2bdf0ef3d613060ea1cff6c3bd6b5d4d334920d4ab850f97b031cc",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/fish_classifier.tflite",
+      "path": "app/src/main/assets/fish_classifier.tflite",
+      "size_bytes": 6244908,
+      "sha256": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/fish_classifier_v0_2.metadata.json",
+      "path": "app/src/main/assets/fish_classifier_v0_2.metadata.json",
+      "size_bytes": 909,
+      "sha256": "4f5ed860106dd213eef02081f92a8d53ef52cc4f8d63b34a2c67575b613bd01d",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/class_map.json",
+      "path": "app/src/main/assets/class_map.json",
+      "size_bytes": 2705,
+      "sha256": "dcf7ef7b85e7a88fda6669cf5681e41413755a73d4367c2c90a5d5861bc95d5e",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/tensor_contract.json",
+      "path": "app/src/main/assets/tensor_contract.json",
+      "size_bytes": 345,
+      "sha256": "78f74bd1deddfb4815e2a80db7ae83774abc10be4e68b822902172ed91c9fd1b",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/model_release_contract.json",
+      "path": "app/src/main/assets/model_release_contract.json",
+      "size_bytes": 1059,
+      "sha256": "0524b2c4b01b4ed411454f37491153799862e09b3b5da639fac84a83e2281e84",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/slimsam/vision_encoder_quantized.onnx",
+      "path": "app/src/main/assets/slimsam/vision_encoder_quantized.onnx",
+      "size_bytes": 8882165,
+      "sha256": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+      "path": "app/src/main/assets/slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+      "size_bytes": 4903810,
+      "sha256": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/slimsam/slimsam_model_manifest.json",
+      "path": "app/src/main/assets/slimsam/slimsam_model_manifest.json",
+      "size_bytes": 2607,
+      "sha256": "269f457e90a55a9e7947dd1e33d6b9151bb6dc86759cd95bde1d83202a08beb2",
+      "matches_v1_1_manifest": true
+    },
+    {
+      "apk_path": "assets/slimsam/preprocessor_config.json",
+      "path": "app/src/main/assets/slimsam/preprocessor_config.json",
+      "size_bytes": 466,
+      "sha256": "225545a743c654e3c495ec6f545a0eaba57c8ba3fbbd8483b3cb1c0fc58db517",
+      "matches_v1_1_manifest": true
+    }
+  ],
+  "frozen_scene_stages": [
+    {
+      "stage": "PHOTO_STABLE",
+      "minimum_ms": 0
+    },
+    {
+      "stage": "ORB_WAKE",
+      "minimum_ms": 350
+    },
+    {
+      "stage": "ORB_RELEASE",
+      "minimum_ms": 600
+    },
+    {
+      "stage": "PERIMETER_ARRIVAL",
+      "minimum_ms": 125
+    },
+    {
+      "stage": "PATH_TO_FISH",
+      "minimum_ms": 125
+    },
+    {
+      "stage": "CONTOUR_A",
+      "minimum_ms": 450
+    },
+    {
+      "stage": "CONTOUR_B",
+      "minimum_ms": 450
+    },
+    {
+      "stage": "CONTOUR_C",
+      "minimum_ms": 450
+    },
+    {
+      "stage": "FISH_GOLD_PEAK",
+      "minimum_ms": 1000
+    },
+    {
+      "stage": "ORB_RETURN",
+      "minimum_ms": 350
+    },
+    {
+      "stage": "ORB_TO_NAME",
+      "minimum_ms": 850
+    },
+    {
+      "stage": "SPECIES_NAME_REVEAL",
+      "minimum_ms": 800
+    },
+    {
+      "stage": "RESIDUE_SETTLE",
+      "minimum_ms": 450
+    }
+  ],
+  "frozen_total_scene_ms": 6000,
+  "frozen_model_attempt_deadline_ms": 60000,
+  "audit_findings": [
+    "YujianApp owns RecognitionRevealSessionStore, SceneMotionCoordinator (alias of RecognitionSceneAnimationController), RecognitionPathBindingCommitCoordinator and an Attempt-scoped RecognitionGateDeadlineTracker.",
+    "RecognizingScreen receives the shared controller and aliases it as controller; it performs scene and gate-related business mutations directly at Compose event sites.",
+    "YujianApp invokes RecognitionResultHandoffConsumer.consume from RecognitionResultScreen callback, then directly performs Controller and SessionStore scene-owner transfers.",
+    "The current object consumer checks Main Looper, preflights Store and Controller, commits Controller, then commits Store. Store rejection logs partial-state failure but does not compensate Controller.",
+    "SessionStore is a ViewModel snapshot owner; Controller owns scene stage and SceneClock; GateDeadlineTracker owns Attempt gate runs; ResultRuntime owns measured Result geometry contracts. These owners must remain distinct."
+  ],
+  "status": "SOURCE_LOCKED_BEFORE_PRODUCTION_EDITS"
+}

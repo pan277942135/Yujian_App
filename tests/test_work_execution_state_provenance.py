@@ -68,6 +68,18 @@ class WorkExecutionStateProvenanceTests(unittest.TestCase):
             )
         )
 
+    def test_task_scoped_report_evidence_does_not_invalidate_product_source(self):
+        self.assertIsNone(
+            validate_source_sha(
+                "a" * 40, "c" * 40, ["b" * 40], True,
+                changed_paths=[
+                    "WORK_EXECUTION_STATE.json",
+                    "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/SOURCE_LOCK.json",
+                ],
+                source_is_ancestor=True,
+            )
+        )
+
     def test_product_changes_invalidate_checkpoint_source(self):
         err = validate_source_sha(
             "a" * 40, "c" * 40, ["b" * 40], True,
