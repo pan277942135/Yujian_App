@@ -677,3 +677,12 @@
 
 - Source Lock/evidence/provenance commit `d1a82241c5591c0b9f50a825be18a733d54977b6` has parent `34e59d638cfce3507c2e9356e2c91170b38a3da6`. It changes no protected product source or model asset. The focused provenance suite passed 12/12 before commit.
 - A state-only follow-up records commit `d1a82241` as `source_sha` and `control_plane_revision`, so the next exact-HEAD admission can validate the report path and canonical validator revision together. The final state checkpoint is pending local Admission and ordinary fast-forward push.
+
+## 2026-12-01 — V1.2 full JVM and lint gates
+
+- Tested the locked V1.2 implementation on `main` based on `ea7a88b3aadcee360c9e5d00d07595a63b73230a`.
+- The exact all-module JVM command used `-I /tmp/yujian-agp-plugin-map.init.gradle -I /tmp/yujian-robolectric-test-home.init.gradle` and `--rerun-tasks`; result: 722 tests, 0 failures, 0 errors, 0 skipped across eight modules. Evidence: `build/diagnostics/gradle-v12-final-all-module-jvm-and-lint-configured.log`.
+- The same final Gradle invocation ran `lintDebug` in all six Android modules; result: 0 errors and 90 warnings. The prior API-33 Orb property read and API-35 frame-helper violations are absent.
+- The first combined run without the Robolectric home init script failed before test bodies because `/home/agent/.robolectric-download-lock` was not writable; this environment failure is retained under failure ID `20078be560d0cd91aa6b`. The unchanged-source rerun with the established writable test home passed.
+- A frozen Orb source-expression assertion initially failed after the API-33 guard shape changed; the original expression was restored with the SDK guard inside its predicate. The targeted frozen-asset test and final 64-test renderer suite passed.
+- Next: commit the V1.2 product tree to Main, build the final-SHA Debug APK, verify all frozen model bytes and package provenance, produce the Delivery ZIP, push, and confirm exact-head Android CI. Device, API36, instrumentation, and visual tests remain NOT_RUN per this Work contract.

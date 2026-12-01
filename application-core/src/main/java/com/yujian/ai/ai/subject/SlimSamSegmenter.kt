@@ -689,12 +689,33 @@ class SlimSamSegmenter(
                     resizedHeight = embedding.targetH,
                 )
 
+                // Decoder work starts only after the exact current-photo Encoder result and
+                // detector-derived prompt have been validated, and the real Decoder session has
+                // passed its ONNX input/output schema checks.
+                val decoderSession = getDecoderSession()
+                SlimSamDecoderAdmissionContract.requireAdmitted(
+                    SlimSamDecoderAdmissionEvidence(
+                        identity = identity,
+                        embeddingKey = embedding.cacheKey,
+                        embeddingReady = embedding.imageEmbeddings.capacity() == 256 * 64 * 64 &&
+                            embedding.imagePositionalEmbeddings.capacity() == 256 * 64 * 64,
+                        promptIdentity = identity,
+                        promptPoints = points,
+                        resizedWidth = embedding.targetW,
+                        resizedHeight = embedding.targetH,
+                        encoderModelSha256 = visionModelSha256,
+                        decoderModelSha256 = decoderModelSha256,
+                        decoderSessionReady = true,
+                        nowUptimeMs = SlimSamDecoderAdmissionContract.nowUptimeMs(),
+                    ),
+                )
+
                 // 4. Run Mask Decoder
                 val decoderStartedNs = SystemClock.elapsedRealtimeNanos()
                 val decoderStarted = SystemClock.uptimeMillis()
                 Log.i(TAG, "SLIMSAM_DECODER_START uptime_ms=$decoderStarted")
                 recordTiming(identity, "MASK_DECODER", "MASK_DECODER_START", decoderStartedNs, decoderStartedNs, "STARTED")
-                val decoderOutput = runMaskDecoder(embedding, points, identity, operationJob)
+                val decoderOutput = runMaskDecoder(embedding, points, identity, operationJob, decoderSession)
                 decoderOutputForCleanup = decoderOutput
                 val decoderEndedNs = SystemClock.elapsedRealtimeNanos()
                 recordTiming(identity, "MASK_DECODER", "MASK_DECODER_END", decoderStartedNs, decoderEndedNs, "PASS")
@@ -1349,11 +1370,12 @@ class SlimSamSegmenter(
         points: List<SlimSamPromptMapper.PromptPoint>,
         identity: RecognitionModelIdentity?,
         operationJob: Job,
+        decoderSession: OrtSession? = null,
     ): SlimSamDecoderOutput {
         operationJob.ensureActive()
         requireNativeSessionAdmission("MASK_DECODER_ADMISSION")
         val decoderStartedAtNs = SystemClock.elapsedRealtimeNanos()
-        val decoder = getDecoderSession()
+        val decoder = decoderSession ?: getDecoderSession()
         val numPoints = points.size
 
         val pointsBuffer = ByteBuffer.allocateDirect(1 * 1 * numPoints * 2 * 4)

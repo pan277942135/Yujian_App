@@ -5,7 +5,7 @@ project:
   repository: pan277942135/Yujian_App
   scope: 'YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2: 生产全链路 Orchestrator、Result 双端事务补偿、正向全流程与 12 个同 Consumer 负向 JVM 测试及 Debug APK 文件交付。'
 state_control:
-  execution_baseline_sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
+  execution_baseline_sha: "ea7a88b3aadcee360c9e5d00d07595a63b73230a"
   current_branch: main
   current_pr: null
   base_sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
@@ -14,12 +14,12 @@ state_control:
 source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: "V1.1 remains PARTIAL/BLOCKED with its verified pre-release preserved at source 18e1a2ff1043723d4466ef8f5ca504124a5ced33. V1.2 task text SHA256 419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a is registered at Main 25b109f0c613d9e8c7cc930937170c10b5459328; V1.2 state checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 passed local and remote Main Admission. No V1.2 product code or tests have started; source lock/audit is next. New GitHub Release publication is not authorized absent N009; requested APK/ZIP file delivery will be separate."
+  evidence_status: "V1.1 remains PARTIAL/BLOCKED with its verified pre-release preserved at source 18e1a2ff1043723d4466ef8f5ca504124a5ced33. V1.2 task text SHA256 419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a is registered at Main 25b109f0c613d9e8c7cc930937170c10b5459328; V1.2 state checkpoint ee479166d133c5391a80ca5e88f0f7646a569e23 passed local and remote Main Admission. Latest baseline Main ea7a88b3aadcee360c9e5d00d07595a63b73230a passed local six-layer Admission. V1.2 production code, the full-flow positive test, 12 same-consumer negative tests, transaction compensation, decoder admission and five-Attempt isolation are implemented. Final local JVM regression passed 722/722 across eight modules; six-module Android Lint passed with 0 errors (90 warnings). Exact-product Main commit, final-SHA Debug APK/model/signature/ZIP verification, push and Exact-HEAD CI remain pending. Device/API36/visual runtime was excluded by contract; GitHub Release publication remains subject to N009."
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: "d1a82241c5591c0b9f50a825be18a733d54977b6"
+    head_sha: "ea7a88b3aadcee360c9e5d00d07595a63b73230a"
 pull_requests:
   PR346:
     number: 346
@@ -84,8 +84,8 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
-    admission: "Source Lock and call-chain audit are recorded before production edits. Main 34e59d638cfce3507c2e9356e2c91170b38a3da6 passed local six-layer Admission and GitHub run 46540342354. Product source baseline remains 18e1a2ff1043723d4466ef8f5ca504124a5ced33; V1.2 product tests remain NOT_RUN."
+    sha: "ea7a88b3aadcee360c9e5d00d07595a63b73230a"
+    admission: "Latest Main baseline ea7a88b3aadcee360c9e5d00d07595a63b73230a passed local six-layer Admission before V1.2 product changes. V1.2 implementation and local final gates are recorded; exact-product commit, APK and Exact-HEAD CI remain pending."
     android_ci:
       status: IN_PROGRESS
       run_id: '46540342440'
@@ -187,9 +187,9 @@ current_work:
   id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
   phase: P6
   task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
-  exact_head: "25b109f0c613d9e8c7cc930937170c10b5459328"
+  exact_head: "ea7a88b3aadcee360c9e5d00d07595a63b73230a"
   status: "RUNNING"
-  stage: "V1_2_SOURCE_LOCKED_AUDIT_COMPLETE"
+  stage: "V1_2_LOCAL_JVM_LINT_PASS_EXACT_SOURCE_APK_PENDING"
   requested_task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
   requested_task_title: '生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付 V1.2'
   prior_work_snapshot:
@@ -200,7 +200,7 @@ current_work:
     stage: LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN
     note: R1 source fix and local 677/677 history are retained; API36/device runtime, native-memory attribution and hard TFLite termination remain unverified.
   blockers: []
-  next_action: "Implement the shared production Orchestrator and atomic Result transaction from source-locked Main d1a82241c5591c0b9f50a825be18a733d54977b6; preserve model/timing contracts and add same-consumer full-flow tests."
+  next_action: "Commit the V1.2 product changes to Main; build the Debug APK with SOURCE_SHA/BUILD_SHA bound to that product commit; verify model assets, signature, ZIP, push, and exact-head Android CI."
 blockers:
 - id: P0-V1-2-ADMISSION-STATE-001
   severity: P0
@@ -407,16 +407,20 @@ next_actions:
   action: Source Lock and read-only call-chain audit recorded in harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/SOURCE_LOCK.json and SOURCE_LOCK_AND_CALL_CHAIN_AUDIT.md at Main 34e59d638cfce3507c2e9356e2c91170b38a3da6 before production edits; model asset manifest matches and timing constants remain frozen.
 - id: P0-V1-2-PRODUCTION-CLOSURE
   owner: Codex
+  status: IN_PROGRESS
+  action: Production Orchestrator, Result dual-end compensation, positive full-flow, 12 same-consumer negatives, transaction/parallel/Decoder/five-Attempt tests are implemented. Eight-module JVM passed 722/722 and six-module lint passed with zero errors. Commit to Main, build/verify final-source APK and Delivery ZIP, push, then inspect exact-head CI.
+- id: P0-V1-2-EXACT-SOURCE-APK
+  owner: Codex
   status: READY
-  action: Implement one production Orchestrator and Result dual-end transaction compensation; add the positive same-consumer full-flow test, twelve named negatives, transaction/parallel/Decoder/five-Attempt tests, then run required JVM regression, lint and exact-source APK checks.
+  action: Commit the tested V1.2 source to Main; assemble the Debug APK with SOURCE_SHA/BUILD_SHA set to that exact commit; verify package/version/signature/frozen model assets, create and validate the Delivery ZIP, push and verify the exact-head Android CI run.
 completion_rules:
 - Complete applicable deterministic cross-layer tests before final APK packaging.
 - Separate LOGIC_PASS, EMULATOR_PASS, EXACT_HEAD_CI_PASS and DEVICE_QA_PASS.
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: "2026-12-01T00:12:00Z"
-  note: "V1.2 source lock and read-only call-chain audit are complete at Main 34e59d638cfce3507c2e9356e2c91170b38a3da6 before production edits and are committed at d1a82241c5591c0b9f50a825be18a733d54977b6. All 12 model assets and timing contracts match. Provenance path rule regression passed 12/12. The state-only checkpoint advances source and Control Plane pointers to d1a82241; exact Admission follows. Android CI run 46540342440 remains in progress; product tests remain NOT_RUN."
+  last_updated_at: "2026-12-01T07:28:13Z"
+  note: "V1.2 source lock and call-chain audit remain committed at d1a82241c5591c0b9f50a825be18a733d54977b6. Latest baseline Main ea7a88b3aadcee360c9e5d00d07595a63b73230a passed local six-layer Admission. On the V1.2 product tree, all eight-module JVM tests passed 722/722 with no skips and all six Android Lint tasks passed with zero errors; exact-product commit, APK, ZIP and Exact-HEAD CI remain pending."
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
@@ -461,7 +465,7 @@ p0_v1_2_work:
   initial_admission_remote_run_id: "46538225097"
   initial_admission_related_workflow_run_id: "46538225015"
   initial_admission_related_workflow_result: FAIL_AT_CONTROL_PLANE_ADMISSION; W1_TESTS_SKIPPED
-  current_stage: V1_2_SOURCE_LOCKED_AUDIT_COMPLETE
+  current_stage: V1_2_LOCAL_JVM_LINT_PASS_EXACT_SOURCE_APK_PENDING
   status: RUNNING
   n009_release_authorization: NOT_REQUESTED; NEW_RELEASE_NOT_AUTHORIZED
   admission: PASS_LOCAL_AND_REMOTE

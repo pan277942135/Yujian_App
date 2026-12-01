@@ -118,7 +118,10 @@ import com.yujian.ai.ui.recognition.reveal.matches
 import com.yujian.ai.ui.recognition.reveal.RecognitionRevealDecisionGate
 import com.yujian.ai.ui.recognition.reveal.RecognitionRevealDecisionState
 import com.yujian.ai.ui.recognition.reveal.RecognitionResultNavigationReadiness
-import com.yujian.ai.ui.recognition.reveal.RecognitionResultHandoffConsumer
+import com.yujian.ai.ui.recognition.reveal.RecognitionFullFlowOrchestrator
+import com.yujian.ai.ui.recognition.reveal.RecognitionOrchestratorGatePort
+import com.yujian.ai.ui.recognition.reveal.RecognitionGateSatisfaction
+import com.yujian.ai.ui.recognition.reveal.RecognitionResultHandoffReceipt
 import com.yujian.ai.ui.recognition.reveal.RecognitionResultProductionEvidenceWriter
 import com.yujian.ai.ui.screens.RecognizingScreen
 import com.yujian.ai.ui.screens.RecognitionSubjectAttemptRunner
@@ -254,6 +257,9 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
     }
     val gateDeadlineTracker = remember(activeRecognitionAttemptId) {
         activeRecognitionAttemptId?.let(::RecognitionGateDeadlineTracker)
+    }
+    val recognitionAttemptDeadline = remember(recognitionSessionId, activeRecognitionAttemptId) {
+        activeRecognitionAttemptId?.let { RecognitionAttemptDeadline(SystemClock.uptimeMillis()) }
     }
     val gateDeadlineWake = remember(gateDeadlineTracker) { Channel<Unit>(Channel.CONFLATED) }
     val gateEventSequence = remember(gateDeadlineTracker) { AtomicLong(0L) }
@@ -515,6 +521,58 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
         gateDeadlineWake.trySend(Unit)
         return accepted
     }
+    val activeOrchestrationKey = remember(recognitionSessionId, activeRecognitionAttemptId) {
+        if (recognitionSessionId.isNullOrBlank() || activeRecognitionAttemptId.isNullOrBlank()) null
+        else RecognitionRevealKey(recognitionSessionId!!, activeRecognitionAttemptId!!)
+    }
+    val recognitionFullFlowOrchestrator = remember(
+        activeOrchestrationKey,
+        diagnosticPlaybackController,
+        revealSessionStore,
+        pathBindingCommitCoordinator,
+        recognitionAttemptDeadline,
+    ) {
+        activeOrchestrationKey?.let { key ->
+            RecognitionFullFlowOrchestrator(
+                attemptKey = key,
+                controller = diagnosticPlaybackController,
+                sessionStore = revealSessionStore,
+                pathBindingCommitCoordinator = pathBindingCommitCoordinator,
+                attemptDeadline = recognitionAttemptDeadline,
+            )
+        }
+    }
+    fun armOrchestratedGate(gateId: RecognitionGateId, blocksAutoPlayback: Boolean = true): Boolean =
+        recognitionFullFlowOrchestrator?.armGate(gateId, blocksAutoPlayback) == true
+    fun satisfyOrchestratedGate(
+        gateId: RecognitionGateId,
+        sourceEventId: String,
+        stageId: String = diagnosticPlaybackController.currentStage.name,
+        kfId: String? = null,
+        geometryVersion: Long? = null,
+        contentHash: String? = null,
+        snapshotId: String? = null,
+        snapshotContentHash: String? = null,
+        resultStatus: String = "ACCEPTED",
+        eventTimestampUptimeMs: Long = SystemClock.uptimeMillis(),
+    ): Boolean = recognitionFullFlowOrchestrator?.satisfyGate(
+        RecognitionGateSatisfaction(
+            gateId = gateId,
+            sourceEventId = sourceEventId,
+            stageId = stageId,
+            keyframeId = kfId,
+            geometryVersion = geometryVersion,
+            contentHash = contentHash,
+            snapshotId = snapshotId,
+            snapshotContentHash = snapshotContentHash,
+            resultStatus = resultStatus,
+            eventTimestampUptimeMs = eventTimestampUptimeMs,
+        ),
+    ) == true
+    fun failOrchestratedGate(gateId: RecognitionGateId, failureCode: String): Boolean =
+        recognitionFullFlowOrchestrator?.failGate(gateId, failureCode) == true
+    fun <T> dispatchOrchestratedStoreEvent(eventName: String, operation: () -> T): T? =
+        recognitionFullFlowOrchestrator?.dispatchSessionStoreEvent(eventName, operation)
     fun requiredGatesForStage(stage: RecognitionSceneStage): Set<RecognitionGateId>? =
         RecognitionSceneGateRequirements.forStage(stage, diagnosticPlaybackController.currentRevealDecision())
     fun gateAffectsCurrentStage(gateId: RecognitionGateId?): Boolean {
@@ -593,11 +651,13 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                     )
                 }
                 if (affectsStage && propagationAttempted.add(failureId)) {
-                    val delivered = diagnosticPlaybackController.onGateFailure(
-                        failure.gateId,
-                        failure.failureCode,
-                        failure.timestampUptimeMs,
-                    )
+                    val delivered = recognitionFullFlowOrchestrator?.dispatchActiveSceneEvent("GATE_FAILURE_PROPAGATED") {
+                        diagnosticPlaybackController.onGateFailure(
+                            failure.gateId,
+                            failure.failureCode,
+                            failure.timestampUptimeMs,
+                        )
+                    } == true
                     recognitionEvidenceRecorder.recordGateDiagnostic(
                         "GATE_FAILURE_PROPAGATION",
                         mapOf(
@@ -626,7 +686,33 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
             }
         }
     }
-    DisposableEffect(diagnosticPlaybackController, recognitionEvidenceRecorder, gateDeadlineTracker) {
+    DisposableEffect(
+        diagnosticPlaybackController,
+        recognitionEvidenceRecorder,
+        gateDeadlineTracker,
+        recognitionFullFlowOrchestrator,
+    ) {
+        recognitionFullFlowOrchestrator?.setGatePort(
+            RecognitionOrchestratorGatePort(
+                arm = ::armRecognitionGate,
+                acceptProducerReceipt = ::acceptControllerGateProducerEvent,
+                satisfy = { accepted ->
+                    satisfyRecognitionGate(
+                        gateId = accepted.gateId,
+                        sourceEventId = accepted.sourceEventId,
+                        stageId = accepted.stageId,
+                        kfId = accepted.keyframeId,
+                        geometryVersion = accepted.geometryVersion,
+                        contentHash = accepted.contentHash,
+                        snapshotId = accepted.snapshotId,
+                        snapshotContentHash = accepted.snapshotContentHash,
+                        resultStatus = accepted.resultStatus,
+                        eventTimestampUptimeMs = accepted.eventTimestampUptimeMs,
+                    )
+                },
+                fail = ::failRecognitionGate,
+            ),
+        )
         fun onGateStageEvent(event: RecognitionSceneStageEvent) {
             recognitionEvidenceRecorder.recordStageEvent(event)
             val tracker = gateDeadlineTracker ?: return
@@ -641,7 +727,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                 modelRunning = modelsRunning,
             )
             fun startStageGate(gate: RecognitionGateId) {
-                armRecognitionGate(gate)
+                armOrchestratedGate(gate)
             }
             when (event.action) {
                 RecognitionSceneStageEventAction.ENTERED -> when (event.stage) {
@@ -663,7 +749,10 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
             gateDeadlineWake.trySend(Unit)
         }
         diagnosticPlaybackController.setStageEventObserver(::onGateStageEvent)
-        diagnosticPlaybackController.setGateProducerObserver(::acceptControllerGateProducerEvent)
+        diagnosticPlaybackController.setGateProducerObserver(
+            recognitionFullFlowOrchestrator?.let { orchestrator -> orchestrator::publishGateProducerEvent }
+                ?: ::acceptControllerGateProducerEvent,
+        )
         diagnosticPlaybackController.setStageAdvanceAuthorizer { stage, _ ->
             val required = requiredGatesForStage(stage) ?: return@setStageAdvanceAuthorizer false
             val tracker = gateDeadlineTracker ?: return@setStageAdvanceAuthorizer false
@@ -706,9 +795,9 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                 return@setPixelCopyGateObserver
             }
             if (event.requestSubmitted) {
-                armRecognitionGate(RecognitionGateId.PIXELCOPY_CAPTURE, blocksAutoPlayback = false)
+                armOrchestratedGate(RecognitionGateId.PIXELCOPY_CAPTURE, blocksAutoPlayback = false)
             } else if (event.captureSucceeded == true) {
-                satisfyRecognitionGate(
+                satisfyOrchestratedGate(
                     RecognitionGateId.PIXELCOPY_CAPTURE,
                     sourceEventId = "PIXELCOPY_RESULT:${event.status}",
                     stageId = event.stageId,
@@ -716,19 +805,17 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                     eventTimestampUptimeMs = event.monotonicTimestampMs,
                 )
             } else {
-                failRecognitionGate(RecognitionGateId.PIXELCOPY_CAPTURE, "PIXELCOPY_${event.status}")
+                failOrchestratedGate(RecognitionGateId.PIXELCOPY_CAPTURE, "PIXELCOPY_${event.status}")
             }
         }
         onDispose {
+            recognitionFullFlowOrchestrator?.setGatePort(null)
             diagnosticPlaybackController.setStageEventObserver(null)
             diagnosticPlaybackController.setGateProducerObserver(null)
             diagnosticPlaybackController.setStageAdvanceAuthorizer(null)
             diagnosticPlaybackController.setStageAdvanceBlockReasonProvider(null)
             recognitionEvidenceRecorder.setPixelCopyGateObserver(null)
         }
-    }
-    val recognitionAttemptDeadline = remember(recognitionSessionId, activeRecognitionAttemptId) {
-        activeRecognitionAttemptId?.let { RecognitionAttemptDeadline(SystemClock.uptimeMillis()) }
     }
     var captureResetToken by remember { mutableIntStateOf(0) }
     var catchSaving by remember { mutableStateOf(false) }
@@ -783,8 +870,10 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
 
     fun clearRecognitionSession(preserveSession: Boolean = false) {
         subjectAttemptRunner.cancel()
-        diagnosticPlaybackController.cancelSession()
-        revealSessionStore.clearAttempt(preserveSession)
+        recognitionFullFlowOrchestrator?.dispatchActiveSceneEvent("ATTEMPT_CANCEL_CONTROLLER") {
+            diagnosticPlaybackController.cancelSession()
+        }
+        dispatchOrchestratedStoreEvent("ATTEMPT_CLEAR") { revealSessionStore.clearAttempt(preserveSession) }
         activeRecognitionAttemptId = null
         sessionImage = null
         productionResult = null
@@ -1064,7 +1153,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
             Log.w("RecognitionRevealHandoff", "RESULT_HANDOFF_REJECTED attempt=$attemptId reason=SESSION_MISSING")
             return null
         }
-        val completed = revealSessionStore.completeAttempt(
+        val completed = dispatchOrchestratedStoreEvent("ATTEMPT_RESULT_COMMIT") { revealSessionStore.completeAttempt(
             key = RecognitionRevealKey(sessionId, attemptId),
             result = result,
             highConfidenceResult = result.prediction?.let {
@@ -1072,7 +1161,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
             } == true,
             inferenceAsset = inferenceAsset ?: revealSessionStore.snapshot?.inferenceAsset,
             handoffTimestampUptimeMs = SystemClock.uptimeMillis(),
-        )
+        ) }
         val storeState = revealSessionStore.snapshot?.takeIf {
             it.matches(RecognitionRevealKey(sessionId, attemptId))
         }
@@ -1121,14 +1210,19 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                 handoff.revealDecision ?: RecognitionRevealDecisionState.WAITING_BOTH,
             )
         ) return false
-        if (!revealSessionStore.requestResultNavigation(key, SystemClock.uptimeMillis())) {
+        if (dispatchOrchestratedStoreEvent("RESULT_NAVIGATION_REQUEST") {
+                revealSessionStore.requestResultNavigation(key, SystemClock.uptimeMillis())
+            } != true
+        ) {
             Log.w("RecognitionRevealHandoff", "RESULT_HANDOFF_REJECTED phase=RETRY_NAVIGATION attempt=$attemptId reason=${revealSessionStore.resultNavigationRejectionReason(key)}")
             return false
         }
         runCatching { nav.navigate("result") { popUpTo("recognizing") { inclusive = true } } }
             .onSuccess { Log.i("RecognitionRevealHandoff", "RESULT_NAVIGATION_SUCCESS attempt=$attemptId route=result") }
             .onFailure {
-                revealSessionStore.markNavigationFailed(key, SystemClock.uptimeMillis())
+                dispatchOrchestratedStoreEvent("RESULT_NAVIGATION_FAILED") {
+                    revealSessionStore.markNavigationFailed(key, SystemClock.uptimeMillis())
+                }
                 Log.e("RecognitionRevealHandoff", "RESULT_NAVIGATION_FAILED attempt=$attemptId", it)
                 return false
             }
@@ -1149,7 +1243,9 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
             try {
                 if (remainingMs > 0L) delay(remainingMs)
                 if (activeRecognitionAttemptId != attemptId || currentRoute != "recognizing") return@launch
-                revealSessionStore.expirePendingPathBinding(key, SystemClock.uptimeMillis())
+                dispatchOrchestratedStoreEvent("PSTAR_DEADLINE_EXPIRED") {
+                    revealSessionStore.expirePendingPathBinding(key, SystemClock.uptimeMillis())
+                }
                 retryReadyRecognitionHandoff(attemptId)
             } finally {
                 scheduledPStarDeadlineAttempts.remove(attemptId)
@@ -1186,14 +1282,19 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                 return
             }
             val key = handoff.key
-            if (!revealSessionStore.requestResultNavigation(key, SystemClock.uptimeMillis())) {
+            if (dispatchOrchestratedStoreEvent("RESULT_NAVIGATION_REQUEST") {
+                    revealSessionStore.requestResultNavigation(key, SystemClock.uptimeMillis())
+                } != true
+            ) {
                 Log.w("RecognitionRevealHandoff", "RESULT_HANDOFF_REJECTED phase=NAVIGATION attempt=$attemptId reason=${revealSessionStore.resultNavigationRejectionReason(key)}")
                 return
             }
             runCatching { nav.navigate("result") { popUpTo("recognizing") { inclusive = true } } }
                 .onSuccess { Log.i("RecognitionRevealHandoff", "RESULT_NAVIGATION_SUCCESS attempt=$attemptId route=result") }
                 .onFailure {
-                    revealSessionStore.markNavigationFailed(key, SystemClock.uptimeMillis())
+                    dispatchOrchestratedStoreEvent("RESULT_NAVIGATION_FAILED") {
+                        revealSessionStore.markNavigationFailed(key, SystemClock.uptimeMillis())
+                    }
                     Log.e("RecognitionRevealHandoff", "RESULT_NAVIGATION_FAILED attempt=$attemptId", it)
                 }
         } else {
@@ -1243,19 +1344,26 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
         if (!samePhoto) return "photo identity mismatch · stage 10 blocked"
         // Next owns stage progression. The stage 10 controller state and its elapsed
         // position are preserved while Result attaches to the same PhotoSession.
-        if (!revealSessionStore.requestResultNavigation(key, SystemClock.uptimeMillis())) return "Result navigation is already active for this Attempt"
+        if (dispatchOrchestratedStoreEvent("RESULT_NAVIGATION_REQUEST") {
+                revealSessionStore.requestResultNavigation(key, SystemClock.uptimeMillis())
+            } != true
+        ) return "Result navigation is already active for this Attempt"
         if (BuildConfig.DEBUG) {
             // Keep Processing underneath Result so the shared diagnostic session can step back
             // from RR09 stage 10 without recreating recognition or its visual controller.
             runCatching { nav.navigate("result") { launchSingleTop = true } }
                 .onFailure {
-                    revealSessionStore.markNavigationFailed(key, SystemClock.uptimeMillis())
+                    dispatchOrchestratedStoreEvent("RESULT_NAVIGATION_FAILED") {
+                        revealSessionStore.markNavigationFailed(key, SystemClock.uptimeMillis())
+                    }
                     return "Result navigation failed: ${it.message ?: "unknown error"}"
                 }
         } else {
             runCatching { nav.navigate("result") { popUpTo("recognizing") { inclusive = true } } }
                 .onFailure {
-                    revealSessionStore.markNavigationFailed(key, SystemClock.uptimeMillis())
+                    dispatchOrchestratedStoreEvent("RESULT_NAVIGATION_FAILED") {
+                        revealSessionStore.markNavigationFailed(key, SystemClock.uptimeMillis())
+                    }
                     return "Result navigation failed: ${it.message ?: "unknown error"}"
                 }
         }
@@ -1619,12 +1727,12 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                             val highConfidence = result.prediction?.let {
                                 resolveRecognitionResultState(it) == RecognitionUiState.RESULT_HIGH
                             } == true
-                            val savedDecision = revealSessionStore.recordClassifierResult(
+                            val savedDecision = dispatchOrchestratedStoreEvent("CLASSIFIER_RESULT") { revealSessionStore.recordClassifierResult(
                                 key = RecognitionRevealKey(requireNotNull(recognitionSessionId), attemptId),
                                 result = result,
                                 inferenceAsset = null,
                                 highConfidenceResult = highConfidence,
-                            )
+                            ) }
                             recordFishPathSessionStoreBinding(
                                 "CLASSIFIER_RESULT",
                                 RecognitionRevealKey(requireNotNull(recognitionSessionId), attemptId),
@@ -1656,12 +1764,12 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                             sessionImage?.photoSha256 == selected.photoSha256
                                         ) {
                                             inferenceAsset = recordedAsset
-                                            revealSessionStore.recordClassifierResult(
+                                            dispatchOrchestratedStoreEvent("CLASSIFIER_ASSET_RESULT") { revealSessionStore.recordClassifierResult(
                                                 key = RecognitionRevealKey(requireNotNull(recognitionSessionId), attemptId),
                                                 result = result,
                                                 inferenceAsset = recordedAsset,
                                                 highConfidenceResult = highConfidence,
-                                            )
+                                            ) }
                                         }
                                     }
                                     .onFailure { error ->
@@ -1701,7 +1809,9 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                             )
                                         }.onFailure { Log.e("RecognitionResultEvidence", "subject failure evidence write failed", it) }
                                     }
-                                    revealSessionStore.updateSubject(RecognitionRevealKey(sessionId, activeAttempt), resolved, geometry)
+                                    dispatchOrchestratedStoreEvent("SUBJECT_GEOMETRY") {
+                                        revealSessionStore.updateSubject(RecognitionRevealKey(sessionId, activeAttempt), resolved, geometry)
+                                    }
                                     scope.launch { retryReadyRecognitionHandoff(activeAttempt) }
                                 }
                             }.await()
@@ -1729,9 +1839,9 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                 result = result,
                             )
                         },
-                        onPhotoFrameRequested = { armRecognitionGate(RecognitionGateId.PHOTO_FIRST_FRAME) },
+                        onPhotoFrameRequested = { armOrchestratedGate(RecognitionGateId.PHOTO_FIRST_FRAME) },
                         onPhotoFrameCommitted = { committedAtMs ->
-                            armRecognitionGate(RecognitionGateId.PROCESSING_GEOMETRY)
+                            armOrchestratedGate(RecognitionGateId.PROCESSING_GEOMETRY)
                         },
                         onSubjectGeometry = { resolvedSubject, geometry ->
                             val sessionId = recognitionSessionId
@@ -1740,9 +1850,9 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                 (geometry == null || sessionImage?.imageId == geometry.imageId)
                             ) {
                                 if (resolvedSubject.status != SubjectStatus.PROCESSING) {
-                                    armRecognitionGate(RecognitionGateId.MASK_CONTOUR_PSTAR)
+                                    armOrchestratedGate(RecognitionGateId.MASK_CONTOUR_PSTAR)
                                     if (resolvedSubject.status != SubjectStatus.READY) {
-                                        satisfyRecognitionGate(
+                                        satisfyOrchestratedGate(
                                             RecognitionGateId.MASK_CONTOUR_PSTAR,
                                             sourceEventId = "MASK_TERMINAL:${resolvedSubject.status.name}",
                                             stageId = diagnosticPlaybackController.currentStage.name,
@@ -1753,11 +1863,11 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                     }
                                 }
                                 subjectResult = resolvedSubject
-                                revealSessionStore.updateSubject(
+                                dispatchOrchestratedStoreEvent("SUBJECT_GEOMETRY") { revealSessionStore.updateSubject(
                                     RecognitionRevealKey(sessionId, attemptId),
                                     resolvedSubject,
                                     geometry,
-                                )
+                                ) }
                                 recordFishPathSessionStoreBinding(
                                     "SUBJECT_GEOMETRY",
                                     RecognitionRevealKey(sessionId, attemptId),
@@ -1804,7 +1914,9 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                 // This callback may precede the first committed photo frame. The
                                 // controller caches the measured geometry; the accepted PFF
                                 // callback is the only production path that arms this child Gate.
-                                revealSessionStore.updateProcessingPhoto(RecognitionRevealKey(sessionId, attemptId), photo)
+                                dispatchOrchestratedStoreEvent("PROCESSING_PHOTO_SNAPSHOT") {
+                                    revealSessionStore.updateProcessingPhoto(RecognitionRevealKey(sessionId, attemptId), photo)
+                                }
                                 recordFishPathSessionStoreBinding(
                                     "PROCESSING_PHOTO",
                                     RecognitionRevealKey(sessionId, attemptId),
@@ -1825,8 +1937,8 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                         RecognitionRevealDecisionState.ORB_ONLY_READY,
                                     ) && gateDeadlineTracker?.isSatisfied(RecognitionGateId.REVEAL_DECISION) != true
                                 ) {
-                                    armRecognitionGate(RecognitionGateId.REVEAL_DECISION)
-                                    satisfyRecognitionGate(
+                                    armOrchestratedGate(RecognitionGateId.REVEAL_DECISION)
+                                    satisfyOrchestratedGate(
                                         RecognitionGateId.REVEAL_DECISION,
                                         sourceEventId = "REVEAL_BRANCH_DECIDED:${currentDecision.name}",
                                         stageId = RecognitionSceneStage.PATH_TO_FISH.name,
@@ -1835,8 +1947,8 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                     )
                                 }
                                 if (gateDeadlineTracker?.isSatisfied(RecognitionGateId.MASK_CONTOUR_PSTAR) != true) {
-                                    armRecognitionGate(RecognitionGateId.MASK_CONTOUR_PSTAR)
-                                    satisfyRecognitionGate(
+                                    armOrchestratedGate(RecognitionGateId.MASK_CONTOUR_PSTAR)
+                                    satisfyOrchestratedGate(
                                         RecognitionGateId.MASK_CONTOUR_PSTAR,
                                         sourceEventId = "MASK_CONTOUR_PSTAR_READY:${pathSnapshot.fishPathId}",
                                         stageId = RecognitionSceneStage.PATH_TO_FISH.name,
@@ -1845,12 +1957,22 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                         contentHash = pathSnapshot.calculateContentSha256(),
                                     )
                                 }
-                                armRecognitionGate(RecognitionGateId.PATH_BOUND)
+                                armOrchestratedGate(RecognitionGateId.PATH_BOUND)
                                 val controllerPrepared = prepareController()
-                                val storePrepared = controllerPrepared && revealSessionStore.prepareFishPathSnapshot(
-                                    key,
-                                    pathSnapshot,
+                                val activeImage = sessionImage
+                                val sceneIdentity = RecognitionSceneIdentity(
+                                    sessionId = sessionId,
+                                    attemptId = attemptId,
+                                    imageId = pathSnapshot.imageId,
+                                    photoSha256 = pathSnapshot.photoSha256,
+                                    photoContentVersion = activeImage?.photoIdentity?.photoContentVersion ?: 0L,
+                                    photoIdentity = activeImage?.photoIdentity,
                                 )
+                                val storePrepared = controllerPrepared &&
+                                    recognitionFullFlowOrchestrator?.dispatchSceneEvent(
+                                        sceneIdentity,
+                                        "FISHPATH_STORE_PREPARE",
+                                    ) { revealSessionStore.prepareFishPathSnapshot(key, pathSnapshot) } == true
                                 val contentHash = pathSnapshot.calculateContentSha256()
                                 val commitIdentity = RecognitionPathBindingIdentity(
                                     recognitionSessionId = sessionId,
@@ -1863,19 +1985,31 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                     maskVersion = pathSnapshot.maskVersion,
                                     geometryVersion = pathSnapshot.geometryVersion,
                                 )
-                                val committedReceipt = pathBindingCommitCoordinator.commit(
-                                    identity = commitIdentity,
-                                    nowUptimeMs = SystemClock.uptimeMillis(),
+                                val committedReceipt = recognitionFullFlowOrchestrator?.commitFishPathBinding(
+                                    identity = sceneIdentity,
+                                    pathIdentity = commitIdentity,
                                     controllerPrepared = controllerPrepared,
                                     storePrepared = storePrepared,
                                     commitController = commitController,
-                                    commitStore = { receipt -> revealSessionStore.commitPreparedFishPathSnapshot(key, receipt) },
-                                    compensateController = { receipt -> diagnosticPlaybackController.abortFishPathBinding(receipt) },
-                                    abortStore = { receipt -> revealSessionStore.abortPreparedFishPathSnapshot(key, receipt?.receiptId) },
+                                    commitStore = { receipt -> recognitionFullFlowOrchestrator
+                                        ?.dispatchSceneEvent(sceneIdentity, "FISHPATH_STORE_COMMIT") {
+                                            revealSessionStore.commitPreparedFishPathSnapshot(key, receipt)
+                                        } == true
+                                    },
+                                    compensateController = { receipt -> recognitionFullFlowOrchestrator
+                                        ?.dispatchSceneEvent(sceneIdentity, "FISHPATH_CONTROLLER_COMPENSATE") {
+                                            diagnosticPlaybackController.abortFishPathBinding(receipt)
+                                        }
+                                    },
+                                    abortStore = { receipt -> recognitionFullFlowOrchestrator
+                                        ?.dispatchSceneEvent(sceneIdentity, "FISHPATH_STORE_ABORT") {
+                                            revealSessionStore.abortPreparedFishPathSnapshot(key, receipt?.receiptId)
+                                        }
+                                    },
                                 )
                                 val accepted = committedReceipt != null
                                 if (accepted) {
-                                    satisfyRecognitionGate(
+                                    satisfyOrchestratedGate(
                                         RecognitionGateId.PATH_BOUND,
                                         sourceEventId = requireNotNull(committedReceipt).receiptId,
                                         stageId = RecognitionSceneStage.PATH_TO_FISH.name,
@@ -1887,7 +2021,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                         eventTimestampUptimeMs = requireNotNull(committedReceipt).committedAtUptimeMs,
                                     )
                                 } else {
-                                    failRecognitionGate(RecognitionGateId.PATH_BOUND, "PATH_BIND_PREPARE_OR_COMMIT_REJECTED")
+                                    failOrchestratedGate(RecognitionGateId.PATH_BOUND, "PATH_BIND_PREPARE_OR_COMMIT_REJECTED")
                                 }
                                 recordFishPathSessionStoreBinding("PATH_BIND_COMMIT", key)
                                 android.util.Log.i(
@@ -1914,7 +2048,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                 activeImage.imageId == routeSnapshot.imageId &&
                                 activeImage.photoSha256 == routeSnapshot.photoSha256
                             ) {
-                                armRecognitionGate(RecognitionGateId.ORB_ONLY_RETURN_PATH)
+                                armOrchestratedGate(RecognitionGateId.ORB_ONLY_RETURN_PATH)
                                 val identity = com.yujian.ai.ui.waterlight.core.RecognitionSceneIdentity(
                                     sessionId = sessionId,
                                     attemptId = activeAttempt,
@@ -1923,16 +2057,23 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                     photoContentVersion = activeImage.photoIdentity?.photoContentVersion ?: 0L,
                                     photoIdentity = activeImage.photoIdentity,
                                 )
-                                val controllerAccepted = diagnosticPlaybackController.onOrbOnlyReturnPathAvailable(
-                                    routeSnapshot,
+                                val controllerAccepted = recognitionFullFlowOrchestrator?.dispatchSceneEvent(
                                     identity,
-                                )
-                                val storeAccepted = revealSessionStore.updateOrbOnlyReturnPathSnapshot(
-                                    RecognitionRevealKey(sessionId, activeAttempt),
-                                    routeSnapshot,
-                                )
+                                    "ORB_ONLY_RETURN_PATH_CONTROLLER",
+                                ) {
+                                    diagnosticPlaybackController.onOrbOnlyReturnPathAvailable(routeSnapshot, identity)
+                                } == true
+                                val storeAccepted = recognitionFullFlowOrchestrator?.dispatchSceneEvent(
+                                    identity,
+                                    "ORB_ONLY_RETURN_PATH_SESSION_STORE",
+                                ) {
+                                    revealSessionStore.updateOrbOnlyReturnPathSnapshot(
+                                        RecognitionRevealKey(sessionId, activeAttempt),
+                                        routeSnapshot,
+                                    )
+                                } == true
                                 if (storeAccepted && controllerAccepted) {
-                                    satisfyRecognitionGate(
+                                    satisfyOrchestratedGate(
                                         RecognitionGateId.ORB_ONLY_RETURN_PATH,
                                         sourceEventId = "ORB_ONLY_RETURN_PATH_BOUND:${routeSnapshot.pathId}",
                                         stageId = diagnosticPlaybackController.currentStage.name,
@@ -1955,6 +2096,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                         recognitionEvidenceRecorder = recognitionEvidenceRecorder,
                         recognitionAttemptDeadline = recognitionAttemptDeadline,
                         diagnosticPlaybackController = diagnosticPlaybackController,
+                        recognitionFullFlowOrchestrator = recognitionFullFlowOrchestrator,
                         diagnosticDisplayMode = diagnosticDisplayMode,
                         diagnosticReturnRevision = diagnosticReturnRevision,
                         onDiagnosticDisplayModeChange = { diagnosticDisplayMode = it },
@@ -2046,16 +2188,16 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                     val revealHandoff = resultSnapshot?.handoff
                     LaunchedEffect(resultSnapshot?.key, gateDeadlineTracker) {
                         if (resultSnapshot != null) {
-                            armRecognitionGate(RecognitionGateId.RESULT_HOST_GEOMETRY, blocksAutoPlayback = false)
-                            armRecognitionGate(RecognitionGateId.HANDOFF_ACK)
+                            armOrchestratedGate(RecognitionGateId.RESULT_HOST_GEOMETRY, blocksAutoPlayback = false)
+                            armOrchestratedGate(RecognitionGateId.HANDOFF_ACK)
                         }
                     }
                     LaunchedEffect(resultSnapshot?.key) {
                         val attachedSnapshot = resultSnapshot ?: return@LaunchedEffect
-                        val attached = revealSessionStore.markResultAttached(
+                        val attached = dispatchOrchestratedStoreEvent("RESULT_HOST_ATTACHED") { revealSessionStore.markResultAttached(
                             attachedSnapshot.key,
                             SystemClock.uptimeMillis(),
-                        )
+                        ) } == true
                         Log.i(
                             "RecognitionRevealHandoff",
                             "RESULT_ROUTE_ATTACHED session=${attachedSnapshot.key.recognitionSessionId} " +
@@ -2103,7 +2245,9 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                                 revealSessionStore.snapshot?.image?.imageId == selected.imageId
                                             ) {
                                                 subjectResult = resolved
-                                                revealSessionStore.updateSubject(RecognitionRevealKey(activeSession, activeAttempt), resolved, geometry)
+                                                dispatchOrchestratedStoreEvent("RESULT_SUBJECT_GEOMETRY") {
+                                                    revealSessionStore.updateSubject(RecognitionRevealKey(activeSession, activeAttempt), resolved, geometry)
+                                                }
                                             }
                                         }.await()
                                     }
@@ -2126,6 +2270,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                             initialResultHandoffEventSequence = resultSnapshot.handoffState.lastEventSequence,
                             initialResultHandoffEventTimestampMs = resultSnapshot.handoffState.lastEventTimestampMs,
                             onResultHandoffEvent = { event ->
+                                val orchestrator = recognitionFullFlowOrchestrator
                                 val gateForSubstage = when (event.substage) {
                                     com.yujian.ai.ui.recognition.reveal.ResultHandoffSubstage.PHOTO_SETTLE -> RecognitionGateId.PHOTO_SETTLE
                                     com.yujian.ai.ui.recognition.reveal.ResultHandoffSubstage.RESULT_SCENE_HANDOFF -> RecognitionGateId.HANDOFF_ACK
@@ -2133,16 +2278,15 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                     com.yujian.ai.ui.recognition.reveal.ResultHandoffSubstage.RESULT_SCENE_STABLE -> RecognitionGateId.RESULT_SCENE_STABLE
                                     com.yujian.ai.ui.recognition.reveal.ResultHandoffSubstage.NAME_STABLE -> RecognitionGateId.GLYPH_REVEAL_NAME_STABLE
                                 }
-                                armRecognitionGate(gateForSubstage)
-                                val receipt = RecognitionResultHandoffConsumer.consume(
-                                    key = resultSnapshot.key,
-                                    event = event,
-                                    store = revealSessionStore,
-                                    controller = diagnosticPlaybackController,
-                                )
+                                orchestrator?.armGate(event.identity, gateForSubstage)
+                                val receipt = orchestrator?.consumeResultHandoff(event.identity, event)
+                                    ?: RecognitionResultHandoffReceipt(false, "ORCHESTRATOR_UNAVAILABLE")
                                 if (receipt.accepted) {
                                     if (event.substage == com.yujian.ai.ui.recognition.reveal.ResultHandoffSubstage.RESULT_SCENE_HANDOFF) {
-                                        armRecognitionGate(RecognitionGateId.SCENE_OWNER_TRANSFER)
+                                        orchestrator?.armGate(
+                                            event.identity,
+                                            RecognitionGateId.SCENE_OWNER_TRANSFER,
+                                        )
                                         val payload = resultSnapshot.committedPayload
                                         val transferReceipt = RecognitionSceneOwnerTransferReceipt(
                                             receiptId = "scene-owner:${event.identity.attemptId}:${event.eventSequence}",
@@ -2155,26 +2299,24 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                             handoffAckEventSequence = event.eventSequence,
                                             transferredAtUptimeMs = SystemClock.uptimeMillis(),
                                         )
-                                        val controllerTransferred = diagnosticPlaybackController
-                                            .transferResultSceneOwnership(transferReceipt)
-                                        val storeTransferred = controllerTransferred && revealSessionStore
-                                            .transferSceneOwner(resultSnapshot.key, transferReceipt)
+                                        val storeTransferred = orchestrator?.transferResultSceneOwner(event.identity, transferReceipt) == true
                                         if (storeTransferred) {
-                                            satisfyRecognitionGate(
-                                                RecognitionGateId.SCENE_OWNER_TRANSFER,
-                                                sourceEventId = transferReceipt.receiptId,
-                                                stageId = event.stage.name,
-                                                kfId = "KF22",
-                                                contentHash = transferReceipt.snapshotContentHash,
-                                                snapshotId = transferReceipt.snapshotId,
-                                                snapshotContentHash = transferReceipt.snapshotContentHash,
-                                                eventTimestampUptimeMs = transferReceipt.transferredAtUptimeMs,
+                                            orchestrator?.satisfyGate(
+                                                identity = event.identity,
+                                                satisfaction = RecognitionGateSatisfaction(
+                                                    gateId = RecognitionGateId.SCENE_OWNER_TRANSFER,
+                                                    sourceEventId = transferReceipt.receiptId,
+                                                    stageId = event.stage.name,
+                                                    keyframeId = "KF22",
+                                                    contentHash = transferReceipt.snapshotContentHash,
+                                                    snapshotId = transferReceipt.snapshotId,
+                                                    snapshotContentHash = transferReceipt.snapshotContentHash,
+                                                    eventTimestampUptimeMs = transferReceipt.transferredAtUptimeMs,
+                                                ),
                                             )
                                         } else {
-                                            if (controllerTransferred) diagnosticPlaybackController
-                                                .abortResultSceneOwnershipTransfer(transferReceipt)
-                                            revealSessionStore.abortSceneOwnerTransfer(resultSnapshot.key, transferReceipt)
-                                            failRecognitionGate(
+                                            orchestrator?.failGate(
+                                                event.identity,
                                                 RecognitionGateId.SCENE_OWNER_TRANSFER,
                                                 "SCENE_OWNER_TRANSFER_REJECTED",
                                             )
@@ -2186,7 +2328,7 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                 receipt
                             },
                             onResultHostGeometryState = { ready, failureCode ->
-                                if (!ready && failureCode != null) failRecognitionGate(RecognitionGateId.RESULT_HOST_GEOMETRY, failureCode)
+                                if (!ready && failureCode != null) failOrchestratedGate(RecognitionGateId.RESULT_HOST_GEOMETRY, failureCode)
                             },
                             diagnosticPlaybackController = diagnosticPlaybackController,
                             diagnosticDisplayMode = diagnosticDisplayMode,
@@ -2199,13 +2341,23 @@ fun YujianApp(productionAutoPlayback: Boolean = true) {
                                 revealSessionStore.hasPlayed(handoff.key)
                             } ?: true,
                             onClaimReveal = { key ->
-                                revealSessionStore.claimPlayback(key) || revealSessionStore.resumePlayback(key)
+                                dispatchOrchestratedStoreEvent("RESULT_PLAYBACK_CLAIM") {
+                                    revealSessionStore.claimPlayback(key) || revealSessionStore.resumePlayback(key)
+                                } == true
                             },
-                            onPlaybackStart = revealSessionStore::startPlayback,
-                            onPlaybackProgress = revealSessionStore::updatePlaybackProgress,
-                            onPlaybackInterrupted = revealSessionStore::interruptPlayback,
+                            onPlaybackStart = { key -> dispatchOrchestratedStoreEvent("RESULT_PLAYBACK_START") {
+                                revealSessionStore.startPlayback(key)
+                            } == true },
+                            onPlaybackProgress = { key, stage, progress -> dispatchOrchestratedStoreEvent("RESULT_PLAYBACK_PROGRESS") {
+                                revealSessionStore.updatePlaybackProgress(key, stage, progress)
+                            } == true },
+                            onPlaybackInterrupted = { key -> dispatchOrchestratedStoreEvent("RESULT_PLAYBACK_INTERRUPTED") {
+                                revealSessionStore.interruptPlayback(key)
+                            } == true },
                             onRevealFinished = { key ->
-                                revealSessionStore.releaseAnimationGeometry(key, SystemClock.uptimeMillis())
+                                dispatchOrchestratedStoreEvent("RESULT_GEOMETRY_RELEASE") {
+                                    revealSessionStore.releaseAnimationGeometry(key, SystemClock.uptimeMillis())
+                                }
                                 RecognitionResultProductionEvidenceWriter.writeStableResult(
                                     context = activityContext,
                                     key = key,

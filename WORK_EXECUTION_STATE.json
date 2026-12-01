@@ -4,14 +4,14 @@
   "base_sha": "25b109f0c613d9e8c7cc930937170c10b5459328",
   "blockers": [],
   "branch": "main",
-  "checkpoint_updated_at": "2026-11-30T23:51:04Z",
+  "checkpoint_updated_at": "2026-12-01T07:28:13Z",
   "control_plane_revision": "d1a82241c5591c0b9f50a825be18a733d54977b6",
   "current_work": {
     "blockers": [],
     "canonical_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-    "exact_head": "25b109f0c613d9e8c7cc930937170c10b5459328",
+    "exact_head": "ea7a88b3aadcee360c9e5d00d07595a63b73230a",
     "id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-    "next_action": "Implement the shared production Orchestrator and atomic Result transaction on locked Main d1a82241c5591c0b9f50a825be18a733d54977b6; preserve frozen model assets and timing contracts.",
+    "next_action": "Commit the V1.2 product changes to main; then build the Debug APK with SOURCE_SHA/BUILD_SHA bound to that product commit, verify signature/model assets/ZIP, push, and confirm exact-head Android CI.",
     "phase": "P6",
     "prior_task_snapshot": {
       "blockers": [
@@ -50,7 +50,7 @@
     },
     "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
     "requested_task_title": "生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付",
-    "stage": "V1_2_SOURCE_LOCKED_AUDIT_COMPLETE",
+    "stage": "V1_2_LOCAL_JVM_LINT_PASS_EXACT_SOURCE_APK_PENDING",
     "status": "RUNNING",
     "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
   },
@@ -942,44 +942,44 @@
       }
     },
     "p0_v1_2": {
+      "admission_recovery": {
+        "exact_state_checkpoint": "ee479166d133c5391a80ca5e88f0f7646a569e23",
+        "local_result": "CONTROL_PLANE_ADMISSION=PASS",
+        "result": "PASS_LOCAL_AND_REMOTE",
+        "run_id": "46539511355",
+        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46539511355"
+      },
       "control_plane_static_validation": "PASS: registry, phase/task, unified contract; feature matrix unchanged because the task uses existing features and journeys",
       "initial_admission": {
         "diagnosis": "Project Master and Work State still referenced V1.1 after V1.2 registration; no product implementation ran",
         "exact_head": "25b109f0c613d9e8c7cc930937170c10b5459328",
         "failed_layer": "WORK_EXECUTION_STATE_VALIDATION",
-        "result": "FAIL_WORK_STATE_STALE",
-        "static_layers": "PASS",
-        "remote_run": {
-          "run_id": "46538225097",
-          "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46538225097",
-          "result": "FAIL_WORK_STATE_STALE",
-          "exact_head": "25b109f0c613d9e8c7cc930937170c10b5459328"
-        },
         "related_workflow_run": {
+          "exact_head": "25b109f0c613d9e8c7cc930937170c10b5459328",
+          "result": "FAIL_AT_CONTROL_PLANE_ADMISSION",
           "run_id": "46538225015",
           "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46538225015",
-          "workflow": "Page Freeze Pipeline W1 Contract",
-          "result": "FAIL_AT_CONTROL_PLANE_ADMISSION",
+          "w1_schema_validation": "SKIPPED_AFTER_ADMISSION_FAILURE",
+          "workflow": "Page Freeze Pipeline W1 Contract"
+        },
+        "remote_run": {
           "exact_head": "25b109f0c613d9e8c7cc930937170c10b5459328",
-          "w1_schema_validation": "SKIPPED_AFTER_ADMISSION_FAILURE"
-        }
+          "result": "FAIL_WORK_STATE_STALE",
+          "run_id": "46538225097",
+          "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46538225097"
+        },
+        "result": "FAIL_WORK_STATE_STALE",
+        "static_layers": "PASS"
       },
       "n009_release_gate": "HUMAN_AUTHORIZATION_REQUIRED; no Release publication requested or performed",
       "requested_baseline_sha": "8c14b4e97a789489893c3135271fd50428c83977",
       "source_baseline_sha": "25b109f0c613d9e8c7cc930937170c10b5459328",
+      "source_lock_status": "PASS_BEFORE_PRODUCT_EDITS",
+      "state_migration_checkpoint": "ee479166d133c5391a80ca5e88f0f7646a569e23",
       "task_contract_path": "harness/task_contracts/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2.md",
       "task_contract_sha256": "419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a",
       "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
-      "task_registration_commit": "25b109f0c613d9e8c7cc930937170c10b5459328",
-      "admission_recovery": {
-        "result": "PASS_LOCAL_AND_REMOTE",
-        "exact_state_checkpoint": "ee479166d133c5391a80ca5e88f0f7646a569e23",
-        "local_result": "CONTROL_PLANE_ADMISSION=PASS",
-        "run_id": "46539511355",
-        "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46539511355"
-      },
-      "state_migration_checkpoint": "ee479166d133c5391a80ca5e88f0f7646a569e23",
-      "source_lock_status": "PASS_BEFORE_PRODUCT_EDITS"
+      "task_registration_commit": "25b109f0c613d9e8c7cc930937170c10b5459328"
     },
     "packaged_apk_verification": "PENDING final merged exact-HEAD APK.",
     "performance_after": "NOT_RUN; no same-device post-fix run exists. Do not claim device performance improvement.",
@@ -1178,6 +1178,25 @@
     "unit_tests": "542 JUnit tests across eight configured module tasks; 0 failures, 0 errors, 0 skipped. The app suite passed after the standard model asset bootstrap.",
     "user_supplied_failure_facts": "Task prose is not device evidence; inspect the ZIP records directly before promoting any fact",
     "v1_1_admission_history": "CONTROL_PLANE_ADMISSION=PASS on exact Main checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; the finalized release state checkpoint d17b180b486fa14dc45b92be889b1edb77158ac8 also passed local six-layer admission and GitHub Actions run 46494011760. The full-flow integration gate remains blocked.",
+    "v1_2_source_lock": {
+      "admission_status": "PASS",
+      "android_ci_run_id": "46540342440",
+      "android_ci_status": "IN_PROGRESS",
+      "audit_report": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/SOURCE_LOCK_AND_CALL_CHAIN_AUDIT.md",
+      "locked_main_sha": "34e59d638cfce3507c2e9356e2c91170b38a3da6",
+      "model_asset_manifest_matches": true,
+      "product_source_baseline_sha": "18e1a2ff1043723d4466ef8f5ca504124a5ced33",
+      "provenance_regression_test": {
+        "command": "python -B -m unittest tests.test_work_execution_state_provenance -v",
+        "failed": 0,
+        "passed": 12,
+        "result": "PASS"
+      },
+      "provenance_rule_commit": "d1a82241c5591c0b9f50a825be18a733d54977b6",
+      "source_lock": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/SOURCE_LOCK.json",
+      "source_lock_checkpoint_commit": "d1a82241c5591c0b9f50a825be18a733d54977b6",
+      "test_status": "PRODUCT_TESTS_NOT_RUN"
+    },
     "v23_build_limits": "Current-source Gradle/JVM, AndroidTest compilation, Release Kotlin, lint, APK, API36 runtime, and hosted CI remain pending. This environment cannot resolve the Gradle wrapper distribution host services.gradle.org and has no Android SDK/KVM/adb/emulator. Historical 604/604 and 574/574 are not current-source claims.",
     "v23_deterministic_tests": "31/31 delivery Guard tests PASS; classifier FlatBuffer gate PASS; 20/20 API36 instrumentation parser and finalizer tests PASS; fake runner harness confirms Test A -> force-stop -> Test B order and keeps AUTO_SMOKE_PASS=false when simulated Test B crashes; workflow YAML, Bash syntax, and diff checks PASS. Fake runner results are control-flow-only, not device evidence.",
     "v34_duplicate_avd_config_fix": {
@@ -1225,24 +1244,37 @@
     "video_attachment": "302e51a0725b602704363f264b1c70dc.mp4 is available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392; source evidence is historical/pre-fix.",
     "visual_status": "Reference inventory/tokens/mapping/ROIs and diagnostic-only comparisons for six historical captures are recorded under artifacts/26kf_visual_reference_v1. Current source visual acceptance NOT_RUN.",
     "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence.",
-    "v1_2_source_lock": {
-      "source_lock": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/SOURCE_LOCK.json",
-      "audit_report": "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2/SOURCE_LOCK_AND_CALL_CHAIN_AUDIT.md",
-      "locked_main_sha": "34e59d638cfce3507c2e9356e2c91170b38a3da6",
-      "product_source_baseline_sha": "18e1a2ff1043723d4466ef8f5ca504124a5ced33",
-      "model_asset_manifest_matches": true,
-      "test_status": "PRODUCT_TESTS_NOT_RUN",
-      "admission_status": "PASS",
-      "android_ci_run_id": "46540342440",
-      "android_ci_status": "IN_PROGRESS",
-      "provenance_regression_test": {
-        "command": "python -B -m unittest tests.test_work_execution_state_provenance -v",
-        "passed": 12,
-        "failed": 0,
-        "result": "PASS"
+    "v1_2_final_local_gates": {
+      "source_base_sha": "ea7a88b3aadcee360c9e5d00d07595a63b73230a",
+      "status": "PASS_LOCAL_JVM_AND_LINT",
+      "jvm_command": "./gradlew -I /tmp/yujian-agp-plugin-map.init.gradle -I /tmp/yujian-robolectric-test-home.init.gradle :recognition-domain:test :recognition-runtime:test :waterlight-renderer:testDebugUnitTest :application-core:testDebugUnitTest :recognition-ui:testDebugUnitTest :recognition-result-components:testDebugUnitTest :recognition-result-ui:testDebugUnitTest :app:testDebugUnitTest --rerun-tasks",
+      "jvm_log": "build/diagnostics/gradle-v12-final-all-module-jvm-and-lint-configured.log",
+      "jvm_modules": {
+        "recognition-domain": 8,
+        "recognition-runtime": 106,
+        "waterlight-renderer": 64,
+        "application-core": 126,
+        "recognition-ui": 272,
+        "recognition-result-components": 0,
+        "recognition-result-ui": 20,
+        "app": 126
       },
-      "source_lock_checkpoint_commit": "d1a82241c5591c0b9f50a825be18a733d54977b6",
-      "provenance_rule_commit": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+      "jvm_total": 722,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "lint_modules": [
+        "waterlight-renderer",
+        "application-core",
+        "recognition-ui",
+        "recognition-result-components",
+        "recognition-result-ui",
+        "app"
+      ],
+      "lint_errors": 0,
+      "lint_warnings": 90,
+      "lint_log": "build/diagnostics/gradle-v12-final-all-module-jvm-and-lint-configured.log",
+      "focused_contract": "OrbGrassFrozenAssetsV11Test passed after preserving the frozen shader expression with an API-33 guard."
     }
   },
   "execution_v2": {
@@ -1308,6 +1340,40 @@
         "symptom_key": "FISH_RECOGNITION_PIPELINE_CLASSIFIER_MODELINFO_UNRESOLVED",
         "task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1"
       },
+      "20078be560d0cd91aa6b": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "build/diagnostics/gradle-v12-final-all-module-jvm-and-lint.log failed in :recognition-ui:testDebugUnitTest with 34 failures, all reporting `Couldn't create lock file /home/agent/.robolectric-download-lock`; JUnit XML confirms the same environment exception for the positive full-flow and transaction tests. Earlier passing full-module command used `-I /tmp/yujian-robolectric-test-home.init.gradle`. No source assertion failed in this run.",
+            "hypothesis": "The combined regression command omitted the existing /tmp/yujian-robolectric-test-home.init.gradle override. Robolectric therefore tried to create /home/agent/.robolectric-download-lock in the read-only home. Re-run unchanged sources with the repository's established test-home init script.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Final run build/diagnostics/gradle-v12-final-all-module-jvm-and-lint-configured.log completed BUILD SUCCESSFUL. JUnit XML totals: 722 tests, 0 failures, 0 errors, 0 skipped. `-I /tmp/yujian-robolectric-test-home.init.gradle` was restored.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-ALL-MODULE-REGRESSION",
+        "symptom_key": "ROBOLECTRIC_LOCK_FILE_DENIED_UNDER_HOME_AGENT",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "20c990e5f299608f87e6": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 focused run :recognition-ui:testDebugUnitTest --tests RecognitionFullFlowOrchestrationIntegrationTest.productionOrchestratorCompletesPhotoToResultStableBusinessFlow reached and accepted the Stage PATH_TO_FISH WaterLightEnergy ABSORB event, then failed only at line 701 because fishPathSnapshotReady() is false before Controller/Store prepare+commit. Full log build/diagnostics/gradle-v12-full-positive-photo-result.log; test report includes stack trace.",
+            "hypothesis": "The integration assertion treated Controller fishPathSnapshotReady as contact-path readiness, but that accessor reports only the later dual-endpoint snapshot commit; verify the Controller's read-only fishContactPathReady diagnostic after the first absorb and keep the production commit after ledger export.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Changed the early assertion to inspect the Controller contact-path readiness diagnostic before the explicit Controller+Store prepare/commit. The test then verifies the immutable path is bound to the Store after both endpoint commits. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "FISHPATH_CONTACT_READY_MISREAD_AS_DUAL_ENDPOINT_SNAPSHOT_BOUND",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
       "2a3e9890f19579990fed": {
         "closed": true,
         "failures": [
@@ -1324,6 +1390,40 @@
         "gate_id": "R1_MODEL_PACKAGE_IDENTITY_CHECK",
         "symptom_key": "PACKAGED_RELEASE_ASSET_IDS_MISSING_FROM_SNAPSHOT",
         "task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1"
+      },
+      "2b0f1c2a08d30fbbefac": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 command running lintDebug for all six Android modules reached :recognition-ui:lintDebug and failed with 22 errors and 26 warnings. First issue is AIOrbCore.kt:369: Field requires API 33 (current min 24): renderEffect [NewApi]. Full text report: recognition-ui/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt; Gradle log build/diagnostics/gradle-v12-all-android-lint-debug.log.",
+            "hypothesis": "The explicit all-module lint run found NewApi and other lint violations in recognition-ui; inspect each reported location and fix only legitimate source or platform-guard issues without hiding the lint gate.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Second full lint run build/diagnostics/gradle-v12-all-android-lint-debug-r2.log completed BUILD SUCCESSFUL in 4m32s. :waterlight-renderer:lintDebug, :application-core:lintDebug, :recognition-ui:lintDebug, :recognition-result-components:lintDebug, :recognition-result-ui:lintDebug, and :app:lintDebug all passed; the first two source API violations are absent from the final lint reports.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-LINT",
+        "symptom_key": "RECOGNITION_UI_LINT_REPORTS_22_ERRORS",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "34d7e93c4389c5d36d26": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 Gradle task :recognition-ui:compileDebugUnitTestKotlin failed before test execution with unresolved references for RecognitionGlyphDrawReceipt and RecognitionFramePresentedReceipt in RecognitionResultHandoffTransactionTest.kt lines 6-7.",
+            "hypothesis": "RecognitionGlyphDrawReceipt and RecognitionFramePresentedReceipt are declared in the test file's own reveal package, so importing them from waterlight.core prevents Kotlin test compilation.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "JDK17 target :recognition-ui:testDebugUnitTest ran RecognitionResultHandoffTransactionTest and RecognitionFullFlowOrchestrationIntegrationTest, including transaction receipt assertions; 31 tests completed with only the separately recorded five-round fixture assertion initially failing. See build/diagnostics/gradle-v12-focused-after-compile-fix.log for compile and suite evidence.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-TARGETED-INTEGRATION",
+        "symptom_key": "TRANSACTION_TEST_RECEIPT_TYPES_IMPORTED_FROM_WRONG_PACKAGE",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
       },
       "368f75586bdd2da505d8": {
         "closed": false,
@@ -1368,6 +1468,23 @@
         "symptom_key": "INITIAL_ADMISSION_WORK_STATE_STALE_AFTER_V1_2_REGISTRATION",
         "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
       },
+      "3e62bd14e590f77e464d": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Focused JUnit r8 printed pathValid=true, identity/contentVersion/photoIdentity/mask/version/geometry/P* checks all true, and endpointExact=true. The trusted fixture sets orbSource.x=1.24, mapping the Processing Orb center to x=620 while viewport bounds end at x=500; RecognitionRevealHandoffFactory requires the Orb center inside the viewport for FULL_REVEAL eligibility.",
+            "hypothesis": "All FishPath identity and P* geometry filters pass; the synthetic Processing Orb center is outside the measured viewport, so the handoff correctly strips its anchor and downgrades the otherwise trusted path to TITLE_FADE_ONLY.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Moved the synthetic Orb center from normalized x=1.24 (outside the 500px viewport) to x=0.96; the Store now commits a valid FULL_REVEAL snapshot and the test asserts FULL_REVEAL. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "POSITIVE_RESULT_HANDOFF_MISSING_IN_VIEWPORT_ORB_ANCHOR",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
       "429611cbf608ef533451": {
         "closed": false,
         "failures": [
@@ -1409,6 +1526,40 @@
         "symptom_key": "EFFECTIVE_VM_HEAP_MISMATCH_576_VS_512",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
       },
+      "4af288d9b4a002dd1218": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 Gradle compile :recognition-ui:compileDebugUnitTestKotlin failed in build/diagnostics/gradle-v12-full-photo-result-compile.log: unresolved RecognitionGateSatisfaction/RecognitionOrchestratorGatePort, unresolved assertSame, nullable DisplayPoint dereferences, and Boolean? passed to assertTrue. No test methods ran.",
+            "hypothesis": "The new JVM integration helper imported Gate port/satisfaction types from the runtime package although the production Orchestrator owns them in the UI package, and the photo fixture exposes a nullable measured Orb center; qualify the production UI types, require the measured point, and compare classifier fixture identity with assertEquals.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "JDK17 command :recognition-ui:compileDebugUnitTestKotlin completed with exit=0 in build/diagnostics/gradle-v12-full-photo-result-compile-r2.log after qualifying the exact package, requiring the fixture Orb point, and replacing the unresolved identity assertion.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-PRODUCTION-KOTLIN-COMPILE",
+        "symptom_key": "PHOTO_RESULT_TEST_COMPILE_INTERFACE_PACKAGE_AND_NULLABILITY",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "5128859977fcd50dc3a4": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Focused JUnit run v12-full-positive-photo-result-r5 failed at the trusted mask assertion immediately after Mask installation: expected TRUSTED_MASK but fixture.store.snapshot?.handoff?.geometryTrustState was null. The helper deliberately disables commitResultAtCreate and path is not bound at that point.",
+            "hypothesis": "A Store handoff does not need to exist until the Classifier, Mask, and path callbacks have all been joined; the newly added assertion observes geometryTrustState before path binding has produced the handoff.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Removed the premature handoff assertion; the Store does not create a frozen handoff until completeAttempt, while the post-bind decision assertion verifies FISH_FOCUS_READY. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "TRUSTED_MASK_ASSERT_READ_HANDOFF_BEFORE_PATH_BOUND",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
       "54d1c2c7286d0b3cf61b": {
         "closed": false,
         "failures": [
@@ -1421,6 +1572,91 @@
         "gate_id": "G-YUJIAN-26KF-TRUE-RECOGNITION-TO-RESULT-P0-V1-1",
         "symptom_key": "GRADLE_DAEMON_GC_LOG_DIRECTORY_MISSING",
         "task_id": "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1"
+      },
+      "55c898923512cbb8b959": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Focused Gradle run v12-full-positive-photo-result-r4 stopped during :recognition-ui:compileDebugUnitTestKotlin at RecognitionFullFlowOrchestrationIntegrationTest.kt:587 with no applicable assertEquals(expected, actual, message) overload.",
+            "hypothesis": "The JUnit Assert API overload expects the assertion message as the first parameter; the added explicit Store FISH_FOCUS assertion used the Kotlin/JUnit message-last ordering.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Corrected the JUnit overload to put its message first. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "POSITIVE_TEST_ASSERT_EQUALS_OVERLOAD_COMPILE_FAILURE",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "5972d6e7abc9a2e8b8aa": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 targeted transaction suite compiled and executed 13 tests; twelve passed. preparedEndpointTokensExpireWhenTheirSourceRevisionsChange failed because updatePlaybackProgress rejected the non-monotonic 0.5 value after prepareNameStable had committed progress 1.0.",
+            "hypothesis": "The prepared-token test has already advanced the playback ledger to 1.0, so attempting to move it back to 0.5 is rejected by the production monotonic-progress contract and does not invalidate the store revision.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "The prepared-endpoint-token transaction case ran as part of the 31-test focused suite after the monotonic playback correction. See build/diagnostics/gradle-v12-focused-after-compile-fix.log and its JUnit XML report.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-TARGETED-INTEGRATION",
+        "symptom_key": "PREPARED_STORE_TOKEN_TEST_MUTATION_ATTEMPTS_NONMONOTONIC_PLAYBACK_PROGRESS",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "5cbb350d705de8bf00f7": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Targeted JUnit attempt v12-targeted-integration-tests-final2 initially failed N05 at the assertion that controller compensation ran. Inspection confirmed fixture identity hash mismatch; the fixture now binds its proposal to the real TEST_FIXTURE PhotoIdentity SHA, and rerun v12-targeted-integration-tests-final2 passed 20/20 tests. This test-fixture correction does not establish a full positive production orchestration flow.",
+            "hypothesis": "The FishPath test proposal used a photo identity hash that did not match the active Attempt, so the Orchestrator correctly rejected before the coordinator could exercise second-endpoint compensation.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Updated N04/N05 path binding test identity to the exact current fixture session, attempt, image, and PhotoIdentity SHA. JDK17 Gradle run v12-targeted-integration-tests-final2 passed both JUnit classes (20 tests, 0 failures); N05 reached the production path coordinator and verified first-endpoint compensation and second-endpoint abort. Full positive-flow, full regression, lint, and APK gates remain pending.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-TARGETED-INTEGRATION",
+        "symptom_key": "N05_PATH_BIND_COMPENSATION_CALLBACK_NOT_REACHED",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "64590f126b4039b687e9": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Focused JUnit r7 diagnostic showed candidate: photo/models/detector/classifier/mask/contour valid, trusted=true, closed=true, recognitionOutcome=ORB_ONLY, pStar=null, path=null, and photoPathMatch=false. Store already reports FISH_FOCUS_READY and its exact bound path snapshot; the failure occurs during handoff path admission.",
+            "hypothesis": "The Store accepts and binds the FishPath, but RecognitionRevealHandoffFactory drops that path during its stricter result-side identity/geometry filter; the resulting ORB_ONLY frozen candidate retains trusted Mask and closed contour, making the candidate invalid.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Kept the exact store-bound ledger path; corrected the test fixture Orb center to lie inside measured viewport bounds, allowing the existing production handoff to retain the valid route and P*. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "FULL_REVEAL_PATH_REF_LOST_DURING_SNAPSHOT_ASSEMBLY",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "684bd1071f44e8f4bfd2": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Focused JUnit r11 passed the Result snapshot and FishPath checks, then the new explicit-font assertion failed: Paint.getTextPath for the synthetic ASCII species label returned an empty Android Path under Robolectric.",
+            "hypothesis": "Robolectric's JVM graphics implementation does not produce text outlines even when a sans-serif Typeface is explicitly selected, so the integration test should supply deterministic vector contours as the Glyph producer output and keep font rendering outside this JVM gate.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Explicit sans-serif Paint still returned no outlines in Robolectric; replaced font-dependent path construction with a deterministic JVM vector glyph fixture while exercising the production inspector. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "ROBOLECTRIC_PAINT_GETTEXTPATH_EMPTY_WITH_SANS",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
       },
       "6c033ad651a4fd579f28": {
         "closed": false,
@@ -1460,6 +1696,23 @@
         "gate_id": "API36_EXACT_HEAD_UNIT_TEST_GATE",
         "symptom_key": "ALL_SOURCE_MODULE_UNIT_TEST_TASK_FAILED",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
+      },
+      "872e6b94c7cc6240acb3": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 eight-module JVM regression with --rerun-tasks stopped in :recognition-runtime:test: RecognitionPhotoGateOrderTest.G15_cachedAnchorMeasuredBeforeGateArmGetsASeparatePostArmAcceptanceReceipt failed at line 151; 106 runtime tests ran, 1 failed. New N01 requires measuredAt >= gateStartedAt, so update the conflicting legacy assertion without weakening production validation.",
+            "hypothesis": "The existing G15 test encoded the old acceptance rule for an Orb anchor measured before Gate arm, while V1.2 N01 explicitly requires the same production Gate to reject such a measurement even when submitted after arm.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Renamed G15 to G15_cachedAnchorMeasuredBeforeGateArmCannotSatisfyOrbAnchor and updated it to assert the production receipt is rejected, Gate status becomes FAILED with GATE_RECEIPT_INVALID, and ORB_WAKE remains blocked. Targeted JDK17 run v12-g15-premature-anchor-regression-fix passed. Full eight-module --rerun-tasks regression remains pending.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-ALL-MODULE-REGRESSION",
+        "symptom_key": "PRE_ARM_ORB_ANCHOR_RECEIPT_STILL_EXPECTED_ACCEPTED_BY_OLD_TEST",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
       },
       "8eb8d70b6e7a1f222ad4": {
         "closed": false,
@@ -1513,6 +1766,23 @@
         "symptom_key": "ANDROID_GRADLE_USER_HOME_READ_ONLY",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
       },
+      "a3e63997694dbffaf72c": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 Gradle task :recognition-ui:compileDebugKotlin failed before test execution at RecognitionFullFlowOrchestrator.kt lines 80, 81, 115, 135, 189, 211 and RecognitionResultHandoffCommitCoordinator.kt line 191. The Gradle diagnostic log is build/diagnostics/gradle-v12-focused-after-logs.log.",
+            "hypothesis": "The Orchestrator telemetry patch omitted a default value for resultStatus at several generic event call sites and used a Char replacement overload that Kotlin does not accept for String-to-String replacement.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "JDK17 :recognition-ui:compileDebugKotlin and :recognition-ui:compileDebugUnitTestKotlin passed in build/diagnostics/gradle-v12-focused-after-compile-fix.log; the targeted JVM suite reached execution.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-ORCHESTRATOR-LOGGING",
+        "symptom_key": "ORCHESTRATOR_LOG_EVENT_HELPER_MISSING_DEFAULT_AND_BAD_STRING_REPLACE_OVERLOAD",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
       "a4a0221911ff2b91185d": {
         "closed": true,
         "failures": [
@@ -1529,6 +1799,23 @@
         "gate_id": "API36_EMULATOR_PRELAUNCH_RESOURCE_GATE",
         "symptom_key": "NONZERO_EMULATOR_VERSION_PROBE_DISCARDS_STDERR_AND_PARTIAL_AVD_EVIDENCE",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
+      },
+      "a5ffe57440fbbefdac3c": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Focused JUnit run v12-full-positive-photo-result-r6: Store decision FISH_FOCUS_READY, no handoff or committed snapshot, and transaction trace is CREATED → PROCESSING_COMPLETE → HANDOFF_REJECTED with source RecognitionSnapshotCommitter.commitOnce. Mask trust and path binding now pass.",
+            "hypothesis": "The Store computes FISH_FOCUS_READY and builds a FULL_REVEAL snapshot candidate, but RecognitionSnapshotCommitter rejects the candidate as INVALID due to one or more incomplete or inconsistent fixture provenance fields.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "The full Reveal snapshot rejection came from the test-only Orb anchor being outside viewport; after correcting that fixture input, the exact production snapshot committer accepts the FULL_REVEAL payload. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "TRUSTED_FULL_REVEAL_FROZEN_SNAPSHOT_REJECTED",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
       },
       "abdafffeb8e843af416f": {
         "closed": true,
@@ -1560,6 +1847,23 @@
         "symptom_key": "WORK_EXECUTION_STATE_SOURCE_SHA_STALE",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
       },
+      "ade882060e7d173e18fb": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Focused JUnit r12 completed the end-to-end flow through 13.1 NAME_STABLE and confirmed GLYPH_REVEAL_NAME_STABLE is satisfied, then failed only because retryCommittedGateOutbox returned 0 while the test expected 1. Controller removes a receipt from the outbox as soon as the gate producer observer accepts it.",
+            "hypothesis": "The Consumer's committed gate receipt was accepted immediately by the real Gate harness, so the retry API correctly returns zero pending deliveries; the test should assert an empty outbox after confirming the gate is satisfied.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "The gate observer accepts the receipt synchronously and drains it; changed the post-success retry assertion to expect zero pending outbox entries. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "GATE_OUTBOX_ASSERT_EXPECTS_ALREADY_DELIVERED_RECEIPT",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
       "b589c65eb552c983bea0": {
         "closed": true,
         "failures": [
@@ -1576,6 +1880,23 @@
         "gate_id": "R1_CONTROL_PLANE_ADMISSION",
         "symptom_key": "WORK_EXECUTION_SOURCE_SHA_SELF_REFERENCES_HEAD",
         "task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1"
+      },
+      "b60f487a2844e07ed833": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 targeted suite v12-focused-after-compile-fix completed 31 tests with only RecognitionFullFlowOrchestrationIntegrationTest.fiveAttemptRoundsIsolateCurrentPhotoAndRejectLatePriorResultEvents failing at line 235: the final E event was rejected as CONTROLLER_PREPARE_REJECTED. Log: build/diagnostics/gradle-v12-focused-after-compile-fix.log; test XML: recognition-ui/build/test-results/testDebugUnitTest/TEST-com.yujian.ai.ui.recognition.reveal.RecognitionFullFlowOrchestrationIntegrationTest.xml.",
+            "hypothesis": "The shared-controller five-round fixture did not preserve all production Result endpoint prerequisites across rebind, or the same-controller attempt reset retained an endpoint state that prevents E's NAME_STABLE Prepare; query the Controller's exact preflight reason before changing production state.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "JDK17 targeted test RecognitionFullFlowOrchestrationIntegrationTest.fiveAttemptRoundsIsolateCurrentPhotoAndRejectLatePriorResultEvents passed after the fixture correction. Log: build/diagnostics/gradle-v12-five-attempt-isolation-retry.log; JUnit XML: recognition-ui/build/test-results/testDebugUnitTest/TEST-com.yujian.ai.ui.recognition.reveal.RecognitionFullFlowOrchestrationIntegrationTest.xml.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-ATTEMPT-ISOLATION",
+        "symptom_key": "FIVE_ROUND_FINAL_ATTEMPT_RESULT_EVENT_REJECTED_DURING_CONTROLLER_PREPARE",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
       },
       "b9beac4a3bab4e554c91": {
         "closed": false,
@@ -1603,6 +1924,23 @@
         "symptom_key": "RUN4225_ASSET_STORAGE_SLIMSAM_TIMEOUT",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
       },
+      "c2cb297648cabf80dbee": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 focused JUnit run v12-full-positive-photo-result-r2 reached Controller and Store FishPath prepare/commit and asserted the Store snapshot equals the ledger snapshot, then failed at the Result snapshot commit wrapper on RecognitionFullFlowOrchestrationIntegrationTest.kt line 747. The test did not reach Result geometry, Glyph, or Result substage consumption. Full log build/diagnostics/gradle-v12-full-positive-photo-result-r2.log.",
+            "hypothesis": "The Result snapshot setup rejected navigation after the Store endpoint reported the FishPath snapshot bound; capture the immutable Store reveal decision and handoff status to identify which production admission precondition is still missing before changing only the test fixture sequence.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Expanded the trusted-mask JVM photo fixture to 16×16 so its 128-pixel synthetic mask satisfies the production 60-pixel minimum; retained the production FISH_FOCUS decision and commit path. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "RESULT_SNAPSHOT_COMMIT_DENIED_AFTER_PATH_BOUND",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
       "c3fa1c6d61c627f5724a": {
         "closed": false,
         "failures": [
@@ -1616,6 +1954,91 @@
         "symptom_key": "AVD_HEAP_VS_DALVIK_PROPERTY_CONFLATION",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
       },
+      "c820fbe5b3adca28618a": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 all-module --rerun-tasks run build/diagnostics/gradle-v12-post-lint-all-module-jvm-rerun.log failed in :waterlight-renderer:testDebugUnitTest. JUnit XML waterlight-renderer/build/test-results/testDebugUnitTest/TEST-com.yujian.ai.ui.waterlight.OrbGrassFrozenAssetsV11Test.xml reports sourceAndAndroidRuntimeCoreArePinnedAndShaderUsesASafeTwoLayerCoreComposite failed at line 77, where the frozen contract asserts AIOrbCore.kt contains `val shaderInstance = currentCoreOpticalEffect?.takeIf`. The failure is source-shape compatibility, not an Orb runtime behavior assertion.",
+            "hypothesis": "The new outer SDK branch kept runtime API safety but changed the frozen Orb source expression pinned by OrbGrassFrozenAssetsV11Test; retain the original takeIf expression and put the SDK check inside its predicate.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "The targeted OrbGrassFrozenAssetsV11Test passed in build/diagnostics/gradle-v12-orb-frozen-api-guard-targeted.log. The final all-module run build/diagnostics/gradle-v12-final-all-module-jvm-and-lint-configured.log completed BUILD SUCCESSFUL; waterlight-renderer reports 64/64 pass and the full eight-module total is 722/722 with no skips.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-ALL-MODULE-REGRESSION",
+        "symptom_key": "ORB_GRASS_FROZEN_SOURCE_EXPRESSION_ASSERTION_CHANGED_BY_API_GUARD",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "cb1dae04e7d34a875d63": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Focused JUnit r9 passed Mask/path binding, FULL_REVEAL handoff, immutable Result snapshot, navigation, contours, Fish Gold, and Result geometry; RecognitionGlyphPathInspector.inspect returned null at line 870 after Paint.getTextPath for the test-only species name '测试鱼'.",
+            "hypothesis": "The now-valid full Reveal fixture reaches the real Glyph inspector, but Robolectric's default Paint typeface returns an empty glyph outline for the synthetic CJK species name.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Configured the positive fixture with an ASCII species name and supplied deterministic vector glyph contours because Robolectric does not provide font outlines; the production GlyphPathInspector and downstream receipts still run. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "ROBOLECTRIC_SYNTHETIC_CJK_GLYPH_PATH_EMPTY",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "d4e1eead1f9ee1f5bfd0": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 Gradle task :recognition-ui:compileDebugKotlin failed at RecognitionResultHandoffCommitCoordinator.kt lines 178-179 and 211-212 with conflicting declarations for controllerOwner and storeOwner; no unit tests ran.",
+            "hypothesis": "The owner-transfer post-commit verification reused local names declared during the initial endpoint snapshot, which Kotlin rejects within the same function scope; rename the post-commit snapshots without changing transaction behavior.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Fixed the duplicate local declarations with committedControllerOwner/committedStoreOwner. Repeated JDK17 diagnostic build v12-compile-owner-fix-render-boundary completed :recognition-runtime:compileKotlin, :recognition-ui:compileDebugKotlin, and :app:compileDebugKotlin successfully; the conflicting-declaration failure did not recur. This closes the compiler symptom only; test and release gates remain open.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-PRODUCTION-KOTLIN-COMPILE",
+        "symptom_key": "RESULT_OWNER_TRANSFER_DUPLICATE_LOCAL_DECLARATIONS",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "d72fc12187c2af431c5b": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Focused JUnit r10 still failed at RecognitionGlyphPathInspector.inspect(requireNotNull) after the fixture species name changed from CJK to 'Test fish'. The test had used Paint() with only textSize set and no explicit Typeface.",
+            "hypothesis": "Changing the synthetic species name to Latin was not sufficient because Robolectric Paint has no explicitly selected font; a typeface-backed glyph outline is needed for a deterministic inspector input.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "Removed dependency on Robolectric Paint text outlines and supplied deterministic nonempty vector contours as the JVM Glyph producer output; inspector and all downstream business gates pass. Focused JDK17 Robolectric target productionOrchestratorCompletesPhotoToResultStableBusinessFlow passed in build/diagnostics/gradle-v12-full-positive-photo-result-r13.log; its JUnit XML reports 1 test, 0 failures. The full flow now reaches Result Snapshot, actual Result navigation, all five Result substages, Glyph readiness/presentation, and the final stable state.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-POSITIVE-FULL-FLOW",
+        "symptom_key": "ROBOLECTRIC_GLYPH_INSPECTOR_REJECTS_ASCII_PAINT_PATH",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
+      "dd9f210051de2786eb85": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "The targeted RecognitionResultHandoffTransactionTest run reached the shared prepareNameStable helper and failed all eight new success/failure-path cases at the assertion that submitRenderReceipt accepted onGlyphRevealRendered; the call delegates to the real controller contract.",
+            "hypothesis": "The positive transaction fixture's frame receipt uses a test-specific renderer/checkpoint label, while the production glyph contract requires COMPOSE_TEXT_GLYPH and KF18.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "JDK17 target :recognition-ui:testDebugUnitTest compiled and ran the transaction test class after the fixture correction; exact transaction positive/negative cases completed in the 31-test focused suite. See build/diagnostics/gradle-v12-focused-after-compile-fix.log.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-TARGETED-INTEGRATION",
+        "symptom_key": "TEST_FIXTURE_GLYPH_PRESENTATION_RECEIPT_DOES_NOT_MATCH_PRODUCTION_CONTRACT",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
+      },
       "dfddf731f726e21befc4": {
         "closed": false,
         "failures": [
@@ -1628,6 +2051,23 @@
         "gate_id": "G6_BASELINE_UNIT_TESTS",
         "symptom_key": "ANDROID_PREFERENCES_HOME_VARIABLE_CONFLICT",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
+      },
+      "e1c3030614bc64fda8ec": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "JDK17 focused JUnit target RecognitionFullFlowOrchestrationIntegrationTest.productionOrchestratorCompletesAllFiveResultSubstagesWithOwnerTransfer failed at the assertion that the generated SETTLE EnergyEvent was accepted. The task log is build/diagnostics/gradle-v12-result-full-substages.log and the test report is recognition-ui/build/test-results/testDebugUnitTest/TEST-com.yujian.ai.ui.recognition.reveal.RecognitionFullFlowOrchestrationIntegrationTest.xml.",
+            "hypothesis": "The Result-stage settle event produced from a manual Stage 13 fixture is missing a production Controller event prerequisite; inspect its rejection diagnostic and stage progress before adjusting only the fixture boundary.",
+            "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "The test fixture now advances the manual RESIDUE_SETTLE stage through DIAGNOSTIC_STEP_DURATION_MS before producing the WaterLightEnergy SETTLE event. The focused JDK17 Robolectric target productionOrchestratorCompletesAllFiveResultSubstagesWithOwnerTransfer passed; see build/diagnostics/gradle-v12-result-full-substages-retry.log.",
+          "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6"
+        },
+        "gate_id": "G-V1-2-FULL-RESULT-SUBSTAGES",
+        "symptom_key": "RESULT_SETTLE_WATERLIGHT_EVENT_REJECTED_BEFORE_13_5",
+        "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
       },
       "e6a6889795f5d5e80a49": {
         "closed": false,
@@ -1719,14 +2159,14 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Implement the shared production Orchestrator and atomic Result transaction on locked Main d1a82241c5591c0b9f50a825be18a733d54977b6; preserve frozen model assets and timing contracts.",
+  "next_action": "Commit the V1.2 product changes to main; then build the Debug APK with SOURCE_SHA/BUILD_SHA bound to that product commit, verify signature/model assets/ZIP, push, and confirm exact-head Android CI.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2",
   "requested_task_title": "生产全链路编排闭环 × Result 双端事务补偿 × 12 个同 Consumer 负向测试 × Debug APK 交付",
   "schema_version": "1.0",
   "source_sha": "d1a82241c5591c0b9f50a825be18a733d54977b6",
-  "stage": "V1_2_SOURCE_LOCKED_AUDIT_COMPLETE",
+  "stage": "V1_2_LOCAL_JVM_LINT_PASS_EXACT_SOURCE_APK_PENDING",
   "state_update": {
     "last_updated_at": "2026-12-01T00:12:00Z",
     "note": "Source Lock commit d1a82241c5591c0b9f50a825be18a733d54977b6 is based on exact Main 34e59d638cfce3507c2e9356e2c91170b38a3da6 and adds only task evidence plus the tested provenance report-path rule; product source remains unchanged. The 12-test provenance suite passed. This state checkpoint advances control_plane_revision and source_sha to d1a82241; final Admission will run after this state-only commit. Android CI for 34e is still in progress. Product tests remain NOT_RUN.",
@@ -1841,18 +2281,18 @@
       "task_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1",
       "work_id": "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1"
     },
+    "p0_v1_2_admission_checkpoint": {
+      "failure_id": "387653f0fae41beba925",
+      "failure_resolution": "FIX_VERIFIED after V1.2 state migration",
+      "local_admission": "PASS",
+      "registration_sha": "25b109f0c613d9e8c7cc930937170c10b5459328",
+      "remote_result": "SUCCESS",
+      "remote_run_id": "46539511355",
+      "state_checkpoint_sha": "ee479166d133c5391a80ca5e88f0f7646a569e23"
+    },
     "previous_checkpoint_snapshot": {
       "last_updated_at": "2026-11-30T08:11:52Z",
       "note": "Exact code baseline cea24b53556fb1c83a65fda8b6da671a75dc68ad is pushed and tagged; Control Plane Admission Run #1727 and Android CI Run #4265 passed. Source-module JVM tests, AndroidTest compilation, Debug APK assembly, classifier/model checks, lint, Release Kotlin and artifact upload passed. The 187 MB artifact archive digest is recorded separately from the APK SHA256; APK file SHA256/bytes remain unverified because authenticated Actions artifact read access is unavailable. PR #346 remains Draft/Open at unchanged source head 38097b5c5a72beb4fe5d3f9a5a24e6d970e63336; comment and closure are blocked by missing authenticated GitHub API write access. API36/device runtime remains NOT_RUN; historical blocker and execution_v2 ledgers are preserved."
-    },
-    "p0_v1_2_admission_checkpoint": {
-      "registration_sha": "25b109f0c613d9e8c7cc930937170c10b5459328",
-      "state_checkpoint_sha": "ee479166d133c5391a80ca5e88f0f7646a569e23",
-      "local_admission": "PASS",
-      "remote_run_id": "46539511355",
-      "remote_result": "SUCCESS",
-      "failure_id": "387653f0fae41beba925",
-      "failure_resolution": "FIX_VERIFIED after V1.2 state migration"
     }
   },
   "status": "RUNNING",

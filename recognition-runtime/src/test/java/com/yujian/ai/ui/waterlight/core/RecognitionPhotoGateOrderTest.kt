@@ -102,7 +102,7 @@ class RecognitionPhotoGateOrderTest {
         assertTrue((controller.gateSnapshot(103L)["unmetConditions"] as List<*>).contains("orbAnchorReady"))
     }
 
-    @Test fun G15_cachedAnchorMeasuredBeforeGateArmGetsASeparatePostArmAcceptanceReceipt() {
+    @Test fun G15_cachedAnchorMeasuredBeforeGateArmCannotSatisfyOrbAnchor() {
         val harness = GateHarness(orbWakeGateStartUptimeMs = 135L)
         val controller = controller(harness)
         val emitted = mutableListOf<RecognitionGateProducerEvent>()
@@ -144,17 +144,19 @@ class RecognitionPhotoGateOrderTest {
             sourceEventId = "anchor-measured-before-gate",
         ))
 
-        // Entering ORB_WAKE arms the child at 135ms. The controller still emits the prior
-        // frame's 102ms transition timestamp, while the App receipt consumer accepts at 136ms.
+        // Entering ORB_WAKE arms the child at 135ms. Although the controller emits the cached
+        // measurement after arm, its original measurement time predates the Gate and is rejected.
         assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(102L))
-        val accepted = harness.receipts.last()
-        assertEquals(RecognitionGateId.ORB_ANCHOR, accepted.gateId)
-        assertEquals(80L, accepted.measuredAtMonotonicMs)
-        assertEquals(135L, accepted.gateStartedAtMonotonicMs)
-        assertEquals(136L, accepted.acceptedAtMonotonicMs)
-        assertEquals(136L, accepted.monotonicTimestampMs)
-        assertTrue(harness.tracker.isSatisfied(RecognitionGateId.ORB_ANCHOR))
-        assertTrue(emitted.last().monotonicTimestampMs < accepted.acceptedAtMonotonicMs)
+        assertEquals(RecognitionGateId.ORB_ANCHOR, emitted.last().gateId)
+        assertEquals(80L, emitted.last().measuredAtMonotonicMs)
+        assertFalse(harness.tracker.isSatisfied(RecognitionGateId.ORB_ANCHOR))
+        assertEquals(
+            RecognitionGateRunStatus.FAILED,
+            harness.tracker.snapshot(136L).gates.getValue(RecognitionGateId.ORB_ANCHOR).status,
+        )
+        assertEquals("GATE_RECEIPT_INVALID", harness.tracker.snapshot(136L).firstFailure?.failureCode)
+        assertEquals(RecognitionSceneStage.ORB_WAKE, controller.advanceSceneStage(136L))
+        assertFalse((controller.gateSnapshot(136L)["unmetConditions"] as List<*>).isEmpty())
     }
 
     @Test fun G16_stageReadWithClassifierTerminalIsPureAndCannotCommitMaskFailure() {

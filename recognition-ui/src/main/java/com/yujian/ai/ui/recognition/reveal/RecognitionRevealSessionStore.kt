@@ -289,11 +289,198 @@ internal object RecognitionFishPathSnapshotBinding {
 
 /** Holds the active recognition payload in memory across Activity recreation. */
 class RecognitionRevealSessionStore : ViewModel() {
-    var snapshot by mutableStateOf<RecognitionRevealSessionSnapshot?>(null)
-        private set
+    private val transactionLock = Any()
+    private val snapshotState = mutableStateOf<RecognitionRevealSessionSnapshot?>(null)
+    var snapshot: RecognitionRevealSessionSnapshot?
+        get() = snapshotState.value
+        private set(value) {
+            synchronized(transactionLock) {
+                if (snapshotState.value !== value) resultTransactionRevision += 1L
+                snapshotState.value = value
+            }
+        }
+
+    private var resultTransactionRevision = 0L
+    private var resultTransactionTokenSequence = 0L
+    private val preparedResultTransactions = linkedMapOf<String, PendingStoreResultTransaction>()
+    private val preparedSceneOwnerTransfers = linkedMapOf<String, PendingStoreSceneOwnerTransfer>()
+    private val transactionInDoubtAttempts = mutableSetOf<String>()
+    private val acceptedResultTransactionPayloads = linkedMapOf<String, String>()
+    private val publishedStableResultTransactions = mutableSetOf<String>()
+
+    private enum class StoreResultTransactionPhase { PREPARED, COMMITTED, COMPENSATED, ABORTED }
+
+    private data class PendingStoreResultTransaction(
+        val token: RecognitionSessionStoreResultPreparedToken,
+        val transaction: RecognitionResultHandoffTransaction,
+        val key: RecognitionRevealKey,
+        val before: RecognitionRevealSessionSnapshot,
+        var phase: StoreResultTransactionPhase = StoreResultTransactionPhase.PREPARED,
+        var committedRevision: Long? = null,
+    )
+
+    private data class PendingStoreSceneOwnerTransfer(
+        val token: RecognitionSessionStoreSceneOwnerPreparedToken,
+        val key: RecognitionRevealKey,
+        val receipt: RecognitionSceneOwnerTransferReceipt,
+        val before: RecognitionRevealSessionSnapshot,
+        var committedRevision: Long? = null,
+        var compensated: Boolean = false,
+    )
 
     private val playedKeys = RecognitionRevealPlaybackLedger()
     private val snapshotCommitter = RecognitionSnapshotCommitter()
+
+    @Synchronized
+    fun resultHandoffTransactionRevision(): Long = resultTransactionRevision
+
+    @Synchronized
+    fun isResultTransactionInDoubt(key: RecognitionRevealKey): Boolean =
+        transactionKey(key) in transactionInDoubtAttempts
+
+    @Synchronized
+    fun markResultTransactionInDoubt(key: RecognitionRevealKey) {
+        transactionInDoubtAttempts += transactionKey(key)
+        resultTransactionRevision += 1L
+    }
+
+    @Synchronized
+    fun acceptedResultTransactionPayload(transactionId: String): String? =
+        acceptedResultTransactionPayloads[transactionId]
+
+    @Synchronized
+    fun resultHandoffEndpointStateSnapshot(key: RecognitionRevealKey): RecognitionResultHandoffEndpointState {
+        val state = snapshot?.takeIf { it.matches(key) }?.resultHandoffState
+        return RecognitionResultHandoffEndpointState(
+            acceptedEvents = state?.acceptedEvents.orEmpty(),
+            completedSubstages = state?.completedSubstages.orEmpty(),
+            lastEventSequence = state?.lastEventSequence ?: 0L,
+            lastEventTimestampMs = state?.lastEventTimestampMs ?: 0L,
+            glyphReadiness = state?.glyphReadiness ?: RecognitionGlyphReadiness(),
+            resultSceneStable = state?.resultSceneStable == true,
+            sceneOwnerReceiptId = snapshot?.takeIf { it.matches(key) }?.sceneOwnerTransferReceiptId,
+        )
+    }
+
+    @Synchronized
+    fun prepareResultHandoffTransaction(
+        key: RecognitionRevealKey,
+        transaction: RecognitionResultHandoffTransaction,
+    ): RecognitionSessionStoreResultPreparedToken? {
+        if (transactionKey(key) in transactionInDoubtAttempts || !transaction.isValid()) return null
+        val current = snapshot?.takeIf { it.matches(key) } ?: return null
+        val result = current.committedResultSnapshot ?: return null
+        if (transaction.sessionId != key.recognitionSessionId || transaction.attemptId != key.recognitionAttemptId ||
+            transaction.imageId != current.image?.imageId || transaction.photoSha256 != current.image?.photoSha256 ||
+            transaction.photoIdentity != current.image?.photoIdentity || transaction.snapshotId != result.snapshotId ||
+            transaction.snapshotContentHash != result.contentHash || canAcceptResultHandoffEvent(key, transaction.event) != null ||
+            current.resultHandoffState.acceptedEvents.any { it.eventSequence == transaction.eventSequence }
+        ) return null
+        val token = RecognitionSessionStoreResultPreparedToken(
+            tokenId = "store:${transaction.transactionId}:${resultTransactionRevision}:${++resultTransactionTokenSequence}",
+            transactionId = transaction.transactionId,
+            payloadHash = transaction.payloadHash,
+            eventSequence = transaction.eventSequence,
+            storeRevision = resultTransactionRevision,
+        )
+        preparedResultTransactions[token.tokenId] = PendingStoreResultTransaction(token, transaction, key, current)
+        return token
+    }
+
+    @Synchronized
+    fun isPreparedResultHandoffCurrent(token: RecognitionSessionStoreResultPreparedToken): Boolean {
+        val pending = preparedResultTransactions[token.tokenId] ?: return false
+        return pending.token == token && pending.phase == StoreResultTransactionPhase.PREPARED &&
+            token.storeRevision == resultTransactionRevision && transactionKey(pending.key) !in transactionInDoubtAttempts &&
+            snapshot === pending.before
+    }
+
+    @Synchronized
+    fun commitPreparedResultHandoffTransaction(
+        token: RecognitionSessionStoreResultPreparedToken,
+    ): RecognitionResultHandoffReceipt {
+        val pending = preparedResultTransactions[token.tokenId]
+            ?: return RecognitionResultHandoffReceipt(false, "SESSION_STORE_PREPARE_TOKEN_MISSING", snapshot?.resultHandoffState?.resultSceneStable == true)
+        if (pending.token != token || pending.phase !in setOf(StoreResultTransactionPhase.PREPARED, StoreResultTransactionPhase.COMMITTED)) {
+            return RecognitionResultHandoffReceipt(false, "SESSION_STORE_PREPARE_TOKEN_INVALID", snapshot?.resultHandoffState?.resultSceneStable == true)
+        }
+        if (pending.phase == StoreResultTransactionPhase.COMMITTED) {
+            return RecognitionResultHandoffReceipt(true, resultSceneStable = snapshot?.resultHandoffState?.resultSceneStable == true)
+        }
+        if (transactionKey(pending.key) in transactionInDoubtAttempts || token.storeRevision != resultTransactionRevision ||
+            snapshot !== pending.before || !pending.transaction.isValid() || pending.transaction.transactionId != token.transactionId ||
+            pending.transaction.payloadHash != token.payloadHash
+        ) return RecognitionResultHandoffReceipt(false, "SESSION_STORE_REVISION_CHANGED", snapshot?.resultHandoffState?.resultSceneStable == true)
+        val event = pending.transaction.event
+        val rejection = canAcceptResultHandoffEvent(pending.key, event)
+        if (rejection != null) return RecognitionResultHandoffReceipt(false, rejection, snapshot?.resultHandoffState?.resultSceneStable == true)
+        val current = snapshot ?: return RecognitionResultHandoffReceipt(false, "SESSION_MISSING")
+        val nextSubstages = current.resultHandoffState.completedSubstages + event.substage
+        val stable = event.substage == ResultHandoffSubstage.RESULT_SCENE_STABLE
+        val nextState = current.resultHandoffState.copy(
+            transactionStatus = if (stable) RecognitionHandoffTransactionStatus.HANDOFF_COMPLETED
+                else RecognitionHandoffTransactionStatus.RESULT_ATTACHED,
+            lastEventSequence = event.eventSequence,
+            lastEventTimestampMs = event.monotonicTimestampMs,
+            acceptedEvents = current.resultHandoffState.acceptedEvents + event,
+            eventTrace = current.resultHandoffState.eventTrace + RecognitionResultHandoffTraceEntry(event, accepted = true),
+            navigationTrace = if (stable) current.resultHandoffState.navigationTrace + transition(
+                RecognitionHandoffTransactionStatus.HANDOFF_COMPLETED,
+                event.monotonicTimestampMs,
+                "RecognitionRevealSessionStore.commitPreparedResultHandoffTransaction",
+                event.eventSequence,
+            ) else current.resultHandoffState.navigationTrace,
+            completedSubstages = nextSubstages,
+            resultSceneStable = stable,
+            glyphReadiness = event.glyphReadiness?.copy(nameStable = true) ?: current.resultHandoffState.glyphReadiness,
+            resultStableTimestampMs = event.monotonicTimestampMs.takeIf { stable },
+            playbackStatus = if (stable) RevealPlaybackStatus.COMPLETED else current.resultHandoffState.playbackStatus,
+            animationGeometryReleased = stable && current.resultHandoffState.animationGeometryReleased,
+        )
+        snapshot = current.copy(resultHandoffState = nextState)
+        acceptedResultTransactionPayloads[token.transactionId] = token.payloadHash
+        pending.phase = StoreResultTransactionPhase.COMMITTED
+        pending.committedRevision = resultTransactionRevision
+        return RecognitionResultHandoffReceipt(true, resultSceneStable = stable)
+    }
+
+    @Synchronized
+    fun compensateResultHandoffTransaction(token: RecognitionSessionStoreResultPreparedToken): Boolean {
+        val pending = preparedResultTransactions[token.tokenId] ?: return false
+        if (pending.token != token) return false
+        if (pending.phase == StoreResultTransactionPhase.COMPENSATED) return true
+        if (pending.phase != StoreResultTransactionPhase.COMMITTED || pending.committedRevision != resultTransactionRevision ||
+            transactionKey(pending.key) in transactionInDoubtAttempts
+        ) return false
+        snapshot = pending.before
+        acceptedResultTransactionPayloads.remove(token.transactionId)
+        publishedStableResultTransactions.remove(token.transactionId)
+        pending.phase = StoreResultTransactionPhase.COMPENSATED
+        pending.committedRevision = null
+        return true
+    }
+
+    @Synchronized
+    fun abortPreparedResultHandoffTransaction(token: RecognitionSessionStoreResultPreparedToken): Boolean {
+        val pending = preparedResultTransactions[token.tokenId] ?: return true
+        if (pending.token != token) return false
+        if (pending.phase == StoreResultTransactionPhase.ABORTED) return true
+        if (pending.phase != StoreResultTransactionPhase.PREPARED) return false
+        pending.phase = StoreResultTransactionPhase.ABORTED
+        return true
+    }
+
+    /** Completes the playback ledger only after the Controller and Store commits both succeeded. */
+    @Synchronized
+    fun publishCommittedResultHandoffTransaction(transaction: RecognitionResultHandoffTransaction, key: RecognitionRevealKey): Boolean {
+        if (transaction.transactionId in publishedStableResultTransactions) return true
+        if (acceptedResultTransactionPayloads[transaction.transactionId] != transaction.payloadHash) return false
+        if (transaction.substage == ResultHandoffSubstage.RESULT_SCENE_STABLE) {
+            playedKeys.complete(key, resultSceneStable = true)
+        }
+        publishedStableResultTransactions += transaction.transactionId
+        return true
+    }
 
     @Synchronized
     fun ensureSession(sessionId: String): RecognitionRevealSessionSnapshot {
@@ -1424,6 +1611,85 @@ class RecognitionRevealSessionStore : ViewModel() {
 
     /** Store endpoint for the explicit Consumer-ACK to Result-owner transfer. */
     @Synchronized
+    fun prepareSceneOwnerTransfer(
+        key: RecognitionRevealKey,
+        receipt: RecognitionSceneOwnerTransferReceipt,
+    ): RecognitionSessionStoreSceneOwnerPreparedToken? {
+        if (transactionKey(key) in transactionInDoubtAttempts || !receipt.isValid()) return null
+        val current = snapshot?.takeIf { it.matches(key) } ?: return null
+        val image = current.image ?: return null
+        val result = current.committedResultSnapshot ?: return null
+        if (current.recognitionSessionId != receipt.recognitionSessionId || current.recognitionAttemptId != receipt.attemptId ||
+            image.imageId != receipt.photoId || image.photoIdentity?.canonicalPixelSha256 != receipt.photoIdentityHash ||
+            result.snapshotId != receipt.snapshotId || result.contentHash != receipt.snapshotContentHash ||
+            current.resultHandoffState.acceptedEvents.none {
+                it.substage == ResultHandoffSubstage.RESULT_SCENE_HANDOFF &&
+                    it.eventSequence == receipt.handoffAckEventSequence
+            }
+        ) return null
+        val existing = current.sceneOwnerTransferReceiptId
+        if (existing != null && (existing != receipt.receiptId || current.sceneOwner != RecognitionSceneOwner.RESULT)) return null
+        val token = RecognitionSessionStoreSceneOwnerPreparedToken(
+            tokenId = "store-owner:${receipt.receiptId}:$resultTransactionRevision:${++resultTransactionTokenSequence}",
+            receiptId = receipt.receiptId,
+            storeRevision = resultTransactionRevision,
+        )
+        preparedSceneOwnerTransfers[token.tokenId] = PendingStoreSceneOwnerTransfer(token, key, receipt, current)
+        return token
+    }
+
+    @Synchronized
+    fun isPreparedSceneOwnerTransferCurrent(token: RecognitionSessionStoreSceneOwnerPreparedToken): Boolean {
+        val pending = preparedSceneOwnerTransfers[token.tokenId] ?: return false
+        val alreadyTransferred = pending.before.sceneOwner == RecognitionSceneOwner.RESULT &&
+            pending.before.sceneOwnerTransferReceiptId == token.receiptId
+        return pending.token == token && (pending.committedRevision != null || !pending.compensated &&
+            token.storeRevision == resultTransactionRevision && snapshot === pending.before &&
+            transactionKey(pending.key) !in transactionInDoubtAttempts || alreadyTransferred)
+    }
+
+    @Synchronized
+    fun commitPreparedSceneOwnerTransfer(token: RecognitionSessionStoreSceneOwnerPreparedToken): Boolean {
+        val pending = preparedSceneOwnerTransfers[token.tokenId] ?: return false
+        if (pending.token != token || pending.compensated) return false
+        if (pending.committedRevision != null) return snapshot?.sceneOwnerTransferReceiptId == token.receiptId
+        if (!isPreparedSceneOwnerTransferCurrent(token)) return false
+        val current = snapshot?.takeIf { it.matches(pending.key) } ?: return false
+        if (current.sceneOwnerTransferReceiptId != null) {
+            return current.sceneOwner == RecognitionSceneOwner.RESULT && current.sceneOwnerTransferReceiptId == token.receiptId
+        }
+        snapshot = current.copy(
+            sceneOwner = RecognitionSceneOwner.RESULT,
+            sceneOwnerTransferReceiptId = token.receiptId,
+        )
+        pending.committedRevision = resultTransactionRevision
+        return true
+    }
+
+    @Synchronized
+    fun compensateSceneOwnerTransfer(token: RecognitionSessionStoreSceneOwnerPreparedToken): Boolean {
+        val pending = preparedSceneOwnerTransfers[token.tokenId] ?: return false
+        if (pending.token != token) return false
+        if (pending.compensated) return true
+        if (pending.committedRevision == null || pending.committedRevision != resultTransactionRevision ||
+            snapshot?.sceneOwnerTransferReceiptId != token.receiptId || transactionKey(pending.key) in transactionInDoubtAttempts
+        ) return false
+        snapshot = pending.before
+        pending.committedRevision = null
+        pending.compensated = true
+        return true
+    }
+
+    @Synchronized
+    fun abortPreparedSceneOwnerTransfer(token: RecognitionSessionStoreSceneOwnerPreparedToken): Boolean {
+        val pending = preparedSceneOwnerTransfers[token.tokenId] ?: return true
+        if (pending.token != token || pending.committedRevision != null) return false
+        preparedSceneOwnerTransfers.remove(token.tokenId)
+        return true
+    }
+
+    /** Store endpoint for the explicit Consumer-ACK to Result-owner transfer. */
+    @Synchronized
     fun transferSceneOwner(key: RecognitionRevealKey, receipt: RecognitionSceneOwnerTransferReceipt): Boolean {
         if (!receipt.isValid()) return false
         val current = snapshot ?: return false
@@ -1641,6 +1907,9 @@ class RecognitionRevealSessionStore : ViewModel() {
         source = source,
         eventSequence = eventSequence,
     )
+
+    private fun transactionKey(key: RecognitionRevealKey): String =
+        "${key.recognitionSessionId}:${key.recognitionAttemptId}"
 
     private fun rebuildHandoff(
         current: RecognitionRevealSessionSnapshot,

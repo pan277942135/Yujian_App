@@ -1,49 +1,95 @@
 package com.yujian.ai.ui.recognition.reveal
 
-import android.util.Log
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import com.yujian.ai.ui.waterlight.core.RecognitionSceneAnimationController
+import com.yujian.ai.ui.waterlight.core.RecognitionSceneOwnerTransferReceipt
 
-/** The production Result event path fans out to the shared controller, then commits in SessionStore. */
-object RecognitionResultHandoffConsumer {
+fun interface RecognitionMainThreadGuard {
+    fun isMainThread(): Boolean
+}
+
+fun interface RecognitionMonotonicClock {
+    fun uptimeMillis(): Long
+}
+
+object AndroidRecognitionMainThreadGuard : RecognitionMainThreadGuard {
+    override fun isMainThread(): Boolean = Looper.myLooper() == Looper.getMainLooper()
+}
+
+object AndroidRecognitionMonotonicClock : RecognitionMonotonicClock {
+    override fun uptimeMillis(): Long = SystemClock.uptimeMillis()
+}
+
+/** Single production consumer for all Result handoff events, including injected JVM fixtures. */
+class RecognitionResultHandoffConsumer(
+    private val mainThreadGuard: RecognitionMainThreadGuard = AndroidRecognitionMainThreadGuard,
+    private val monotonicClock: RecognitionMonotonicClock = AndroidRecognitionMonotonicClock,
+    val commitCoordinator: RecognitionResultHandoffCommitCoordinator = RecognitionResultHandoffCommitCoordinator(
+        monotonicNowMs = monotonicClock::uptimeMillis,
+    ),
+) {
     fun consume(
         key: RecognitionRevealKey,
         event: RecognitionResultHandoffEvent,
         store: RecognitionRevealSessionStore,
         controller: RecognitionSceneAnimationController,
+        preflightRejection: String? = null,
     ): RecognitionResultHandoffReceipt {
-        if (Looper.myLooper() != Looper.getMainLooper()) {
-            return reject(store, key, event, "HANDOFF_TRANSACTION_NOT_ON_MAIN_THREAD")
-        }
-        val storeRejection = store.canAcceptResultHandoffEvent(key, event)
-        if (storeRejection != null) {
-            return reject(store, key, event, storeRejection)
-        }
-        val controllerRejection = controller.canAcceptResultHandoffEvent(event)
-        if (controllerRejection != null) return reject(store, key, event, controllerRejection)
-
-        // All mutations below are synchronous on Main. Both owners have accepted the
-        // same immutable event sequence and identity before either side commits it.
-        val controllerReceipt = controller.acceptResultHandoffEvent(event)
-        if (!controllerReceipt.accepted) {
-            val reason = controllerReceipt.rejectionReason ?: "CONTROLLER_REJECTED"
-            return reject(store, key, event, reason)
-        }
-
-        val receipt = store.recordResultHandoffEvent(key, event)
-        if (!receipt.accepted) {
-            val reason = receipt.rejectionReason ?: "SESSION_STORE_REJECTED_AFTER_CONTROLLER_ACCEPT"
-            store.recordRejectedResultHandoffEvent(key, event, reason)
-            Log.e(TAG, "controller accepted event but SessionStore rejected it substage=${event.substage.name} reason=$reason")
-            return receipt
-        }
-        Log.i(
-            TAG,
-            "accepted=true substage=${event.substage.name} sequence=${event.eventSequence} " +
-                "timestamp=${event.monotonicTimestampMs} session=${event.identity.sessionId} attempt=${event.identity.attemptId}",
+        if (!mainThreadGuard.isMainThread()) return reject(store, key, event, "HANDOFF_TRANSACTION_NOT_ON_MAIN_THREAD")
+        val current = store.snapshot?.takeIf { it.matches(key) }
+            ?: return reject(store, key, event, "STALE_ATTEMPT")
+        val resultSnapshot = current.committedResultSnapshot
+            ?: return reject(store, key, event, "RESULT_SNAPSHOT_MISSING")
+        val transaction = RecognitionResultHandoffTransaction.create(
+            event = event,
+            snapshotId = resultSnapshot.snapshotId,
+            snapshotContentHash = resultSnapshot.contentHash,
         )
-        return receipt
+        val outcome = commitCoordinator.commit(key, transaction, store, controller, preflightRejection)
+        if (!outcome.accepted) {
+            val reason = outcome.rejectionReason ?: "RESULT_TRANSACTION_REJECTED"
+            store.recordRejectedResultHandoffEvent(key, event, reason)
+            logWarning(
+                "event=RESULT_CONSUMER_REJECTED accepted=false sessionId=${transaction.sessionId} " +
+                    "attemptId=${transaction.attemptId} imageId=${transaction.imageId} photoSha256=${transaction.photoSha256} " +
+                    "eventSequence=${transaction.eventSequence} substage=${transaction.substage.name} " +
+                    "transactionId=${transaction.transactionId} payloadHash=${transaction.payloadHash} " +
+                    "controllerRevision=${controller.resultHandoffTransactionRevision()} " +
+                    "storeRevision=${store.resultHandoffTransactionRevision()} eventTimestamp=${transaction.eventTimestampMs} " +
+                    "resultStatus=REJECTED rejectionReason=$reason compensated=${outcome.compensated} " +
+                    "in_doubt=${outcome.transactionInDoubt}",
+            )
+            return RecognitionResultHandoffReceipt(
+                accepted = false,
+                rejectionReason = reason,
+                resultSceneStable = store.snapshot?.resultHandoffState?.resultSceneStable == true,
+            )
+        }
+        logInfo(
+            "event=RESULT_CONSUMER_ACCEPTED accepted=true sessionId=${transaction.sessionId} " +
+                "attemptId=${transaction.attemptId} imageId=${transaction.imageId} photoSha256=${transaction.photoSha256} " +
+                "eventSequence=${transaction.eventSequence} substage=${transaction.substage.name} " +
+                "transactionId=${transaction.transactionId} payloadHash=${transaction.payloadHash} " +
+                "controllerRevision=${outcome.commitReceipt?.controllerRevision ?: controller.resultHandoffTransactionRevision()} " +
+                "storeRevision=${outcome.commitReceipt?.storeRevision ?: store.resultHandoffTransactionRevision()} " +
+                "eventTimestamp=${transaction.eventTimestampMs} resultStatus=ACCEPTED rejectionReason=NONE " +
+                "committedAt=${outcome.commitReceipt?.committedAtUptimeMs}",
+        )
+        return RecognitionResultHandoffReceipt(
+            accepted = true,
+            resultSceneStable = store.snapshot?.resultHandoffState?.resultSceneStable == true,
+        )
     }
+
+    fun transferSceneOwner(
+        key: RecognitionRevealKey,
+        receipt: RecognitionSceneOwnerTransferReceipt,
+        store: RecognitionRevealSessionStore,
+        controller: RecognitionSceneAnimationController,
+    ): Boolean = mainThreadGuard.isMainThread() &&
+        commitCoordinator.transferSceneOwner(key, receipt, store, controller)
 
     private fun reject(
         store: RecognitionRevealSessionStore,
@@ -52,8 +98,7 @@ object RecognitionResultHandoffConsumer {
         reason: String,
     ): RecognitionResultHandoffReceipt {
         store.recordRejectedResultHandoffEvent(key, event, reason)
-        Log.w(
-            TAG,
+        logWarning(
             "accepted=false substage=${event.substage.name} reason=$reason sequence=${event.eventSequence} " +
                 "session=${event.identity.sessionId} attempt=${event.identity.attemptId}",
         )
@@ -64,5 +109,31 @@ object RecognitionResultHandoffConsumer {
         )
     }
 
-    private const val TAG = "RecognitionResultHandoff"
+    private fun logInfo(message: String) {
+        runCatching { Log.i(TAG, message) }
+    }
+
+    private fun logWarning(message: String) {
+        runCatching { Log.w(TAG, message) }
+    }
+
+    companion object {
+        private const val TAG = "RecognitionResultHandoff"
+        private val productionConsumer by lazy { RecognitionResultHandoffConsumer() }
+
+        /** Compatibility entry point used by Android Result Hosts; delegates to this same Consumer. */
+        fun consume(
+            key: RecognitionRevealKey,
+            event: RecognitionResultHandoffEvent,
+            store: RecognitionRevealSessionStore,
+            controller: RecognitionSceneAnimationController,
+        ): RecognitionResultHandoffReceipt = productionConsumer.consume(key, event, store, controller)
+
+        fun transferSceneOwner(
+            key: RecognitionRevealKey,
+            receipt: RecognitionSceneOwnerTransferReceipt,
+            store: RecognitionRevealSessionStore,
+            controller: RecognitionSceneAnimationController,
+        ): Boolean = productionConsumer.transferSceneOwner(key, receipt, store, controller)
+    }
 }

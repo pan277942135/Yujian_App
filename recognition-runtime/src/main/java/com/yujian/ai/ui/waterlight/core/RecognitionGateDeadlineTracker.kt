@@ -345,7 +345,7 @@ class RecognitionGateDeadlineTracker(
             receipt.resultStatus !in spec.acceptedReceiptStatuses ||
             receipt.monotonicTimestampMs != acceptedAt ||
             receipt.gateStartedAtMonotonicMs?.let { it != run.startedAt } == true ||
-            measuredAt < 0L ||
+            measuredAt < run.startedAt ||
             acceptedAt < run.startedAt || acceptedAt > run.deadline ||
             acceptedAt > nowUptimeMs || measuredAt > acceptedAt
         ) {

@@ -357,7 +357,7 @@ class RecognitionGateDeadlineTrackerTest {
         assertEquals("GATE_RECEIPT_ID_REUSED", tracker.snapshot(3L).firstFailure?.failureCode)
     }
 
-    @Test fun receiptSeparatesEarlyMeasurementFromPostArmAcceptanceAndRejectsClockReversal() {
+    @Test fun receiptRejectsMeasurementBeforeGateArmAndClockReversal() {
         fun receipt(tracker: RecognitionGateDeadlineTracker): RecognitionGateReceipt {
             val identity = RecognitionGateIdentity("attempt-early")
             val spec = RecognitionGateDeadlinePolicyV1.spec(RecognitionGateId.PHOTO_FIRST_FRAME)
@@ -384,8 +384,12 @@ class RecognitionGateDeadlineTrackerTest {
         }
 
         val acceptedTracker = RecognitionGateDeadlineTracker("attempt-early")
-        assertTrue(acceptedTracker.acceptReceipt(receipt(acceptedTracker), 105L))
+        assertTrue(acceptedTracker.acceptReceipt(receipt(acceptedTracker).copy(measuredAtMonotonicMs = 100L), 105L))
         assertTrue(acceptedTracker.isSatisfied(RecognitionGateId.PHOTO_FIRST_FRAME))
+
+        val earlyTracker = RecognitionGateDeadlineTracker("attempt-early")
+        assertFalse(earlyTracker.acceptReceipt(receipt(earlyTracker), 105L))
+        assertEquals("GATE_RECEIPT_INVALID", earlyTracker.snapshot(105L).firstFailure?.failureCode)
 
         val reversedTracker = RecognitionGateDeadlineTracker("attempt-early")
         val reversed = receipt(reversedTracker).copy(measuredAtMonotonicMs = 106L)

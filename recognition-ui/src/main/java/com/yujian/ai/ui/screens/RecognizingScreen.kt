@@ -135,6 +135,7 @@ import com.yujian.ai.ui.waterlight.core.RecognitionPathBindingCommitReceipt
 import com.yujian.ai.ui.waterlight.core.RecognitionPathBindingIdentity
 import com.yujian.ai.ui.waterlight.core.RecognitionOrbOnlyReturnPathSnapshot
 import com.yujian.ai.ui.waterlight.core.RecognitionSceneIdentity
+import com.yujian.ai.ui.waterlight.core.SceneResourceState
 import com.yujian.ai.ui.waterlight.core.RecognitionMaskTerminalState
 import com.yujian.ai.ui.waterlight.core.RecognitionFishGoldRenderReceipt
 import com.yujian.ai.ui.waterlight.core.RecognitionContourRenderReceipt
@@ -174,6 +175,8 @@ import com.yujian.ai.ui.recognition.processingOrbMotionFrame
 import com.yujian.ai.ui.recognition.RecognitionVisualStateController
 import com.yujian.ai.ui.recognition.recognitionMaskContourRevealProgress
 import com.yujian.ai.ui.recognition.reveal.RecognitionProcessingPhotoSnapshot
+import com.yujian.ai.ui.recognition.reveal.RecognitionFullFlowOrchestrator
+import com.yujian.ai.ui.recognition.reveal.RecognitionModelBranch
 import com.yujian.ai.ui.recognition.reveal.RecognitionGeometryTrustState
 import com.yujian.ai.ui.recognition.reveal.RecognitionRevealPolicy
 import com.yujian.ai.ui.recognition.reveal.RecognitionRevealPathGeometry
@@ -272,6 +275,7 @@ fun RecognizingScreen(
     recognitionAttemptId: String? = null,
     recognitionEvidenceRecorder: RecognitionSessionEvidenceRecorder? = null,
     diagnosticPlaybackController: SceneMotionCoordinator? = null,
+    recognitionFullFlowOrchestrator: RecognitionFullFlowOrchestrator? = null,
     diagnosticDisplayMode: RecognitionProgressDisplayMode? = null,
     onDiagnosticDisplayModeChange: ((RecognitionProgressDisplayMode) -> Unit)? = null,
     onDiagnosticRevealRequested: ((ProductionRecognitionResult) -> String?)? = null,
@@ -294,6 +298,7 @@ fun RecognizingScreen(
     recognitionAttemptId = recognitionAttemptId,
     recognitionEvidenceRecorder = recognitionEvidenceRecorder,
     diagnosticPlaybackController = diagnosticPlaybackController,
+    recognitionFullFlowOrchestrator = recognitionFullFlowOrchestrator,
     diagnosticDisplayMode = diagnosticDisplayMode,
     onDiagnosticDisplayModeChange = onDiagnosticDisplayModeChange,
     onDiagnosticRevealRequested = onDiagnosticRevealRequested,
@@ -331,6 +336,7 @@ fun RecognitionProcessingScene(
     recognitionAttemptId: String? = null,
     recognitionEvidenceRecorder: RecognitionSessionEvidenceRecorder? = null,
     diagnosticPlaybackController: SceneMotionCoordinator? = null,
+    recognitionFullFlowOrchestrator: RecognitionFullFlowOrchestrator? = null,
     diagnosticDisplayMode: RecognitionProgressDisplayMode? = null,
     onDiagnosticDisplayModeChange: ((RecognitionProgressDisplayMode) -> Unit)? = null,
     onDiagnosticRevealRequested: ((ProductionRecognitionResult) -> String?)? = null,
@@ -455,6 +461,7 @@ fun RecognitionProcessingScene(
     var delivered by remember(sceneKey) { mutableStateOf(false) }
     var deliveryInProgress by remember(sceneKey) { mutableStateOf(false) }
     val handoffDispatchGate = remember(sceneKey) { RecognitionHandoffDispatchGate() }
+    val visionEncoderStarted = remember(sceneKey) { AtomicBoolean(false) }
     var photoFrameCommittedAtMs by remember(sceneKey) { mutableStateOf<Long?>(null) }
     var photoGeometryVersion by remember(sceneKey) { mutableLongStateOf(0L) }
     var photoGeometryMeasuredAtMs by remember(sceneKey) { mutableLongStateOf(0L) }
@@ -473,6 +480,19 @@ fun RecognitionProcessingScene(
             photoIdentity = image?.photoIdentity,
         )
     }
+    fun <T> dispatchProductionEvent(eventName: String, operation: () -> T): T? {
+        val orchestrator = recognitionFullFlowOrchestrator
+        return if (orchestrator == null) operation()
+        else orchestrator.dispatchSceneEvent(sceneIdentity, eventName, operation)
+    }
+    fun submitRenderReceipt(eventName: String, operation: () -> Boolean): Boolean {
+        val orchestrator = recognitionFullFlowOrchestrator
+        return if (orchestrator == null) dispatchProductionEvent(eventName, operation) == true
+        else orchestrator.submitRenderReceipt(sceneIdentity, eventName, operation)
+    }
+    fun <T : Any> dispatchRequiredProductionEvent(eventName: String, operation: () -> T): T =
+        dispatchProductionEvent(eventName, operation)
+            ?: throw IllegalStateException("PRODUCTION_EVENT_REJECTED_$eventName:${sceneIdentity.attemptId}")
     fun viewportIdentity(bounds: RecognitionRevealWindowRect): String? {
         if (!bounds.isValid()) return null
         return listOf(bounds.left, bounds.top, bounds.right, bounds.bottom)
@@ -609,23 +629,27 @@ fun RecognitionProcessingScene(
         val classifierReady = finishedResult?.ready == true && finishedResult?.assessment?.primary != null
         val viewport = processingPhotoSnapshotForReveal?.viewportBoundsInWindow?.let(::viewportIdentity)
         val activeGeometryVersion = photoGeometryVersion
-        controller.onDetectorTargetAvailable(detectorReady, sceneIdentity)
-        controller.onPhotoTransformAvailable(
-            activeGeometryVersion > 0L,
-            currentIdentity = sceneIdentity,
-            geometryVersion = activeGeometryVersion,
-            measuredAtUptimeMs = photoGeometryMeasuredAtMs,
-            submittedAtUptimeMs = SystemClock.uptimeMillis(),
-            viewportIdentity = viewport,
-            sourceEventId = photoGeometrySourceEventId,
-        )
-        controller.updateModelJoin(
-            detectorReady = detectorReady,
-            classifierReady = classifierReady,
-            currentIdentity = sceneIdentity,
-        )
+        dispatchProductionEvent("DETECTOR_TARGET") { controller.onDetectorTargetAvailable(detectorReady, sceneIdentity) }
+        dispatchProductionEvent("PHOTO_GEOMETRY") {
+            controller.onPhotoTransformAvailable(
+                activeGeometryVersion > 0L,
+                currentIdentity = sceneIdentity,
+                geometryVersion = activeGeometryVersion,
+                measuredAtUptimeMs = photoGeometryMeasuredAtMs,
+                submittedAtUptimeMs = SystemClock.uptimeMillis(),
+                viewportIdentity = viewport,
+                sourceEventId = photoGeometrySourceEventId,
+            )
+        }
+        dispatchProductionEvent("MODEL_JOIN") {
+            controller.updateModelJoin(
+                detectorReady = detectorReady,
+                classifierReady = classifierReady,
+                currentIdentity = sceneIdentity,
+            )
+        }
         val glyphReady = classifierReady && !finishedResult?.prediction?.top1?.speciesName.isNullOrBlank()
-        controller.onGlyphAvailable(glyphReady, sceneIdentity)
+        dispatchProductionEvent("GLYPH_READY") { controller.onGlyphAvailable(glyphReady, sceneIdentity) }
     }
 
     LaunchedEffect(sceneKey, revealDecision) {
@@ -666,33 +690,6 @@ fun RecognitionProcessingScene(
         }
     }
 
-    // Start the photo-only SlimSAM work while the detector/classifier runs. The
-    // shared attempt deadline remains authoritative; late native results are rejected.
-    LaunchedEffect(sceneKey, attemptDeadline) {
-        val selected = image ?: return@LaunchedEffect
-        val prepare = prepareSubjectCallback.value ?: return@LaunchedEffect
-        val remainingMs = attemptDeadline.remainingMs(recognitionMonotonicNowMs())
-        if (remainingMs <= 0L) return@LaunchedEffect
-        val startedAtMs = recognitionMonotonicNowMs()
-        Log.i(LOG_TAG, "SLIMSAM_PREWARM_REQUEST session=${recognitionSessionId.orEmpty()} " +
-            "attempt=${recognitionAttemptId.orEmpty()} image=${selected.imageId} remaining_ms=$remainingMs")
-        try {
-            withTimeout(remainingMs) { prepare(selected) }
-            Log.i(LOG_TAG, "SLIMSAM_PREWARM_READY session=${recognitionSessionId.orEmpty()} " +
-                "attempt=${recognitionAttemptId.orEmpty()} image=${selected.imageId} " +
-                "duration_ms=${recognitionMonotonicNowMs() - startedAtMs}")
-        } catch (timeout: TimeoutCancellationException) {
-            Log.w(LOG_TAG, "SLIMSAM_PREWARM_DEADLINE session=${recognitionSessionId.orEmpty()} " +
-                "attempt=${recognitionAttemptId.orEmpty()} image=${selected.imageId} " +
-                "attempt_timeout_ms=${RecognitionAttemptDeadline.DEFAULT_TIMEOUT_MS}")
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (error: Throwable) {
-            Log.w(LOG_TAG, "SLIMSAM_PREWARM_FAILED session=${recognitionSessionId.orEmpty()} " +
-                "attempt=${recognitionAttemptId.orEmpty()} image=${selected.imageId}", error)
-        }
-    }
-
     // A synchronous ONNX call cannot be interrupted by coroutine cancellation.
     // Keep the visible outcome and SessionStore terminal state on the fixed deadline.
     LaunchedEffect(sceneKey, attemptDeadline) {
@@ -712,13 +709,13 @@ fun RecognitionProcessingScene(
                     "resolution=CLASSIFIER_RESULT_WITHOUT_MASK")
                 subjectResult = failed
                 currentSubjectGeometryCallback.value(failed, null)
-                controller.onMaskTerminal(
+                dispatchProductionEvent("MASK_TERMINAL") { controller.onMaskTerminal(
                     terminalState = RecognitionMaskTerminalState.TIMED_OUT,
                     contourValid = false,
                     contourClosed = false,
                     observedAtUptimeMs = recognitionMonotonicNowMs(),
                     currentIdentity = sceneIdentity,
-                )
+                ) }
             }
             return@LaunchedEffect
         }
@@ -737,7 +734,9 @@ fun RecognitionProcessingScene(
             "resolution=VISIBLE_FAILURE")
         realPhase = RecognitionPhase.FAILURE
         pipelineError = failure
-        controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
+        dispatchProductionEvent("PIPELINE_TERMINAL") {
+            controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
+        }
         if (!manualStepDiagnosticState.value && !currentDelivered.value) {
             delivered = true
             currentFailureCallback.value(failure)
@@ -752,7 +751,7 @@ fun RecognitionProcessingScene(
         val selected = image ?: return@LaunchedEffect
         val primary = assessment?.primary ?: return@LaunchedEffect
         if (generateSubject == null && generateSubjectWithConfidence == null) return@LaunchedEffect
-        controller.onMaskProcessingStarted(sceneIdentity)
+        dispatchProductionEvent("MASK_PROCESSING_STARTED") { controller.onMaskProcessingStarted(sceneIdentity) }
         val slimSamUiStartedNs = SystemClock.elapsedRealtimeNanos()
         subjectBitmap = null; subjectBox = null; contour = emptyList(); trustedSubjectMask = false
         maskFileGenerated = false
@@ -774,9 +773,18 @@ fun RecognitionProcessingScene(
         )
         val result = try {
             withTimeout(attemptDeadline.remainingMs(recognitionMonotonicNowMs())) {
-                generateSubjectWithConfidence?.invoke(selected, primary.box, primary.confidence)
-                    ?: generateSubject?.invoke(selected, primary.box)
-                    ?: return@withTimeout null
+                val executeSubject: suspend () -> FishSubjectResult? = {
+                    generateSubjectWithConfidence?.invoke(selected, primary.box, primary.confidence)
+                        ?: generateSubject?.invoke(selected, primary.box)
+                }
+                val orchestrator = recognitionFullFlowOrchestrator
+                if (orchestrator == null) executeSubject()
+                else orchestrator.executeModelBoundary(sceneIdentity, RecognitionModelBranch.MODEL_PIPELINE) {
+                    check(controller.modelGates.detector == SceneResourceState.READY) {
+                        "DETECTOR_NOT_VALID_BEFORE_SUBJECT_PIPELINE"
+                    }
+                    executeSubject()
+                }
             }
         } catch (cancellation: CancellationException) {
             if (cancellation is TimeoutCancellationException) {
@@ -792,23 +800,23 @@ fun RecognitionProcessingScene(
                     "failure_code=$failureCode", timeout)
                 subjectResult = FishSubjectResult(SubjectStatus.FAILED, errorCode = failureCode)
                 onSubjectGeometry(subjectResult, null)
-                controller.onMaskTerminal(
+                dispatchProductionEvent("MASK_TERMINAL") { controller.onMaskTerminal(
                     terminalState = RecognitionMaskTerminalState.TIMED_OUT,
                     contourValid = false,
                     contourClosed = false,
                     observedAtUptimeMs = recognitionMonotonicNowMs(),
                     currentIdentity = sceneIdentity,
-                )
+                ) }
                 return@LaunchedEffect
             }
             Log.i(LOG_TAG, "SLIMSAM_CANCEL session=${recognitionSessionId.orEmpty()} image=${selected.imageId} duration_ms=${recognitionMonotonicNowMs() - startedAtMs}")
-            controller.onMaskTerminal(
+            dispatchProductionEvent("MASK_TERMINAL") { controller.onMaskTerminal(
                 terminalState = RecognitionMaskTerminalState.CANCELLED,
                 contourValid = false,
                 contourClosed = false,
                 observedAtUptimeMs = recognitionMonotonicNowMs(),
                 currentIdentity = sceneIdentity,
-            )
+            ) }
             throw cancellation
         } catch (error: Throwable) {
             Log.e(LOG_TAG, "SLIMSAM_ERROR session=${recognitionSessionId.orEmpty()} image=${selected.imageId}", error)
@@ -826,13 +834,13 @@ fun RecognitionProcessingScene(
             )
             subjectResult = FishSubjectResult(SubjectStatus.FAILED, errorCode = failureCode)
             onSubjectGeometry(subjectResult, null)
-            controller.onMaskTerminal(
+            dispatchProductionEvent("MASK_TERMINAL") { controller.onMaskTerminal(
                 terminalState = RecognitionMaskTerminalState.TIMED_OUT,
                 contourValid = false,
                 contourClosed = false,
                 observedAtUptimeMs = recognitionMonotonicNowMs(),
                 currentIdentity = sceneIdentity,
-            )
+            ) }
             return@LaunchedEffect
         }
         Log.i(
@@ -853,13 +861,13 @@ fun RecognitionProcessingScene(
             maskRuntimeRejectReason = rejectCode
             subjectResult = generatedSubject.copy(status = SubjectStatus.FAILED, errorCode = rejectCode)
             onSubjectGeometry(subjectResult, null)
-            controller.onMaskTerminal(
+            dispatchProductionEvent("MASK_TERMINAL") { controller.onMaskTerminal(
                 terminalState = RecognitionMaskTerminalState.FAILED,
                 contourValid = false,
                 contourClosed = false,
                 observedAtUptimeMs = recognitionMonotonicNowMs(),
                 currentIdentity = sceneIdentity,
-            )
+            ) }
             Log.i(
                 LOG_TAG,
                 "MASK_REJECT session=${recognitionSessionId.orEmpty()} attempt=${recognitionAttemptId.orEmpty()} " +
@@ -885,13 +893,13 @@ fun RecognitionProcessingScene(
             maskRuntimeRejectReason = "MASK_BITMAP_DECODE_FAILED"
             subjectResult = generatedSubject.copy(status = SubjectStatus.FAILED, errorCode = "MASK_BITMAP_DECODE_FAILED")
             onSubjectGeometry(subjectResult, null)
-            controller.onMaskTerminal(
+            dispatchProductionEvent("MASK_TERMINAL") { controller.onMaskTerminal(
                 terminalState = RecognitionMaskTerminalState.READY_UNTRUSTED,
                 contourValid = false,
                 contourClosed = false,
                 observedAtUptimeMs = recognitionMonotonicNowMs(),
                 currentIdentity = sceneIdentity,
-            )
+            ) }
             Log.i(
                 LOG_TAG,
                 "MASK_REJECT session=${recognitionSessionId.orEmpty()} attempt=${recognitionAttemptId.orEmpty()} " +
@@ -1093,7 +1101,7 @@ fun RecognitionProcessingScene(
             subjectResult = if (trustedForReveal) generatedSubject else generatedSubject.copy(
                 status = SubjectStatus.FAILED, errorCode = maskRejectReason,
             )
-            val terminalAccepted = controller.onMaskTerminal(
+            val terminalAccepted = dispatchProductionEvent("MASK_TERMINAL") { controller.onMaskTerminal(
                 terminalState = if (trustedForReveal) RecognitionMaskTerminalState.READY_TRUSTED
                     else RecognitionMaskTerminalState.READY_UNTRUSTED,
                 contourValid = trustedForReveal && extractedContour.isNotEmpty(),
@@ -1103,7 +1111,7 @@ fun RecognitionProcessingScene(
                 maskVersion = RecognitionMaskIntegrity.versionFromSha256(actualMaskSha256.orEmpty()).takeIf { it >= 0L },
                 geometryVersion = photoGeometryVersion.takeIf { it > 0L },
                 currentIdentity = sceneIdentity,
-            )
+            ) } == true
             if (!terminalAccepted) {
                 Log.w(LOG_TAG, "MASK_TERMINAL_REJECTED session=${sceneIdentity.sessionId} " +
                     "attempt=${sceneIdentity.attemptId} state=${if (trustedForReveal) "READY_TRUSTED" else "READY_UNTRUSTED"}")
@@ -1137,20 +1145,20 @@ fun RecognitionProcessingScene(
         productionStageProgress = 0f
         visualNowMs = startedAtMs
         if (realPhase != RecognitionPhase.CAPTURED) {
-            controller.onPipelinePhase(
+            dispatchProductionEvent("PIPELINE_PHASE") { controller.onPipelinePhase(
                 phase = realPhase,
                 nowMs = startedAtMs,
                 hasRealFishFocus = assessment?.primary?.box != null,
                 currentIdentity = sceneIdentity,
-            )
+            ) }
         }
         if (finishedResult?.ready == true) {
-            controller.onPipelinePhase(
+            dispatchProductionEvent("PIPELINE_PHASE") { controller.onPipelinePhase(
                 RecognitionPhase.RESULT,
                 startedAtMs,
                 hasRealFishFocus = finishedResult?.assessment?.primary?.box != null,
                 currentIdentity = sceneIdentity,
-            )
+            ) }
         }
         Log.i(
             LOG_TAG,
@@ -1182,9 +1190,55 @@ fun RecognitionProcessingScene(
             var detectorStartedAtMs: Long? = null
             var classifierStartedAtMs: Long? = null
             withTimeout(attemptDeadline.remainingMs(recognitionMonotonicNowMs())) {
+            val invokePipeline: suspend () -> ProductionRecognitionResult = {
             recognize { progress ->
                 assessment = progress.assessment ?: assessment
                 realPhase = progress.phase
+                if (latestPhotoPresentedAtMs != null) {
+                    dispatchProductionEvent("PIPELINE_PHASE") { controller.onPipelinePhase(
+                        phase = progress.phase,
+                        nowMs = recognitionMonotonicNowMs(),
+                        hasRealFishFocus = assessment?.primary?.box != null,
+                        currentIdentity = sceneIdentity,
+                    ) }
+                }
+                if (progress.phase == RecognitionPhase.OUTLINE &&
+                    progress.assessment?.isClassifierEligible == true &&
+                    visionEncoderStarted.compareAndSet(false, true)
+                ) {
+                    val prepare = prepareSubjectCallback.value
+                    if (prepare != null) {
+                        val remainingMs = attemptDeadline.remainingMs(recognitionMonotonicNowMs())
+                        if (remainingMs > 0L) orbEvidenceScope.launch {
+                            val startedAtMs = recognitionMonotonicNowMs()
+                            Log.i(LOG_TAG, "SLIMSAM_PREWARM_REQUEST session=${sceneIdentity.sessionId} " +
+                                "attempt=${sceneIdentity.attemptId} image=${selected.imageId} remaining_ms=$remainingMs " +
+                                "detector_gate=VALID")
+                            try {
+                                withTimeout(remainingMs) {
+                                    val orchestrator = recognitionFullFlowOrchestrator
+                                    if (orchestrator == null) prepare(selected)
+                                    else orchestrator.executeModelBoundary(
+                                        sceneIdentity,
+                                        RecognitionModelBranch.VISION_ENCODER,
+                                    ) { prepare(selected) }
+                                }
+                                Log.i(LOG_TAG, "SLIMSAM_PREWARM_READY session=${sceneIdentity.sessionId} " +
+                                    "attempt=${sceneIdentity.attemptId} image=${selected.imageId} " +
+                                    "duration_ms=${recognitionMonotonicNowMs() - startedAtMs}")
+                            } catch (timeout: TimeoutCancellationException) {
+                                Log.w(LOG_TAG, "SLIMSAM_PREWARM_DEADLINE session=${sceneIdentity.sessionId} " +
+                                    "attempt=${sceneIdentity.attemptId} image=${selected.imageId} " +
+                                    "attempt_timeout_ms=${RecognitionAttemptDeadline.DEFAULT_TIMEOUT_MS}")
+                            } catch (cancellation: CancellationException) {
+                                throw cancellation
+                            } catch (error: Throwable) {
+                                Log.w(LOG_TAG, "SLIMSAM_PREWARM_FAILED session=${sceneIdentity.sessionId} " +
+                                    "attempt=${sceneIdentity.attemptId} image=${selected.imageId}", error)
+                            }
+                        }
+                    }
+                }
                 if (progress.phase != lastPipelinePhase) {
                     lastPipelinePhase = progress.phase
                     val eventAtMs = recognitionMonotonicNowMs()
@@ -1250,15 +1304,13 @@ fun RecognitionProcessingScene(
                         RecognitionPhase.CAPTURED -> Unit
                     }
                 }
-                if (latestPhotoPresentedAtMs != null) {
-                    controller.onPipelinePhase(
-                        phase = progress.phase,
-                        nowMs = recognitionMonotonicNowMs(),
-                        hasRealFishFocus = assessment?.primary?.box != null,
-                        currentIdentity = sceneIdentity,
-                    )
-                }
             }
+            }
+                val orchestrator = recognitionFullFlowOrchestrator
+                if (orchestrator == null) invokePipeline()
+                else orchestrator.executeModelBoundary(sceneIdentity, RecognitionModelBranch.MODEL_PIPELINE) {
+                    invokePipeline()
+                }
             }
         } catch (timeout: TimeoutCancellationException) {
             val stage = activeModelTimeoutCode.removeSuffix("_TIMEOUT")
@@ -1274,7 +1326,9 @@ fun RecognitionProcessingScene(
             )
             realPhase = RecognitionPhase.FAILURE
             pipelineError = failure
-            controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
+            dispatchProductionEvent("PIPELINE_TERMINAL") {
+                controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
+            }
             if (!manualStepDiagnosticState.value && !delivered) {
                 delivered = true
                 onFailure(failure)
@@ -1289,7 +1343,9 @@ fun RecognitionProcessingScene(
             realPhase = RecognitionPhase.FAILURE
             pipelineError = error
             if (latestPhotoPresentedAtMs != null) {
-                controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
+                dispatchProductionEvent("PIPELINE_TERMINAL") {
+                    controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
+                }
             }
             if (!manualStepDiagnosticState.value && !delivered) {
                 delivered = true
@@ -1308,7 +1364,9 @@ fun RecognitionProcessingScene(
                 "image=${image.imageId} late_native_return=true failure_code=$failureCode", failure)
             realPhase = RecognitionPhase.FAILURE
             pipelineError = failure
-            controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
+            dispatchProductionEvent("PIPELINE_TERMINAL") {
+                controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
+            }
             if (!manualStepDiagnosticState.value && !delivered) {
                 delivered = true
                 onFailure(failure)
@@ -1319,16 +1377,18 @@ fun RecognitionProcessingScene(
         if (result.ready) {
             realPhase = RecognitionPhase.RESULT
             if (latestPhotoPresentedAtMs != null) {
-                controller.onPipelinePhase(
+                dispatchProductionEvent("PIPELINE_PHASE") { controller.onPipelinePhase(
                     RecognitionPhase.RESULT,
                     recognitionMonotonicNowMs(),
                     hasRealFishFocus = result.assessment.primary?.box != null,
                     currentIdentity = sceneIdentity,
-                )
+                ) }
             }
         } else if (!delivered && !manualStepDiagnosticState.value) {
             realPhase = RecognitionPhase.FAILURE
-            controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
+            dispatchProductionEvent("PIPELINE_TERMINAL") {
+                controller.onPipelinePhase(RecognitionPhase.FAILURE, recognitionMonotonicNowMs(), currentIdentity = sceneIdentity)
+            }
             dispatchFinished(result)
         }
     }
@@ -1370,10 +1430,10 @@ fun RecognitionProcessingScene(
                     result.ready && resolveRecognitionUiState(result) == RecognitionUiState.RESULT_HIGH
                 } == true
                 val previousSceneStage = productionSceneStage
-                val nextSceneStage = controller.advanceSceneStage(
+                val nextSceneStage = dispatchRequiredProductionEvent("SCENE_STAGE_ADVANCE") { controller.advanceSceneStage(
                     visualNowMs,
                     successfulRevealAllowed = successfulRevealReady,
-                )
+                ) }
                 productionSceneStage = nextSceneStage
                 productionStageElapsedMs = controller.stageElapsedMs(visualNowMs)
                 productionStageProgress = controller.stageProgress(visualNowMs)
@@ -2059,7 +2119,7 @@ fun RecognitionProcessingScene(
         ) {
             val producer = energyProducerSnapshot ?: return@LaunchedEffect
             val nowMs = recognitionMonotonicNowMs()
-            controller.onFishPathBindingStatus(producer.pathBindingStatus, sceneIdentity)
+            dispatchProductionEvent("FISH_PATH_STATUS") { controller.onFishPathBindingStatus(producer.pathBindingStatus, sceneIdentity) }
             val bindingEvidenceKey = "${sceneIdentity.attemptId}:${waterLightFrame.geometryVersion}:" +
                 "${producer.pathBindingStatus.name}:${producer.contactPointNormalizedSource}"
             if (bindingEvidenceKey != lastPathBindingEvidenceKey) {
@@ -2103,7 +2163,7 @@ fun RecognitionProcessingScene(
             }
             val event = producer.event
             if (event == null) {
-                controller.onRevealDecision(producer.decision, nowMs, sceneIdentity)
+                dispatchProductionEvent("REVEAL_DECISION") { controller.onRevealDecision(producer.decision, nowMs, sceneIdentity) }
                 return@LaunchedEffect
             }
             pStarPathId = event.takeIf {
@@ -2111,12 +2171,12 @@ fun RecognitionProcessingScene(
                     producer.decision == RecognitionRevealDecisionState.FISH_FOCUS_READY
             }?.pathId
             producer.perimeterArrivalPath?.let { arrival ->
-                val registered = controller.onPerimeterArrivalPathAvailable(
+                val registered = dispatchProductionEvent("PERIMETER_ARRIVAL_PATH") { controller.onPerimeterArrivalPathAvailable(
                     pathId = arrival.pathId,
                     pathGeometry = arrival.geometry,
                     geometryVersion = arrival.geometryVersion,
                     currentIdentity = sceneIdentity,
-                )
+                ) } == true
                 if (!registered) Log.w(
                     "WaterLightEnergy",
                     "ARRIVAL_PATH_BIND_REJECTED session=${event.sessionId} attempt=${event.attemptId} " +
@@ -2128,7 +2188,7 @@ fun RecognitionProcessingScene(
             if (event.feedback == EnergyFeedback.ABSORB && producer.contactPointNormalizedSource != null &&
                 eventMaskSha256 != null && eventMaskVersion != null
             ) {
-                val registered = controller.onFishContactPathAvailable(
+                val registered = dispatchProductionEvent("PSTAR_FISH_PATH") { controller.onFishContactPathAvailable(
                     pathId = event.pathId,
                     maskSha256 = eventMaskSha256,
                     maskVersion = eventMaskVersion,
@@ -2136,7 +2196,7 @@ fun RecognitionProcessingScene(
                     contactPointNormalizedSource = producer.contactPointNormalizedSource,
                     observedAtUptimeMs = recognitionMonotonicNowMs(),
                     currentIdentity = sceneIdentity,
-                )
+                ) } == true
                 recognitionEvidenceRecorder?.recordOrbRuntime(
                     fileName = "waterlight_paths.jsonl",
                     type = if (registered) "PATH_BIND_ACCEPTED" else "PATH_BIND_REJECTED",
@@ -2174,7 +2234,7 @@ fun RecognitionProcessingScene(
             // A valid Fish Path must be bound before the reveal decision can
             // become terminal. Otherwise a late Mask may be rejected as an
             // ORB_ONLY route even though its actual P* was just produced.
-            controller.onRevealDecision(producer.decision, nowMs, sceneIdentity)
+            dispatchProductionEvent("REVEAL_DECISION") { controller.onRevealDecision(producer.decision, nowMs, sceneIdentity) }
             // Binding can happen during the stage, but its completion event must
             // only be submitted on a frame that has actually reached the gate.
             if (waterLightFrame.sceneFrame.stageProgress < .999f) return@LaunchedEffect
@@ -2191,7 +2251,9 @@ fun RecognitionProcessingScene(
                 "stage" to event.stage.name,
             )
             recognitionEvidenceRecorder?.recordGateDiagnostic("EVENT_PRODUCED", eventEvidence)
-            val result = controller.recordEnergyEventWithReason(waterLightFrame.sceneFrame, event)
+            val result = dispatchRequiredProductionEvent("DRAW_ENERGY_EVENT") {
+                controller.recordEnergyEventWithReason(waterLightFrame.sceneFrame, event)
+            }
             if (result.accepted) {
                 recognitionEvidenceRecorder?.recordGateDiagnostic("EVENT_ACCEPTED", eventEvidence)
                 recognitionEvidenceRecorder?.recordEnergyEvent(
@@ -2217,8 +2279,8 @@ fun RecognitionProcessingScene(
                     } else {
                         val bindingCommitted = fishPathSnapshotCallback.value.invoke(
                             snapshot,
-                            { controller.prepareFishPathSnapshot(snapshot, sceneIdentity) },
-                            { receipt -> controller.commitFishPathBinding(receipt, sceneIdentity) },
+                            { dispatchProductionEvent("FISHPATH_PREPARE") { controller.prepareFishPathSnapshot(snapshot, sceneIdentity) } == true },
+                            { receipt -> dispatchProductionEvent("FISHPATH_COMMIT") { controller.commitFishPathBinding(receipt, sceneIdentity) } == true },
                         )
                         if (bindingCommitted) {
                         val snapshotEvidence = mapOf(
@@ -2343,14 +2405,14 @@ fun RecognitionProcessingScene(
                 photoGeometryMeasuredAtMs = SystemClock.uptimeMillis()
                 photoGeometrySourceEventId = "PHOTO_TRANSFORM_MEASURED:${sceneIdentity.attemptId}:$it:$photoGeometryMeasuredAtMs"
                 val activeGeometryVersion = maxOf(waterLightFrame.geometryVersion, it)
-                controller.onPhotoTransformAvailable(
+                dispatchProductionEvent("PHOTO_GEOMETRY") { controller.onPhotoTransformAvailable(
                     activeGeometryVersion > 0L,
                     sceneIdentity,
                     geometryVersion = activeGeometryVersion,
                     measuredAtUptimeMs = photoGeometryMeasuredAtMs,
                     submittedAtUptimeMs = SystemClock.uptimeMillis(),
                     sourceEventId = photoGeometrySourceEventId,
-                )
+                ) }
             },
             modifier = Modifier.fillMaxSize(),
             processingClockStarted = photoFrameCommittedAtMs != null || deterministicMotion,
@@ -2397,8 +2459,12 @@ fun RecognitionProcessingScene(
                     mapOf("attemptId" to sceneIdentity.attemptId, "frameSequence" to sequence, "reason" to reason),
                 )
             },
-            onGoldRenderComplete = { receipt -> controller.onFishGoldRenderComplete(receipt, sceneIdentity) },
-            onContourRenderComplete = { receipt -> controller.onContourRenderComplete(receipt, sceneIdentity) },
+            onGoldRenderComplete = { receipt -> submitRenderReceipt("GOLD_RENDER_RECEIPT") {
+                controller.onFishGoldRenderComplete(receipt, sceneIdentity)
+            } },
+            onContourRenderComplete = { receipt -> submitRenderReceipt("CONTOUR_RENDER_RECEIPT") {
+                controller.onContourRenderComplete(receipt, sceneIdentity)
+            } },
             onProcessingPhotoSnapshot = { transform, bounds, photoBounds, cornerRadiusPx, actualOrbCenter, orbCoreDiameterPx, contactPointSource, contactMaskSha256, contactMaskVersion, contactGeometryVersion ->
                 val anchorMeasuredAtMs = SystemClock.uptimeMillis()
                 val viewport = viewportIdentity(bounds)
@@ -2424,7 +2490,7 @@ fun RecognitionProcessingScene(
                     )
                 processingPhotoSnapshotForReveal = processingSnapshot
                 onProcessingPhotoSnapshot(processingSnapshot)
-                controller.onOrbAnchorAvailable(
+                dispatchProductionEvent("ORB_ANCHOR_MEASURED") { controller.onOrbAnchorAvailable(
                     ready = actualOrbCenter.x.isFinite() && actualOrbCenter.y.isFinite() &&
                         orbCoreDiameterPx.isFinite() && orbCoreDiameterPx > 1f,
                     currentIdentity = sceneIdentity,
@@ -2436,7 +2502,7 @@ fun RecognitionProcessingScene(
                     measuredAtUptimeMs = anchorMeasuredAtMs,
                     submittedAtUptimeMs = SystemClock.uptimeMillis(),
                     sourceEventId = "ORB_ANCHOR_LAYOUT_MEASURED:${sceneIdentity.attemptId}:${processingSnapshot.geometryVersion}:$anchorMeasuredAtMs",
-                )
+                ) }
             },
             onPhotoFrameCommitted = { committedAtMs ->
                 if (photoFrameCommittedAtMs == null) {
@@ -2446,7 +2512,9 @@ fun RecognitionProcessingScene(
                             "attempt=${recognitionAttemptId.orEmpty()} image=${image.imageId} uptime_ms=$committedAtMs",
                     )
                     photoFrameCommittedAtMs = committedAtMs
-                    val marked = controller.markPhotoFirstFrameCommitted(sceneIdentity, committedAtMs)
+                    val marked = dispatchProductionEvent("PHOTO_FIRST_FRAME_PRESENTED") {
+                        controller.markPhotoFirstFrameCommitted(sceneIdentity, committedAtMs)
+                    } == true
                     if (marked && controller.photoFirstFrameReceiptAccepted()) {
                         photoFrameCommittedCallback.value?.invoke(committedAtMs)
                     } else if (marked) {
@@ -2477,7 +2545,9 @@ fun RecognitionProcessingScene(
                 lowPerformance = motionPolicy.lowPerformance,
                 onFirstFramePresented = { stage045GlPresented = true },
                 onEnergyPathRenderComplete = { event, receipt ->
-                    controller.onEnergyPathRenderComplete(event, receipt, sceneIdentity)
+                    submitRenderReceipt("ENERGY_PATH_RENDER_RECEIPT") {
+                        controller.onEnergyPathRenderComplete(event, receipt, sceneIdentity)
+                    }
                 },
                 modifier = Modifier.fillMaxSize(),
             )

@@ -6,6 +6,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.SurfaceControl
 import android.view.View
+import androidx.annotation.RequiresApi
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
@@ -52,6 +53,7 @@ object RecognitionAndroidFramePresentation {
         }
     }
 
+    @RequiresApi(35)
     private object Api35 {
         fun request(
             view: View,

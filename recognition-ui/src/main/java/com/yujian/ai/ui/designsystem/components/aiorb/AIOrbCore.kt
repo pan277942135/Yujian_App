@@ -366,7 +366,8 @@ private fun OrbVisual(
     ) { mutableStateOf(false) }
     val currentCoreOpticalEffect = coreOpticalEffect
     val shaderInstance = currentCoreOpticalEffect?.takeIf {
-        it.route != OrbShaderRoute.UNAVAILABLE && it.renderEffect != null
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            it.route != OrbShaderRoute.UNAVAILABLE && it.renderEffect != null
     }
     val shaderUniformRevisionForTrace = if (
         android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
@@ -378,19 +379,26 @@ private fun OrbVisual(
     val shaderRoute = when {
         injectedShaderOutput != null -> "TEST_OUTPUT_INJECTION"
         currentCoreOpticalEffect == null -> OrbShaderRoute.UNAVAILABLE.name
+        android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU ->
+            OrbShaderRoute.UNAVAILABLE.name
         else -> currentCoreOpticalEffect.route.name
     }
+    val isCandidateShaderRoute = if (
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+    ) currentCoreOpticalEffect?.route == OrbShaderRoute.FLUID_GRASS_V1_2_CANDIDATE else false
     val shaderProfileForRoute = if (
         visualProfile.usesProductionOptics() &&
-        currentCoreOpticalEffect?.route != OrbShaderRoute.FLUID_GRASS_V1_2_CANDIDATE
+        !isCandidateShaderRoute
     ) OrbStage02VisualProfile.BASELINE else visualProfile
     val shaderOverlayAlpha = OrbInteriorOpticalField.shaderOverlayAlpha(
         shaderProfileForRoute, sceneFrame.stage, sceneFrame.stageProgress, wake.optics,
     )
-    val appliedRenderEffect = coreOpticalEffect?.renderEffect?.takeIf {
+    val appliedRenderEffect = if (
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+    ) coreOpticalEffect?.renderEffect?.takeIf {
         injectedShaderOutput == null && renderIsolationMode == OrbRenderIsolationMode.NORMAL &&
             opticalEffectEnabled && shaderUpdateStatus == OrbShaderUpdateStatus.READY && shaderOverlayAlpha > 0f
-    }
+    } else null
     val shaderAvailable = if (injectedShaderOutput != null) true else shaderInstance != null
     val renderEffectAvailable = injectedShaderOutput != null || appliedRenderEffect != null
     val shaderOverlayEnabled = aiOrbShaderOverlayVisible(

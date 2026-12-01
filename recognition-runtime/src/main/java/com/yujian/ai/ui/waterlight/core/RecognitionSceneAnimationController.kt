@@ -8,6 +8,10 @@ import com.yujian.ai.ui.recognition.reveal.RecognitionOrbCoreDissolveReceipt
 import com.yujian.ai.ui.recognition.reveal.RecognitionResultHandoffEvent
 import com.yujian.ai.ui.recognition.reveal.RecognitionResultHandoffContract
 import com.yujian.ai.ui.recognition.reveal.RecognitionResultHandoffReceipt
+import com.yujian.ai.ui.recognition.reveal.RecognitionResultHandoffTransaction
+import com.yujian.ai.ui.recognition.reveal.RecognitionControllerResultPreparedToken
+import com.yujian.ai.ui.recognition.reveal.RecognitionControllerSceneOwnerPreparedToken
+import com.yujian.ai.ui.recognition.reveal.RecognitionResultHandoffEndpointState
 import com.yujian.ai.ui.recognition.reveal.RecognitionResultInfoRenderContract
 import com.yujian.ai.ui.recognition.reveal.RecognitionResultStableRenderContract
 import com.yujian.ai.ui.recognition.reveal.RECOGNITION_RESULT_HANDOFF_EVENT_CONSUMER
@@ -89,6 +93,15 @@ class RecognitionSceneAnimationController(
     private val completedResultHandoffSubstages = mutableSetOf<ResultHandoffSubstage>()
     private var lastResultHandoffEventSequence = 0L
     private var lastResultHandoffTimestampMs = 0L
+    private var resultTransactionRevision = 0L
+    private var resultTransactionTokenSequence = 0L
+    private var resultTransactionInDoubt = false
+    private var committedResultSnapshotId: String? = null
+    private var committedResultSnapshotContentHash: String? = null
+    private val preparedResultTransactions = linkedMapOf<String, PendingResultTransaction>()
+    private val acceptedResultTransactionPayloads = linkedMapOf<String, String>()
+    private val resultGateReceiptOutbox = linkedMapOf<String, RecognitionGateProducerEvent>()
+    private val publishedResultTransactions = mutableSetOf<String>()
     private val stageTimeline = mutableListOf<RecognitionSceneStageTraceEntry>()
     private var stageGateWaitStartedAtMs: Long? = null
     private var stageGateWaitReason: String? = null
@@ -100,6 +113,40 @@ class RecognitionSceneAnimationController(
     var resultSceneStable: Boolean = false
         private set
     private var resultSceneOwnerTransferReceiptId: String? = null
+
+    private enum class ResultTransactionPhase { PREPARED, COMMITTED, COMPENSATED, ABORTED }
+
+    private data class ResultTransactionState(
+        val acceptedEvents: List<RecognitionResultHandoffEvent>,
+        val completedSubstages: Set<ResultHandoffSubstage>,
+        val lastSequence: Long,
+        val lastTimestampMs: Long,
+        val glyphReadiness: RecognitionGlyphReadiness,
+        val resultSceneStable: Boolean,
+        val eventSequence: Long,
+        val snapshotId: String?,
+        val snapshotContentHash: String?,
+    )
+
+    private data class PendingResultTransaction(
+        val token: RecognitionControllerResultPreparedToken,
+        val transaction: RecognitionResultHandoffTransaction,
+        val before: ResultTransactionState,
+        var phase: ResultTransactionPhase = ResultTransactionPhase.PREPARED,
+        var committedRevision: Long? = null,
+        var stageClosed: Boolean = false,
+    )
+
+    private data class PendingSceneOwnerTransfer(
+        val token: RecognitionControllerSceneOwnerPreparedToken,
+        val receipt: RecognitionSceneOwnerTransferReceipt,
+        val beforeReceiptId: String?,
+        val beforeEventSequence: Long,
+        var committedRevision: Long? = null,
+        var compensated: Boolean = false,
+    )
+
+    private val preparedSceneOwnerTransfers = linkedMapOf<String, PendingSceneOwnerTransfer>()
 
     /** Immutable readout for integration evidence; only controller-accepted events are exposed. */
     fun acceptedEnergyEventsSnapshot(): List<EnergyEvent> = acceptedEnergyEventTrace.toList()
@@ -997,6 +1044,7 @@ class RecognitionSceneAnimationController(
 
     /** Non-mutating preflight used by the Attempt-level SessionStore/Controller transaction. */
     fun canAcceptResultHandoffEvent(event: RecognitionResultHandoffEvent): String? {
+        if (resultTransactionInDoubt) return "TRANSACTION_IN_DOUBT"
         val active = identity ?: return "SCENE_IDENTITY_MISSING"
         if (event.identity != active) return "STALE_OR_MISMATCHED_ATTEMPT"
         if (!RecognitionResultHandoffContract.isNextEventSequence(event.eventSequence, lastResultHandoffEventSequence)) {
@@ -1081,6 +1129,337 @@ class RecognitionSceneAnimationController(
         return null
     }
 
+    @Synchronized
+    fun resultHandoffTransactionRevision(): Long = resultTransactionRevision
+
+    @Synchronized
+    fun resultHandoffEndpointStateSnapshot(): RecognitionResultHandoffEndpointState =
+        RecognitionResultHandoffEndpointState(
+            acceptedEvents = acceptedResultHandoffEvents.toList(),
+            completedSubstages = completedResultHandoffSubstages.toSet(),
+            lastEventSequence = lastResultHandoffEventSequence,
+            lastEventTimestampMs = lastResultHandoffTimestampMs,
+            glyphReadiness = glyphReadiness,
+            resultSceneStable = resultSceneStable,
+            stage = currentStage,
+            sceneOwnerReceiptId = resultSceneOwnerTransferReceiptId,
+        )
+
+    @Synchronized
+    fun acceptedResultTransactionPayload(transactionId: String): String? =
+        acceptedResultTransactionPayloads[transactionId]
+
+    @Synchronized
+    fun isResultTransactionInDoubt(): Boolean = resultTransactionInDoubt
+
+    @Synchronized
+    fun markResultTransactionInDoubt() {
+        resultTransactionInDoubt = true
+        resultTransactionRevision += 1L
+    }
+
+    /** Read-only endpoint Prepare. The token expires on any scene or Result revision change. */
+    @Synchronized
+    fun prepareResultHandoffTransaction(
+        transaction: RecognitionResultHandoffTransaction,
+    ): RecognitionControllerResultPreparedToken? {
+        if (resultTransactionInDoubt || !transaction.isValid()) return null
+        val active = identity ?: return null
+        if (transaction.event.identity != active ||
+            (committedResultSnapshotId != null && committedResultSnapshotId != transaction.snapshotId) ||
+            (committedResultSnapshotContentHash != null &&
+                committedResultSnapshotContentHash != transaction.snapshotContentHash) ||
+            canAcceptResultHandoffEvent(transaction.event) != null
+        ) return null
+        val existingSequence = acceptedResultHandoffEvents.firstOrNull {
+            it.eventSequence == transaction.eventSequence
+        }
+        if (existingSequence != null) return null
+        val token = RecognitionControllerResultPreparedToken(
+            tokenId = "controller:${transaction.transactionId}:${resultTransactionRevision}:${++resultTransactionTokenSequence}",
+            transactionId = transaction.transactionId,
+            payloadHash = transaction.payloadHash,
+            eventSequence = transaction.eventSequence,
+            controllerRevision = resultTransactionRevision,
+        )
+        preparedResultTransactions[token.tokenId] = PendingResultTransaction(
+            token = token,
+            transaction = transaction,
+            before = captureResultTransactionState(),
+        )
+        return token
+    }
+
+    @Synchronized
+    fun isPreparedResultHandoffCurrent(token: RecognitionControllerResultPreparedToken): Boolean {
+        val pending = preparedResultTransactions[token.tokenId] ?: return false
+        return pending.token == token && pending.phase == ResultTransactionPhase.PREPARED &&
+            token.controllerRevision == resultTransactionRevision && !resultTransactionInDoubt
+    }
+
+    @Synchronized
+    fun commitPreparedResultHandoffTransaction(
+        token: RecognitionControllerResultPreparedToken,
+    ): RecognitionResultHandoffReceipt {
+        val pending = preparedResultTransactions[token.tokenId]
+            ?: return RecognitionResultHandoffReceipt(false, "CONTROLLER_PREPARE_TOKEN_MISSING", resultSceneStable)
+        if (pending.token != token || pending.phase !in setOf(ResultTransactionPhase.PREPARED, ResultTransactionPhase.COMMITTED)) {
+            return RecognitionResultHandoffReceipt(false, "CONTROLLER_PREPARE_TOKEN_INVALID", resultSceneStable)
+        }
+        if (pending.phase == ResultTransactionPhase.COMMITTED) {
+            return RecognitionResultHandoffReceipt(true, resultSceneStable = resultSceneStable)
+        }
+        if (resultTransactionInDoubt || token.controllerRevision != resultTransactionRevision) {
+            return RecognitionResultHandoffReceipt(false, "CONTROLLER_REVISION_CHANGED", resultSceneStable)
+        }
+        val transaction = pending.transaction
+        if (!transaction.isValid() || transaction.transactionId != token.transactionId ||
+            transaction.payloadHash != token.payloadHash
+        ) return RecognitionResultHandoffReceipt(false, "CONTROLLER_PREPARE_TOKEN_CONTENT_MISMATCH", resultSceneStable)
+        val rejection = canAcceptResultHandoffEvent(transaction.event)
+        if (rejection != null) return RecognitionResultHandoffReceipt(false, rejection, resultSceneStable)
+
+        val event = transaction.event
+        completedResultHandoffSubstages += event.substage
+        if (event.substage == ResultHandoffSubstage.NAME_STABLE) {
+            glyphReadiness = glyphReadiness.copy(nameStable = true)
+        }
+        acceptedResultHandoffEvents += event
+        lastResultHandoffEventSequence = event.eventSequence
+        lastResultHandoffTimestampMs = event.monotonicTimestampMs
+        if (event.substage == ResultHandoffSubstage.RESULT_SCENE_STABLE) resultSceneStable = true
+        if (committedResultSnapshotId == null) {
+            committedResultSnapshotId = transaction.snapshotId
+            committedResultSnapshotContentHash = transaction.snapshotContentHash
+        }
+        acceptedResultTransactionPayloads[transaction.transactionId] = transaction.payloadHash
+        resultTransactionRevision += 1L
+        pending.phase = ResultTransactionPhase.COMMITTED
+        pending.committedRevision = resultTransactionRevision
+        return RecognitionResultHandoffReceipt(true, resultSceneStable = resultSceneStable)
+    }
+
+    /** Restores every Controller field changed by a Result transaction; safe to repeat. */
+    @Synchronized
+    fun compensateResultHandoffTransaction(token: RecognitionControllerResultPreparedToken): Boolean {
+        val pending = preparedResultTransactions[token.tokenId] ?: return false
+        if (pending.token != token) return false
+        if (pending.phase == ResultTransactionPhase.COMPENSATED) return true
+        if (pending.phase != ResultTransactionPhase.COMMITTED ||
+            pending.committedRevision != resultTransactionRevision
+        ) return false
+        restoreResultTransactionState(pending.before)
+        acceptedResultTransactionPayloads.remove(token.transactionId)
+        resultGateReceiptOutbox.remove(token.transactionId)
+        publishedResultTransactions.remove(token.transactionId)
+        pending.phase = ResultTransactionPhase.COMPENSATED
+        pending.committedRevision = null
+        resultTransactionRevision += 1L
+        return true
+    }
+
+    @Synchronized
+    fun abortPreparedResultHandoffTransaction(token: RecognitionControllerResultPreparedToken): Boolean {
+        val pending = preparedResultTransactions[token.tokenId] ?: return true
+        if (pending.token != token) return false
+        if (pending.phase == ResultTransactionPhase.ABORTED) return true
+        if (pending.phase != ResultTransactionPhase.PREPARED) return false
+        pending.phase = ResultTransactionPhase.ABORTED
+        return true
+    }
+
+    /** Gate receipt publication happens only after both transaction endpoints have committed. */
+    @Synchronized
+    fun publishCommittedResultHandoffTransaction(transaction: RecognitionResultHandoffTransaction): Boolean {
+        if (publishedResultTransactions.contains(transaction.transactionId)) return true
+        if (resultTransactionInDoubt || acceptedResultTransactionPayloads[transaction.transactionId] != transaction.payloadHash) {
+            return false
+        }
+        val pending = preparedResultTransactions.values.firstOrNull {
+            it.transaction.transactionId == transaction.transactionId && it.phase == ResultTransactionPhase.COMMITTED
+        } ?: return false
+        val event = transaction.event
+        if (event.substage == ResultHandoffSubstage.RESULT_SCENE_STABLE && !pending.stageClosed) {
+            bumpEventSequence()
+            closeCurrentStage(event.monotonicTimestampMs, eventSequence)
+            pending.stageClosed = true
+        }
+        val gateEvent = resultGateReceiptOutbox.getOrPut(transaction.transactionId) {
+            val active = identity ?: return false
+            val gateId = resultHandoffGateId(event.substage)
+            val spec = RecognitionGateDeadlinePolicyV1.spec(gateId)
+            bumpEventSequence()
+            RecognitionGateProducerEvent(
+                gateId = gateId,
+                producerId = spec.producerId,
+                producerVersion = spec.producerVersion,
+                recognitionSessionId = active.sessionId,
+                attemptId = active.attemptId,
+                photoId = active.imageId,
+                photoIdentityHash = active.photoSha256.orEmpty(),
+                snapshotId = transaction.snapshotId,
+                snapshotContentHash = transaction.snapshotContentHash,
+                sourceEventId = "${active.attemptId}:${gateId.name}:$eventSequence:RESULT_HANDOFF:${event.substage.name}:${event.eventSequence}:${transaction.transactionId}",
+                stageId = event.stage.name,
+                kfId = resultHandoffKfId(event.substage),
+                geometryVersion = event.geometryVersion,
+                contentHash = event.resultIdentity,
+                monotonicTimestampMs = event.monotonicTimestampMs,
+                resultStatus = "ACCEPTED",
+                measuredAtMonotonicMs = event.monotonicTimestampMs,
+            )
+        }
+        // Observer failures are retryable delivery failures: keep the outbox and the committed
+        // transaction intact instead of turning a successful two-endpoint commit into an
+        // exception that looks like a rejected handoff to the caller.
+        val accepted = runCatching { gateProducerObserver?.invoke(gateEvent) == true }.getOrDefault(false)
+        if (accepted) {
+            resultGateReceiptOutbox.remove(transaction.transactionId)
+            publishedResultTransactions += transaction.transactionId
+        }
+        return accepted
+    }
+
+    @Synchronized
+    fun retryResultHandoffGateOutbox(): Int {
+        val observer = gateProducerObserver ?: return 0
+        val accepted = resultGateReceiptOutbox.entries
+            .filter { (_, event) -> runCatching { observer(event) }.getOrDefault(false) }
+            .map { it.key }
+        accepted.forEach { transactionId ->
+            resultGateReceiptOutbox.remove(transactionId)
+            publishedResultTransactions += transactionId
+        }
+        return accepted.size
+    }
+
+    private fun captureResultTransactionState(): ResultTransactionState = ResultTransactionState(
+        acceptedEvents = acceptedResultHandoffEvents.toList(),
+        completedSubstages = completedResultHandoffSubstages.toSet(),
+        lastSequence = lastResultHandoffEventSequence,
+        lastTimestampMs = lastResultHandoffTimestampMs,
+        glyphReadiness = glyphReadiness,
+        resultSceneStable = resultSceneStable,
+        eventSequence = eventSequence,
+        snapshotId = committedResultSnapshotId,
+        snapshotContentHash = committedResultSnapshotContentHash,
+    )
+
+    private fun restoreResultTransactionState(state: ResultTransactionState) {
+        acceptedResultHandoffEvents.clear()
+        acceptedResultHandoffEvents.addAll(state.acceptedEvents)
+        completedResultHandoffSubstages.clear()
+        completedResultHandoffSubstages.addAll(state.completedSubstages)
+        lastResultHandoffEventSequence = state.lastSequence
+        lastResultHandoffTimestampMs = state.lastTimestampMs
+        glyphReadiness = state.glyphReadiness
+        resultSceneStable = state.resultSceneStable
+        eventSequence = state.eventSequence
+        committedResultSnapshotId = state.snapshotId
+        committedResultSnapshotContentHash = state.snapshotContentHash
+    }
+
+    private fun resultHandoffGateId(substage: ResultHandoffSubstage): RecognitionGateId = when (substage) {
+        ResultHandoffSubstage.NAME_STABLE -> RecognitionGateId.GLYPH_REVEAL_NAME_STABLE
+        ResultHandoffSubstage.PHOTO_SETTLE -> RecognitionGateId.PHOTO_SETTLE
+        ResultHandoffSubstage.RESULT_SCENE_HANDOFF -> RecognitionGateId.HANDOFF_ACK
+        ResultHandoffSubstage.RESULT_INFO_ARRIVAL -> RecognitionGateId.RESULT_INFO_ARRIVAL
+        ResultHandoffSubstage.RESULT_SCENE_STABLE -> RecognitionGateId.RESULT_SCENE_STABLE
+    }
+
+    private fun resultHandoffKfId(substage: ResultHandoffSubstage): String = when (substage) {
+        ResultHandoffSubstage.NAME_STABLE -> "KF18"
+        ResultHandoffSubstage.PHOTO_SETTLE -> "KF21"
+        ResultHandoffSubstage.RESULT_SCENE_HANDOFF -> "KF22"
+        ResultHandoffSubstage.RESULT_INFO_ARRIVAL -> "KF23"
+        ResultHandoffSubstage.RESULT_SCENE_STABLE -> "KF24"
+    }
+
+    @Synchronized
+    fun prepareSceneOwnerTransfer(
+        receipt: RecognitionSceneOwnerTransferReceipt,
+    ): RecognitionControllerSceneOwnerPreparedToken? {
+        if (resultTransactionInDoubt || !receipt.isValid()) return null
+        val active = identity ?: return null
+        if (receipt.recognitionSessionId != active.sessionId || receipt.attemptId != active.attemptId ||
+            receipt.photoId != active.imageId || receipt.photoIdentityHash != active.photoSha256 ||
+            receipt.snapshotId != committedResultSnapshotId ||
+            receipt.snapshotContentHash != committedResultSnapshotContentHash ||
+            resultSceneOwnerTransferReceiptId != null ||
+            acceptedResultHandoffEvents.none {
+                it.substage == ResultHandoffSubstage.RESULT_SCENE_HANDOFF &&
+                    it.eventSequence == receipt.handoffAckEventSequence && it.identity == active
+            }
+        ) return null
+        val token = RecognitionControllerSceneOwnerPreparedToken(
+            tokenId = "controller-owner:${receipt.receiptId}:$resultTransactionRevision:${++resultTransactionTokenSequence}",
+            receiptId = receipt.receiptId,
+            controllerRevision = resultTransactionRevision,
+        )
+        preparedSceneOwnerTransfers[token.tokenId] = PendingSceneOwnerTransfer(
+            token = token,
+            receipt = receipt,
+            beforeReceiptId = resultSceneOwnerTransferReceiptId,
+            beforeEventSequence = eventSequence,
+        )
+        return token
+    }
+
+    @Synchronized
+    fun isPreparedSceneOwnerTransferCurrent(token: RecognitionControllerSceneOwnerPreparedToken): Boolean {
+        val pending = preparedSceneOwnerTransfers[token.tokenId] ?: return false
+        return pending.token == token && pending.committedRevision == null && !pending.compensated &&
+            token.controllerRevision == resultTransactionRevision && !resultTransactionInDoubt
+    }
+
+    @Synchronized
+    fun commitPreparedSceneOwnerTransfer(token: RecognitionControllerSceneOwnerPreparedToken): Boolean {
+        val pending = preparedSceneOwnerTransfers[token.tokenId] ?: return false
+        if (pending.token != token || pending.compensated) return false
+        if (pending.committedRevision != null) return resultSceneOwnerTransferReceiptId == token.receiptId
+        if (resultTransactionInDoubt || token.controllerRevision != resultTransactionRevision ||
+            resultSceneOwnerTransferReceiptId != pending.beforeReceiptId
+        ) return false
+        val receipt = pending.receipt
+        val active = identity ?: return false
+        if (receipt.snapshotId != committedResultSnapshotId ||
+            receipt.snapshotContentHash != committedResultSnapshotContentHash ||
+            receipt.recognitionSessionId != active.sessionId || receipt.attemptId != active.attemptId ||
+            acceptedResultHandoffEvents.none {
+                it.substage == ResultHandoffSubstage.RESULT_SCENE_HANDOFF &&
+                    it.eventSequence == receipt.handoffAckEventSequence && it.identity == active
+            }
+        ) return false
+        resultSceneOwnerTransferReceiptId = receipt.receiptId
+        bumpEventSequence()
+        pending.committedRevision = resultTransactionRevision
+        return true
+    }
+
+    @Synchronized
+    fun compensateSceneOwnerTransfer(token: RecognitionControllerSceneOwnerPreparedToken): Boolean {
+        val pending = preparedSceneOwnerTransfers[token.tokenId] ?: return false
+        if (pending.token != token) return false
+        if (pending.compensated) return true
+        if (pending.committedRevision == null || pending.committedRevision != resultTransactionRevision ||
+            resultSceneOwnerTransferReceiptId != token.receiptId
+        ) return false
+        resultSceneOwnerTransferReceiptId = pending.beforeReceiptId
+        eventSequence = pending.beforeEventSequence
+        pending.committedRevision = null
+        pending.compensated = true
+        resultTransactionRevision += 1L
+        return true
+    }
+
+    @Synchronized
+    fun abortPreparedSceneOwnerTransfer(token: RecognitionControllerSceneOwnerPreparedToken): Boolean {
+        val pending = preparedSceneOwnerTransfers[token.tokenId] ?: return true
+        if (pending.token != token || pending.committedRevision != null) return false
+        preparedSceneOwnerTransfers.remove(token.tokenId)
+        return true
+    }
+
     /** Commit Result ownership only after this Controller accepted the exact handoff ACK event. */
     fun transferResultSceneOwnership(receipt: RecognitionSceneOwnerTransferReceipt): Boolean {
         if (!receipt.isValid()) return false
@@ -1163,6 +1542,7 @@ class RecognitionSceneAnimationController(
         if (state == resultGeometryState && !versionChanged) return
         // Result geometry is asynchronous presentation data. It cannot freeze or extend the
         // recognition SceneClock, nor invalidate a Processing-path RETURN receipt.
+        resultTransactionRevision += 1L
         resultGeometryVersions = acceptedVersions
         resultGeometryState = state
         if (state == SceneGeometryState.READY && acceptedVersions.isNotEmpty()) emitGateProducerReceipt(
@@ -2248,6 +2628,16 @@ class RecognitionSceneAnimationController(
         completedResultHandoffSubstages.clear()
         lastResultHandoffEventSequence = 0L
         lastResultHandoffTimestampMs = 0L
+        resultTransactionRevision += 1L
+        resultTransactionTokenSequence = 0L
+        resultTransactionInDoubt = false
+        committedResultSnapshotId = null
+        committedResultSnapshotContentHash = null
+        preparedResultTransactions.clear()
+        acceptedResultTransactionPayloads.clear()
+        resultGateReceiptOutbox.clear()
+        publishedResultTransactions.clear()
+        preparedSceneOwnerTransfers.clear()
         stageTimeline.clear()
         stageGateWaitStartedAtMs = null
         stageGateWaitReason = null
@@ -2309,6 +2699,7 @@ class RecognitionSceneAnimationController(
 
     private fun bumpEventSequence() {
         eventSequence += 1L
+        resultTransactionRevision += 1L
     }
 
     private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
