@@ -7,6 +7,12 @@
 - Report date: 2026-12-01 UTC
 - Gate status: **INFRA_BLOCKED_DEVICE_RUNTIME_PENDING**
 
+## Latest exact Main checkpoint
+
+- Main checkpoint `c02bf31a9f38460c6367a173f6a49d73c8c02c49` passed Control Plane Admission Run [46748237066](https://github.com/pan277942135/Yujian_App/actions/runs/46748237066) and Android CI Run [46748237225](https://github.com/pan277942135/Yujian_App/actions/runs/46748237225). CI passed 751 all-module JVM tests, Camera runtime harness, Debug/AndroidTest packaging, model/resource/tensor checks, lint, Release Kotlin and Delivery ZIP validation.
+- GitHub re-download/readback passed for APK artifact [15543265564](https://github.com/pan277942135/Yujian_App/actions/runs/46748237225/artifacts/15543265564): `YuJian_P0_V1_3_26KF_Debug_c02bf31a.apk`, 200,151,583 bytes, SHA256 `3c088e01e6438e6717a63545654717da9d2659f50c81f9d686b6a132c7fbb7e1`; and Delivery ZIP artifact [15540894854](https://github.com/pan277942135/Yujian_App/actions/runs/46748237225/artifacts/15540894854): `YuJian_P0_V1_3_26KF_Delivery_c02bf31a.zip`, 196,005,159 bytes, SHA256 `977314996178f12c240d9a6b501266d8f199ff480deb84b95b69ae789b3c3c08`. ZIP manifest/CRC passed and embedded APK matched byte-for-byte. Remote readback record: artifact `15543495258`.
+- API36 retry Run `46752111001` passed AndroidTest packaging and APK/ZIP readback, repairing the earlier ZipFlinger heap failure. Follow-up dispatches `46753707577` and `46755274292` also built successfully, but all three skipped `recognition-result-handoff-api36-physical` because the requested boolean was not observed. The GitHub browser currently requires sign-in before an authenticated UI dispatch can be attempted. No workflow or production source change was made.
+
 ## Outcome
 
 All local deterministic logic/build gates passed, and the exact product-source Debug APK was built and verified. The task is **not overall PASS**. The required original evidence ZIPs and `299389.mp4` are unavailable, and no local API36 device/emulator is attached. Real model execution, GPU PixelCopy/render receipts, historical replay, native-memory measurements, and five actual recognition attempts therefore remain BLOCKED or NOT_RUN.
@@ -34,7 +40,7 @@ All local deterministic logic/build gates passed, and the exact product-source D
 
 - Historical three-run replay and same-photo 77-point Mask baseline: BLOCKED (original evidence files missing).
 - API36 dispatch Run `46704451852` targeted exact Main checkpoint `50b549eff694326f85637014c556ae78b4d6a37c`. Its build failed at `:application-core:packageDebugAndroidTest` with `java.lang.OutOfMemoryError: Java heap space` in Android ZipFlinger (`NioFileInterceptors.intercept_readAllBytes` / `BytesSource`). The API36 physical job and all runtime steps were skipped. This is a hosted build-memory failure, not a runtime PASS or an API36 model result.
-- API36 model run, GPU A/B/C render receipts, Orb/Glyph pixel evidence, and native memory: NOT_RUN. A successful exact-source build and an available API36 device/runner are still required.
+- API36 model run, GPU A/B/C render receipts, Orb/Glyph pixel evidence, and native memory: NOT_RUN. Build/package OOM was repaired at C8; an authenticated UI dispatch that starts the physical job and an available API36 runner are still required.
 - Five-round device stability: BLOCKED; a successful real end-to-end run has not been established.
 
 Final contract state: `INFRA_BLOCKED_DEVICE_RUNTIME_PENDING`. See `EVIDENCE_INDEX.md` for exact absent inputs and the unblock action.

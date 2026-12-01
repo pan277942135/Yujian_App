@@ -16,3 +16,7 @@ JDK 17 all-module JVM command:
 Result: BUILD SUCCESSFUL, **751 tests / 0 failures / 0 errors / 0 skipped**. Module totals: recognition-domain 10; recognition-runtime 107; application-core 126; waterlight-renderer 64; recognition-ui 296; recognition-result-components 2; recognition-result-ui 20; app 126.
 
 `:app:lintDebug` passed. `assembleDebugAndroidTest` passed for application-core, waterlight-renderer, recognition-ui and app. AndroidTest APK compilation is not a device test and no instrumentation execution is claimed.
+
+## Latest exact Main CI
+
+Android CI Run [46748237225](https://github.com/pan277942135/Yujian_App/actions/runs/46748237225) passed at exact Main SHA `c02bf31a9f38460c6367a173f6a49d73c8c02c49`, including the same 751/751 all-module JVM results, Camera runtime harness, Debug/AndroidTest package checks, model/resource checks, lint and Release Kotlin compile. Its API36 physical job is not part of this ordinary Android CI run; see `API36_RUNTIME_REPORT.md`.

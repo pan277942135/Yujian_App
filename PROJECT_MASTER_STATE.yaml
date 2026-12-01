@@ -15,13 +15,13 @@ source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
   evidence_status: >-
-    V1.2 R1 remains the completed product parent at 17a29a990a25b590ca7f7e61946172eae629456d. V1.3 product source 94a26d6b38f598eea7f1727ced392265bbfa338e is an incremental child of that parent. C6 a8eb5525 Android CI Run 46742914067 passed all 751 JVM tests, Camera harness, Debug/AndroidTest APK build, model/resource/tensor/package checks, lint, Release Kotlin, Delivery ZIP integrity, uploads, and GitHub artifact redownload/readback. The independent GitHub readback verified APK YuJian_P0_V1_3_26KF_Debug_a8eb5525.apk (200151571 bytes, SHA256 41c015f0ae14fb2a8e334fa049b52ae2f9afb050e6ec8ac992a14307515e0b1e) and Delivery ZIP YuJian_P0_V1_3_26KF_Delivery_a8eb5525.zip (196005034 bytes, SHA256 772257269b310b71183309cfa110a4318a19fe692ac0f7244e7ce87df4cba7c7); the ZIP manifest/CRC passed and embedded APK matched byte-for-byte. C6 Admission Run 46742914074 failed only because WORK_EXECUTION_STATE.source_sha was stale at 77caee17; full local Admission passed after correction at state checkpoint 5e3da1cf55ad and the issue is FIX_VERIFIED locally. A pushed recovery checkpoint still needs remote exact-head Admission/Android CI. API36 dispatch 46704451852 failed during AndroidTest APK packaging with Java heap space before the device job, so API36 runtime remains NOT_RUN. Original source Evidence ZIPs and 299389.mp4 remain unavailable; historical replay, five real attempts, GPU/runtime and native-memory acceptance remain BLOCKED/NOT_RUN. Overall V1.3 is not PASS; no Release or Tag was created under N009.
+    V1.2 R1 remains the completed product parent at 17a29a990a25b590ca7f7e61946172eae629456d; V1.3 product code remains the incremental source commit 94a26d6b38f598eea7f1727ced392265bbfa338e. Exact C8 Main checkpoint c02bf31a9f38460c6367a173f6a49d73c8c02c49 passed Control Plane Admission Run 46748237066 and Android CI Run 46748237225. The C8 CI passed all 751 JVM tests, Camera harness, Debug/AndroidTest package checks, classifier/model/resource/tensor checks, lint, Release Kotlin, ZIP integrity and GitHub artifact redownload/readback. The readback verified APK YuJian_P0_V1_3_26KF_Debug_c02bf31a.apk (200151583 bytes, SHA256 3c088e01e6438e6717a63545654717da9d2659f50c81f9d686b6a132c7fbb7e1) and Delivery ZIP YuJian_P0_V1_3_26KF_Delivery_c02bf31a.zip (196005159 bytes, SHA256 977314996178f12c240d9a6b501266d8f199ff480deb84b95b69ae789b3c3c08); the ZIP manifest/CRC passed and embedded APK matched byte-for-byte. API36 build retry Run 46752111001 passed package/readback after the prior Java heap OOM, but its physical job was skipped; subsequent dispatches 46753707577 and 46755274292 also built successfully while the physical job remained skipped because the requested workflow_dispatch boolean was not observed by the job condition. The GitHub web session is currently at Sign in, so an authenticated UI dispatch is pending; no workflow or production source change has been made. The three original Evidence ZIPs and 299389.mp4 remain unavailable; historical replay, five actual attempts, GPU/PixelCopy and native-memory acceptance remain BLOCKED/NOT_RUN. V1.3 is not overall PASS, and no Release or Tag was created under N009.
 
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: "a8eb5525dc5964868957df03960a8f5b2bc5bc9b"
+    head_sha: "c02bf31a9f38460c6367a173f6a49d73c8c02c49"
 pull_requests:
   PR346:
     number: 346
@@ -87,7 +87,7 @@ recognition_main_journey:
 runtime_gates:
   exact_head:
     sha: "5e3da1cf55ad8dd329dbd52ca24955db196b9cae"
-    admission: "Full local Control Plane Admission PASS at state checkpoint 5e3da1cf55ad; remote C6 Admission Run 46742914074 failed only stale WORK_EXECUTION_STATE.source_sha and the issue is locally FIX_VERIFIED. Fresh remote Admission for the pushed recovery checkpoint is pending."
+    admission: "Full local Control Plane Admission PASS at state checkpoint 5e3da1cf55ad; remote C6 Admission Run 46742914074 failed only stale WORK_EXECUTION_STATE.source_sha and the issue is locally FIX_VERIFIED. C8 Admission Run 46748237066 is separately recorded under v1_3_exact_head_artifacts."
     android_ci:
       status: PASS_BUILD_TEST_PACKAGE_ARTIFACT_UPLOAD_REMOTE_READBACK
       run_id: '46742914067'
@@ -105,12 +105,14 @@ runtime_gates:
       readback_artifact_id: '15539912251'
       inner_delivery_zip_readback: PASS_GITHUB_REDOWNLOAD_SHA256_MANIFEST_CRC_EMBEDDED_APK_IDENTITY
     api36_dispatch:
-      status: BUILD_INFRA_OOM_BEFORE_DEVICE_RUNTIME
-      run_id: '46704451852'
-      url: https://github.com/pan277942135/Yujian_App/actions/runs/46704451852
-      failed_task: ':application-core:packageDebugAndroidTest'
-      failure: 'java.lang.OutOfMemoryError: Java heap space in Android ZipFlinger'
-      physical_job: SKIPPED
+      prior_build_failure: BUILD_INFRA_OOM_BEFORE_DEVICE_RUNTIME
+      prior_failed_run_id: '46704451852'
+      oom_fix_evidence_run_id: '46752111001'
+      oom_fix_evidence: ANDROIDTEST_PACKAGE_AND_GITHUB_READBACK_PASS
+      skipped_dispatch_runs: ['46752111001', '46753707577', '46755274292']
+      status: PHYSICAL_JOB_NOT_RUN_AWAITING_AUTHENTICATED_UI_DISPATCH
+      source_change: NONE
+      next_exact_head_dispatch: C8_AFTER_GITHUB_UI_SIGN_IN
   historical_v1_2_r1_exact_head:
     sha: "17a29a990a25b590ca7f7e61946172eae629456d"
     admission: "Exact checkpoint f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9 passed Control Plane Admission Run 46631936386 and Android CI Run 46631936355. R1 product source is 17a29a990a25b590ca7f7e61946172eae629456d; V1.2 product parent 400c614f62adf562e40693371732cf51faab8340 and final checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8 are preserved. API36/device/visual runtime jobs were skipped by contract."
@@ -311,54 +313,52 @@ apk_and_evidence:
     workflow_fix_commit: "77caee1706119225d9585f95fc828769d7c6d9bd"
     first_exact_head_ci_run: 46698477291
     first_exact_head_ci_result: FAIL_ZIP_STEP_EXIT_127_CORRECTED
-    api36_runtime: BLOCKED_BUILD_INFRA_OOM_BEFORE_DEVICE_RUNTIME
+    api36_runtime: NOT_RUN_C8_DISPATCH_INPUT_NOT_OBSERVED
     overall_status: INFRA_BLOCKED_DEVICE_RUNTIME_PENDING
   v1_3_exact_head_artifacts:
-    source_checkpoint: "a8eb5525dc5964868957df03960a8f5b2bc5bc9b"
-    android_ci_run: '46742914067'
-    control_plane_admission_run: '46742914074'
-    control_plane_admission_status: FAILED_STALE_SOURCE_ONLY_LOCAL_FIX_VERIFIED
+    source_checkpoint: "c02bf31a9f38460c6367a173f6a49d73c8c02c49"
+    android_ci_run: '46748237225'
+    control_plane_admission_run: '46748237066'
+    control_plane_admission_status: PASS
     debug_apk:
-      filename: YuJian_P0_V1_3_26KF_Debug_a8eb5525.apk
-      size_bytes: 200151571
-      sha256: 41c015f0ae14fb2a8e334fa049b52ae2f9afb050e6ec8ac992a14307515e0b1e
-      artifact_id: '15541855142'
-      artifact_archive_size_bytes: 196148162
-      artifact_archive_sha256: a5d4ae0d424c206f287b2b507e54f3ff86d8166fd337757f8759fbbe0d14e1c3
+      filename: YuJian_P0_V1_3_26KF_Debug_c02bf31a.apk
+      size_bytes: 200151583
+      sha256: 3c088e01e6438e6717a63545654717da9d2659f50c81f9d686b6a132c7fbb7e1
+      artifact_id: '15543265564'
+      artifact_archive_size_bytes: 196148106
       github_redownload: PASS
     delivery_zip:
-      filename: YuJian_P0_V1_3_26KF_Delivery_a8eb5525.zip
-      size_bytes: 196005034
-      sha256: 772257269b310b71183309cfa110a4318a19fe692ac0f7244e7ce87df4cba7c7
-      artifact_id: '15540627287'
-      artifact_archive_size_bytes: 196052613
-      artifact_archive_sha256: 4bfdc0e27940a61b929b5fd98d9d7234d8215b4f3c570f20404333669965480a
+      filename: YuJian_P0_V1_3_26KF_Delivery_c02bf31a.zip
+      size_bytes: 196005159
+      sha256: 977314996178f12c240d9a6b501266d8f199ff480deb84b95b69ae789b3c3c08
+      artifact_id: '15540894854'
+      artifact_archive_size_bytes: 196052043
       github_redownload: PASS
       manifest_crc_and_embedded_apk_byte_identity: PASS
     readback_record:
-      artifact_id: '15539912251'
-      archive_size_bytes: 423
-      archive_sha256: 797d08596932ad9f0555995988dd53be78da6a785599dde19e8b3a2b8eb4377f
+      artifact_id: '15543495258'
+      archive_size_bytes: 424
+      workflow_remote_readback_record: PASS
     exact_head_ci: PASS
-    api36_runtime: NOT_RUN_ON_PUSH_EVENT
+    api36_runtime: NOT_RUN_ON_C8_DISPATCH_INPUT_NOT_OBSERVED
   v1_3_pending_remote_checkpoint:
     source_baseline: "5e3da1cf55ad8dd329dbd52ca24955db196b9cae"
-    status: LOCAL_ADMISSION_PASS_REMOTE_PUSH_AND_CI_PENDING
+    status: C8_ADMISSION_AND_CI_PASS_API36_UI_DISPATCH_PENDING
 current_work:
   id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   phase: P6
   task_id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   exact_head: 5e3da1cf55ad8dd329dbd52ca24955db196b9cae
   status: IN_PROGRESS
-  stage: V1_3_C6_CI_AND_REMOTE_READBACK_PASS_LOCAL_ADMISSION_PASS_C8_REMOTE_PENDING
+  stage: V1_3_C8_ADMISSION_CI_AND_REMOTE_READBACK_PASS_API36_AUTHENTICATED_UI_DISPATCH_PENDING
   requested_task_id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   requested_task_title: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   parent_product_commit: 17a29a990a25b590ca7f7e61946172eae629456d
   parent_task: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   blockers:
   - "B010: Required original device archives and 299389.mp4 are unavailable; historical raw replay and five-attempt evidence cannot be accepted until restored."
-  - "B011: API36 dispatch 46704451852 failed at AndroidTest APK packaging with Java heap space; the physical job was skipped. No local adb/emulator/KVM/device exists; an exact-source runtime run remains required."
-  next_action: "Push the corrected state-only Main checkpoint and require remote exact-head Admission/Android CI with artifact readback. Then check the API36 retry budget and dispatch the registered physical workflow once if allowed. Restore the original device evidence before claiming replay or five-attempt acceptance."
+  - "B011: API36 AndroidTest packaging OOM from Run 46704451852 was fixed by successful C8 package/readback Run 46752111001, but dispatch Runs 46752111001, 46753707577, and 46755274292 all skipped the physical job because the workflow_dispatch boolean was not observed. The GitHub web session now requires sign-in before an authenticated UI dispatch can be attempted."
+  next_action: "After GitHub sign-in, use the workflow UI to dispatch the exact C8 API36 physical gate and confirm the device job is queued/running before accepting the result. Then record the actual result in a state/report-only Main checkpoint and require its exact-head Admission/Android CI. Restore the three original evidence ZIPs and 299389.mp4 before claiming historical replay or five-attempt acceptance."
   parent_task_snapshot:
     id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
     phase: P6
@@ -411,9 +411,9 @@ blockers:
   severity: P0
   area: API36_DEVICE_RUNTIME
   status: OPEN
-  condition: The current workspace exposes no adb, Android emulator, /dev/kvm, or connected API36 device; no local real-model or GPU run can be executed here.
+  condition: The C8 API36 workflow build succeeded, but three workflow_dispatch runs skipped recognition-result-handoff-api36-physical because the requested true input was not observed by the job condition; the GitHub web session currently requires sign-in before trying the UI form. This workspace also exposes no adb, Android emulator, /dev/kvm, or local device.
   affected_gate: G-YUJIAN-26KF-REAL-PRODUCTION-FULL-FLOW-TERMINAL-CLOSURE-P0-V1-3
-  unblock_condition: Run the registered exact-source API36 physical-device workflow on its self-hosted yujian-android runner and collect the runtime evidence artifact; if no runner is available, record BLOCKED_INFRA without claiming PASS.
+  unblock_condition: Sign in to the GitHub web session, dispatch the registered API36 physical-device workflow at exact C8 on its self-hosted yujian-android runner, confirm the physical job actually starts, and collect its runtime evidence artifact; if no runner is available, record BLOCKED_INFRA without claiming PASS.
   independent_work_may_continue: true
 - id: P0-V1-2-ADMISSION-STATE-001
   severity: P0
@@ -656,8 +656,8 @@ completion_rules:
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: "2026-12-01T17:27:48Z"
-  note: "V1.3 report provenance support was committed on Main at cf14e0ee2f75676052bfbaddcbafdeb99e3e3529. Source audit and local logic gates pass: 751 JVM tests, app lint, four-module AndroidTest APK compilation and model/resource checks. V1.3 product source is 94a26d6b38f598eea7f1727ced392265bbfa338e, an incremental child of V1.2 R1 product 17a29a990a25b590ca7f7e61946172eae629456d. The product-source APK remains bound to 94a26d6b38f598eea7f1727ced392265bbfa338e. Exact-head CI Run 46698477291 passed tests, lint, Debug/AndroidTest builds, packaged asset checks and Release Kotlin compilation, but its ZIP packaging command failed (exit 127, bare aapt not found); neither final APK nor ZIP artifact was uploaded. Workflow fix 77caee1706119225d9585f95fc828769d7c6d9bd passed local exact-step replay; corrected exact-head CI and API36 device dispatch are pending. The original archives/video are missing and no local API36 device is attached, so historical replay, real model/GPU execution and five-attempt stability remain BLOCKED; no Release or Tag was created."
+  last_updated_at: "2026-12-01T22:35:00Z"
+  note: "C8 Main c02bf31a9f38460c6367a173f6a49d73c8c02c49 passed exact-head Admission Run 46748237066 and Android CI Run 46748237225 with 751 JVM tests, model/resource/package checks, lint, Release Kotlin, Delivery ZIP and GitHub readback. Remote readback verified APK 200151583 bytes / SHA256 3c088e01e6438e6717a63545654717da9d2659f50c81f9d686b6a132c7fbb7e1 and Delivery ZIP 196005159 bytes / SHA256 977314996178f12c240d9a6b501266d8f199ff480deb84b95b69ae789b3c3c08. API36 build OOM retry Run 46752111001 passed packaging and readback, but three dispatches skipped the physical job because the runtime input condition was not observed. The GitHub web session currently requires sign-in before a UI dispatch can be attempted; no source/workflow change has been made. C8 reports and SHA256SUMS were refreshed. Original evidence archives/video remain missing; historical replay, five rounds, GPU/PixelCopy, and native-memory acceptance are not passed. No Release or Tag was created."
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
