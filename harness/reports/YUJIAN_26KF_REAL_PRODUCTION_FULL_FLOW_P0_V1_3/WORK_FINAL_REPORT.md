@@ -20,6 +20,12 @@ All local deterministic logic/build gates passed, and the exact product-source D
 - Exact product-source APK: `YuJian_P0_V1_3_26KF_Debug_94a26d6b.apk`, 200,151,583 bytes, SHA256 `df34d15bdf100473e2d8298c9034d06d74a025bb20a75fa2ba9db2351e8c9409`.
 - Package, version, certificate, SourceRevision, detector/classifier/encoder/decoder asset identity, tensor contract, launcher icon, and APK asset checks: PASS.
 
+## Exact-head CI packaging correction
+
+- Initial exact-head Android CI Run `46698477291` at Main SHA `1a675d9cc3b94c5e2e8825ad04e2d27baa3d8ccd`: Control Plane Admission Run `46698477016` passed. JVM, Camera runtime harness tests, Debug/AndroidTest APK builds, packaged asset/model checks, lint, and Release Kotlin compile passed. The Delivery ZIP step then failed with exit code 127 because it called bare `aapt`, which is not on the runner PATH; no installable Debug APK or V1.3 Delivery ZIP artifact was uploaded in that run. The Actions log download endpoint returned Forbidden, so the failure classification uses the job step/exit annotation and the checked-in workflow command.
+- Workflow fix commit `77caee17` resolves `aapt` beside the already pinned `YUJIAN_AAPT2` binary. The extracted exact packaging step was syntax-checked and run locally against the product-source APK: package metadata was read, all root/report checksums passed, ZIP CRC passed, and the embedded APK matched byte-for-byte. A corrected exact-head Android CI retry is pending.
+- API36 device runtime remains NOT_RUN; the initial stale-head dispatch was stopped before the physical-device job. No Release or Tag was created.
+
 ## Required items still blocked
 
 - Historical three-run replay and same-photo 77-point Mask baseline: BLOCKED (original evidence files missing).

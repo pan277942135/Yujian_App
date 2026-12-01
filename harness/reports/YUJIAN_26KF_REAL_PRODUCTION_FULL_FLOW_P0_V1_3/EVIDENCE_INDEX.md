@@ -31,3 +31,7 @@
 | API36 instrumentation/runtime ZIP | NOT_GENERATED | Exact-source physical workflow not yet completed |
 
 No empty files or fixture images are presented as substitutes. A CI build artifact is not a real-flow evidence artifact.
+
+## Exact-head CI package attempt
+
+Run `46698477291` on SHA `1a675d9cc3b94c5e2e8825ad04e2d27baa3d8ccd` passed local-independent build/test/resource stages through Release Kotlin compilation, then failed the ZIP step with exit 127 on bare `aapt`. It uploaded neither final Debug APK nor V1.3 Delivery ZIP. Workflow fix `77caee17` passed local execution of the exact extracted packaging step (checksums, ZIP CRC, and embedded APK byte comparison); corrected exact-head CI is pending. This does not establish API36 runtime evidence.

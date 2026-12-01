@@ -7,6 +7,6 @@
 - Report date: 2026-12-01 UTC
 - Gate status: **NOT_RUN_PENDING_EXACT_HEAD_PHYSICAL_WORKFLOW**
 
-Local preflight: no `adb`, Android emulator executable, `/dev/kvm`, or attached API36 device was available in this workspace. No model inference or instrumentation test ran locally. The registered Android workflow has an API36 physical-device job on `[self-hosted, yujian-android]`; this report will be amended if an exact-head dispatch produces authoritative runtime evidence.
+Local preflight: no `adb`, Android emulator executable, `/dev/kvm`, or attached API36 device was available in this workspace. No model inference or instrumentation test ran locally. The registered physical-device workflow uses `[self-hosted, yujian-android]`.
 
-The build/asset checks are not API36 runtime results. Until workflow execution yields exact-source installation, instrumentation, model receipts and evidence bundle, API36 status is NOT_RUN/BLOCKED_INFRA, never PASS.
+Workflow dispatch Run `46698534886` initially targeted stale SHA `1a675d9cc3b94c5e2e8825ad04e2d27baa3d8ccd`. It was canceled while the build job was still running, before the physical-device job began, because the same SHA had a failing ZIP-packaging gate. No device job or instrumentation ran. A fresh dispatch against the corrected final Main SHA is pending. The build/asset checks are not API36 runtime results. Until exact-source installation, instrumentation, model receipts and evidence bundle complete, API36 status is NOT_RUN/BLOCKED_INFRA, never PASS.

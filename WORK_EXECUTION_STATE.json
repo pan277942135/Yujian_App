@@ -7,7 +7,7 @@
     "B011: This workspace has no adb, Android emulator, /dev/kvm, or connected API36 device; physical runtime evidence must be attempted through the registered exact-source GitHub workflow."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-01T16:59:05Z",
+  "checkpoint_updated_at": "2026-12-01T17:27:48Z",
   "control_plane_revision": "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529",
   "current_work": {
     "blockers": [
@@ -1590,7 +1590,14 @@
       "source_lock_checkpoint_commit": "d1a82241c5591c0b9f50a825be18a733d54977b6",
       "test_status": "PRODUCT_TESTS_NOT_RUN"
     },
-    "v1_3_delivery_status": "Local product-source APK and Delivery ZIP verified; GitHub exact-head artifacts pending final Main push and CI; no Release or Tag created.",
+    "v1_3_api36_attempt": {
+      "reason": "The stale source checkpoint failed CI ZIP packaging; cancel before the physical-device job and re-dispatch against the corrected Main checkpoint.",
+      "run_id": "46698534886",
+      "runtime": "NOT_RUN",
+      "status": "CANCELLED_BEFORE_PHYSICAL_DEVICE_JOB",
+      "target_sha": "1a675d9cc3b94c5e2e8825ad04e2d27baa3d8ccd"
+    },
+    "v1_3_delivery_status": "Local exact workflow package-step replay passed after 77caee17; first exact-head CI package step failed and was corrected. Corrected Main CI and API36 physical workflow are pending. No Release or Tag created.",
     "v1_3_local_gates": {
       "android_test_compile": {
         "command": ":application-core:assembleDebugAndroidTest :waterlight-renderer:assembleDebugAndroidTest :recognition-ui:assembleDebugAndroidTest :app:assembleDebugAndroidTest",
@@ -1617,8 +1624,43 @@
         "version_name": "2.3.3-orb-wake-v1.1-20261103"
       },
       "checkpoint_sha": "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529",
+      "delivery_zip_workflow_fix": {
+        "checks": [
+          "bash_n",
+          "aapt_dump_badging",
+          "root_and_report_sha256sum_c",
+          "unzip_testzip",
+          "embedded_apk_cmp",
+          "embedded_apk_sha256"
+        ],
+        "fix": "Resolve aapt next to the pinned YUJIAN_AAPT2 build-tools binary.",
+        "fix_commit": "77caee1706119225d9585f95fc828769d7c6d9bd",
+        "local_exact_step_replay": "PASS",
+        "root_cause": "Bare aapt executable was not on runner PATH."
+      },
       "exact_head_ci": {
-        "status": "PENDING_AFTER_REPORT_CHECKPOINT_PUSH"
+        "status": "PENDING_AFTER_WORKFLOW_FIX_CHECKPOINT"
+      },
+      "exact_head_ci_first_attempt": {
+        "admission": "PASS",
+        "admission_run_id": "46698477016",
+        "android_ci": "FAIL_DELIVERY_ZIP_PACKAGE_STEP_EXIT_127",
+        "artifact_uploads": [
+          "V1_3_Delivery_ZIP_SKIPPED",
+          "installable_debug_apk_SKIPPED"
+        ],
+        "head_sha": "1a675d9cc3b94c5e2e8825ad04e2d27baa3d8ccd",
+        "log_readback": "FORBIDDEN",
+        "passed_before_failure": [
+          "all_module_jvm",
+          "camera_runtime_harness_contract_tests",
+          "debug_apk_build",
+          "android_test_apk_build",
+          "packaged_asset_model_checks",
+          "lint_debug",
+          "compile_release_kotlin"
+        ],
+        "run_id": "46698477291"
       },
       "historical_replay": {
         "reason": "Three original Evidence ZIPs and 299389.mp4 are not present in workspace or matching repository Actions/Release metadata.",
@@ -1655,12 +1697,12 @@
         "status": "PASS"
       },
       "local_delivery_zip": {
-        "bytes": 196083828,
+        "bytes": 196002546,
         "embedded_apk_sha256": "df34d15bdf100473e2d8298c9034d06d74a025bb20a75fa2ba9db2351e8c9409",
         "entry_count": 27,
         "filename": "YuJian_P0_V1_3_26KF_Delivery_94a26d6b.zip",
-        "integrity": "PASS",
-        "sha256": "bafd55cc128bbab9d6e9d0fa8d450f1542c23ee2eb8f9616fd22228010d40bf5",
+        "integrity": "PASS_CRC_MANIFEST_EMBEDDED_APK_MATCH",
+        "sha256": "eb5c859d5b1defd329d773ea77781b44d467eb05c6822378d86abd709f6e6b39",
         "status": "PASS_LOCAL_ZIP_CRC_MANIFEST_AND_EMBEDDED_APK_MATCH"
       },
       "local_real_runtime": {
@@ -1761,6 +1803,23 @@
   "execution_v2": {
     "current_admission_attempt": "CONTROL_PLANE_ADMISSION=PASS at local Main checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; remote origin/main verified at the same SHA; product/application source baseline remains 0a18dbf2d8aa6c8aa7a188920efedb945887b044.",
     "issues": {
+      "119c662306873b3b3f29": {
+        "closed": true,
+        "failures": [
+          {
+            "evidence": "Exact Main Android CI Run 46698477291 passed all earlier model/build/package checks, then `Package exact-head V1.3 26KF delivery ZIP` failed with exit code 127; subsequent APK and ZIP uploads were skipped. Workflow source line uses `aapt dump badging` while the prior SDK-resolution step sets YUJIAN_AAPT2 to $ANDROID_HOME/build-tools/35.0.0/aapt2. GitHub log endpoint returned Forbidden; step failure and command/source mismatch are independently visible through Actions job status and repository workflow.",
+            "hypothesis": "The exact-head Android CI delivery ZIP step calls bare `aapt`, but the workflow only binds AAPT2 under $ANDROID_HOME/build-tools/35.0.0 and does not add the build-tools directory containing `aapt` to PATH. Resolve `aapt` alongside the already verified YUJIAN_AAPT2 binary and rerun the packaging step.",
+            "source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e"
+          }
+        ],
+        "fix_evidence": {
+          "evidence": "On workflow-fix commit 77caee1706119225d9585f95fc828769d7c6d9bd, extracted the exact GitHub packaging-step YAML, passed bash -n, and executed it with YUJIAN_AAPT2=/workspace/.android-sdk/build-tools/36.0.0/aapt2. The sibling aapt passed -x and dump badging; root/report sha256sum -c passed; unzip -t passed; cmp and embedded APK SHA256 matched the exact source APK.",
+          "source_sha": "77caee1706119225d9585f95fc828769d7c6d9bd"
+        },
+        "gate_id": "G-V1_3-DELIVERY-ZIP-CI-PACKAGE",
+        "symptom_key": "EXACT_HEAD_DELIVERY_ZIP_STEP_COMMAND_NOT_FOUND",
+        "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3"
+      },
       "154daccd66fc422594bb": {
         "closed": false,
         "failures": [
@@ -2793,14 +2852,14 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Commit and push the report/state checkpoint on Main with an ordinary fast-forward; verify exact-head Control Plane Admission and Android CI, then dispatch the registered API36 yujian-android workflow and record its real outcome.",
+  "next_action": "Commit this state/report checkpoint with source_sha 77caee1706119225d9585f95fc828769d7c6d9bd; push Main by ordinary fast-forward; require exact-head Admission/Android CI and dispatch API36 physical workflow against the corrected Main SHA.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
   "requested_task_title": "Work P0 V1.3｜26KF 真实生产全链路一次性终局整改",
   "schema_version": "1.0",
-  "source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
-  "stage": "V1_3_LOCAL_APK_AND_DELIVERY_ZIP_VERIFIED_PENDING_MAIN_PUSH_CI_AND_API36",
+  "source_sha": "77caee1706119225d9585f95fc828769d7c6d9bd",
+  "stage": "V1_3_DELIVERY_WORKFLOW_FIX_LOCAL_PACKAGE_REPLAY_PASS_PENDING_EXACT_CI_AND_API36",
   "state_update": {
     "last_updated_at": "2026-12-01T14:44:33Z",
     "note": "V1.3 task registration is on Main control-plane commit 30337606f6a8124690b63e5bee3abb3fa22d013d, with product-code parent 17a29a990a25b590ca7f7e61946172eae629456d and source-lock Main 07cd77b3122c633805f536af4a987aa405adbbb4. Static validators pass. Exact original device archives and 299389.mp4 are absent locally and from matching repository Actions/Release assets; raw historical replay and overall real-flow acceptance remain blocked. No V1.3 production code or runtime PASS is claimed.",
