@@ -5,7 +5,7 @@ project:
   repository: pan277942135/Yujian_App
   scope: 'YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3: V1.3 对现有 V1.2 R1 生产链做增量终局整改，覆盖真实模型、Mask/FishPath/GPU、Orb/Glyph、Result、五轮稳定性和 Debug APK 交付。'
 state_control:
-  execution_baseline_sha: "30337606f6a8124690b63e5bee3abb3fa22d013d"
+  execution_baseline_sha: "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529"
   current_branch: main
   current_pr: null
   base_sha: "07cd77b3122c633805f536af4a987aa405adbbb4"
@@ -86,11 +86,11 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: "30337606f6a8124690b63e5bee3abb3fa22d013d"
-    admission: "Pending fresh exact-checkpoint Admission after the V1.3 Work State checkpoint; V1.2 R1 CI results remain historical."
+    sha: "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529"
+    admission: "Pending local Admission after the V1.3 report-provenance control update checkpoint; prior V1.2 R1 CI results remain historical."
     android_ci:
       status: NOT_RUN
-      source_sha: "30337606f6a8124690b63e5bee3abb3fa22d013d"
+      source_sha: "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529"
   historical_v1_2_r1_exact_head:
     sha: "17a29a990a25b590ca7f7e61946172eae629456d"
     admission: "Exact checkpoint f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9 passed Control Plane Admission Run 46631936386 and Android CI Run 46631936355. R1 product source is 17a29a990a25b590ca7f7e61946172eae629456d; V1.2 product parent 400c614f62adf562e40693371732cf51faab8340 and final checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8 are preserved. API36/device/visual runtime jobs were skipped by contract."
@@ -280,16 +280,17 @@ current_work:
   id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   phase: P6
   task_id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
-  exact_head: 30337606f6a8124690b63e5bee3abb3fa22d013d
+  exact_head: cf14e0ee2f75676052bfbaddcbafdeb99e3e3529
   status: IN_PROGRESS
-  stage: V1_3_TASK_REGISTERED_SOURCE_AUDIT_READY
+  stage: V1_3_LOCAL_LOGIC_GATES_PASS_AWAITING_PRODUCT_COMMIT_AND_EXACT_HEAD_CI
   requested_task_id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   requested_task_title: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   parent_product_commit: 17a29a990a25b590ca7f7e61946172eae629456d
   parent_task: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   blockers:
   - "B010: Required original device archives and 299389.mp4 are unavailable; historical raw replay and five-attempt evidence cannot be accepted until restored."
-  next_action: "Audit the current Detector/Classifier/SlimSAM/Decoder, Geometry/Anchor, FishPath, Orb/Glyph and Result production chain at the V1.2 R1 product parent; keep historical device and GPU claims unverified until raw evidence is restored."
+  - "B011: This workspace has no adb, emulator, /dev/kvm, or connected API36 device; physical runtime evidence must be attempted through the registered exact-source GitHub workflow."
+  next_action: "Commit the reviewed V1.3 production changes on Main, then build the exact-source Debug APK and run exact-head CI plus the API36 physical workflow."
   parent_task_snapshot:
     id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
     phase: P6
@@ -338,6 +339,14 @@ blockers:
   unblock_condition: Restore the three original ZIPs and 299389.mp4 with original SHA/provenance; read raw JSONL, timelines, exception stacks, photo/model identity, Mask/Contour/FishPath evidence, and prove historical photo identity.
   independent_work_may_continue: true
   resolution_evidence: Exact-name workspace search and authenticated repository Actions/Release metadata search on 2026-12-01 returned no matching archives or video.
+- id: B011
+  severity: P0
+  area: API36_DEVICE_RUNTIME
+  status: OPEN
+  condition: The current workspace exposes no adb, Android emulator, /dev/kvm, or connected API36 device; no local real-model or GPU run can be executed here.
+  affected_gate: G-YUJIAN-26KF-REAL-PRODUCTION-FULL-FLOW-TERMINAL-CLOSURE-P0-V1-3
+  unblock_condition: Run the registered exact-source API36 physical-device workflow on its self-hosted yujian-android runner and collect the runtime evidence artifact; if no runner is available, record BLOCKED_INFRA without claiming PASS.
+  independent_work_may_continue: true
 - id: P0-V1-2-ADMISSION-STATE-001
   severity: P0
   area: CONTROL_PLANE_ADMISSION
@@ -559,8 +568,16 @@ next_actions:
   action: Exact-head Admission Run 46631936386 and Android CI Run 46631936355 passed for checkpoint f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9; V1.2 R1 evidence remains historical for V1.3.
 - id: P0-V1-3-SOURCE-AUDIT
   owner: Codex
+  status: COMPLETED
+  action: Reviewed the V1.2 R1 parent call graph and all V1.3 production diffs; model identity, detector causality, Classifier/Encoder overlap, Decoder barrier, cached Geometry/Anchor receipts, Orb completion and STATIC_RESULT naming now have deterministic coverage. Real model, GPU, historical replay and five-attempt conclusions remain blocked pending device/raw evidence.
+- id: P0-V1-3-LOCAL-LOGIC-GATES
+  owner: Codex
+  status: COMPLETED
+  action: Eight-module JDK 17 JVM regression passed 751/751; app lint and AndroidTest APK compilation passed; classifier/model/resource/Orb/module-boundary static checks passed. Evidence is recorded in the V1.3 Work State and will be attached under the task report directory after the product commit.
+- id: P0-V1-3-EXACT-SOURCE-APK-CI
+  owner: Codex
   status: READY
-  action: Audit the current V1.2 R1 production source parent for Detector admission ordering, SlimSAM exception visibility, Geometry/Anchor receipt producers, FishPath/render receipts, Orb/Glyph progression and Result mode ownership.
+  action: Commit the V1.3 production delta on Main, build and verify the exact-source Debug APK and Delivery ZIP, push the final report checkpoint, and require exact-head Control Plane Admission and Android CI.
 - id: P0-V1-3-RESTORE-RAW-DEVICE-EVIDENCE
   owner: Product Owner
   status: BLOCKED
@@ -571,8 +588,8 @@ completion_rules:
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: "2026-12-01T14:44:33Z"
-  note: "V1.3 is active on Main. Task contract and gate were registered at control-plane commit 30337606f6a8124690b63e5bee3abb3fa22d013d; product parent is 17a29a990a25b590ca7f7e61946172eae629456d and initial Main source lock is 07cd77b3122c633805f536af4a987aa405adbbb4. Static validators passed. The raw device archives and video are missing locally and from matching repository Actions/Release assets, so replay and real-runtime gates remain blocked; source audit proceeds without replacing raw evidence."
+  last_updated_at: "2026-12-01T16:42:23Z"
+  note: "V1.3 report provenance support was committed on Main at cf14e0ee2f75676052bfbaddcbafdeb99e3e3529. Source audit and local logic gates pass: 751 JVM tests, app lint, four-module AndroidTest APK compilation and model/resource checks. Product source remains an incremental child of V1.2 R1 product 17a29a990a25b590ca7f7e61946172eae629456d. The original device archives/video are still missing and this workspace has no API36 device/emulator, so historical replay, real model/GPU execution and five-attempt stability remain BLOCKED; exact APK/CI and hosted physical-run attempt are next."
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad

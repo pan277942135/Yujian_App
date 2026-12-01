@@ -734,3 +734,11 @@
 - Required original archives/video: NOT FOUND in the workspace attachment/repository search or current repository Actions/Release metadata. Historical replay and 77-point Mask identity comparison remain blocked by B010.
 - No V1.3 production code, model runtime, GPU receipt, five-attempt run, APK build or overall PASS is claimed at this checkpoint.
 - Next action: audit the existing production call chain and preserve all historical ownership and failure records.
+
+## 2026-12-01 — V1.3 source audit and local logic gates
+
+- Mainline HEAD was `1a03a037a45ac3b3c23da961eb739adf343b8ddb` and matched `origin/main`; it descends from the V1.2 R1 product parent `17a29a990a25b590ca7f7e61946172eae629456d`. V1.3 source edits are incremental; frozen model assets and timing constants are unchanged.
+- Added task-scoped report provenance support in Main commit `cf14e0ee2f75676052bfbaddcbafdeb99e3e3529` with its 12-case regression test. The V1.3 product worktree had already passed its deterministic checks; the product source commit and state checkpoint follow next.
+- JDK 17 eight-module JVM regression: 751 passed, 0 failures/errors/skips. `:app:lintDebug` passed. AndroidTest APK compilation passed for application-core, waterlight-renderer, recognition-ui and app. Classifier tensor binding, production model, capture assets, Orb profile, module boundaries and Orb asset checks passed.
+- Historical failure replay and the same-photo 77-point Mask baseline remain BLOCKED because the original three ZIPs and `299389.mp4` are absent. Local API36/model/GPU/five-attempt execution is NOT_RUN because this workspace has no `adb`, emulator, `/dev/kvm` or attached device; use the exact-source GitHub physical workflow and record its result without assuming it can run.
+- Next: commit the V1.3 production delta to Main, update the source checkpoint, build and verify the exact-source APK and Delivery ZIP, then require exact-head Admission/Android CI and attempt the physical workflow.
