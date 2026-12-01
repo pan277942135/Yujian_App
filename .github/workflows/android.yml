@@ -616,6 +616,76 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Re-download exact-head V1.3 Delivery ZIP from GitHub
+        uses: actions/download-artifact@v4
+        with:
+          name: YuJian-V1_3-26KF-Delivery-${{ env.SOURCE_SHA }}
+          path: build/remote-readback/delivery
+
+      - name: Re-download exact-head installable Debug APK from GitHub
+        uses: actions/download-artifact@v4
+        with:
+          name: YuJian-debug-${{ env.SOURCE_SHA }}-${{ steps.model_trace.outputs.model_id }}
+          path: build/remote-readback/apk
+
+      - name: Verify GitHub readback bytes, checksums, and embedded APK identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          short_sha="${SOURCE_SHA:0:8}"
+          apk_name="YuJian_P0_V1_3_26KF_Debug_${short_sha}.apk"
+          zip_name="YuJian_P0_V1_3_26KF_Delivery_${short_sha}.zip"
+          expected_apk="app/build/outputs/apk/debug/app-debug.apk"
+          expected_zip="build/v1_3_delivery/${zip_name}"
+          remote_apk="$(find build/remote-readback/apk -type f -name YuJian-debug.apk -print -quit)"
+          remote_zip="build/remote-readback/delivery/${zip_name}"
+          unpacked_delivery="build/remote-readback/delivery-unpacked"
+          test -n "$remote_apk"
+          test -s "$remote_apk"
+          test -s "$remote_zip"
+          unzip -t "$remote_zip"
+          mkdir -p "$unpacked_delivery"
+          unzip -q "$remote_zip" -d "$unpacked_delivery"
+          (cd "$unpacked_delivery" && sha256sum -c SHA256SUMS.txt)
+          embedded_apk="$unpacked_delivery/${apk_name}"
+          test -s "$embedded_apk"
+          cmp "$expected_apk" "$remote_apk"
+          cmp "$remote_apk" "$embedded_apk"
+          expected_apk_sha="$(sha256sum "$expected_apk" | awk '{print $1}')"
+          remote_apk_sha="$(sha256sum "$remote_apk" | awk '{print $1}')"
+          expected_zip_sha="$(sha256sum "$expected_zip" | awk '{print $1}')"
+          remote_zip_sha="$(sha256sum "$remote_zip" | awk '{print $1}')"
+          apk_bytes="$(stat -c '%s' "$remote_apk")"
+          zip_bytes="$(stat -c '%s' "$remote_zip")"
+          test "$remote_apk_sha" = "$expected_apk_sha"
+          test "$remote_zip_sha" = "$expected_zip_sha"
+          {
+            echo "source_sha=$SOURCE_SHA"
+            echo "apk_file=$apk_name"
+            echo "apk_bytes=$apk_bytes"
+            echo "apk_sha256=$remote_apk_sha"
+            echo "apk_github_redownload=PASS"
+            echo "delivery_zip_file=$zip_name"
+            echo "delivery_zip_bytes=$zip_bytes"
+            echo "delivery_zip_sha256=$remote_zip_sha"
+            echo "delivery_zip_github_redownload=PASS"
+            echo "embedded_apk_byte_identity=PASS"
+          } | tee build/remote-readback/REMOTE_READBACK.txt
+          {
+            echo "### Exact-head GitHub artifact readback"
+            echo "- APK: ${apk_bytes} bytes, SHA256 \`${remote_apk_sha}\` — PASS"
+            echo "- Delivery ZIP: ${zip_bytes} bytes, SHA256 \`${remote_zip_sha}\` — PASS"
+            echo "- Embedded APK matches the standalone artifact byte-for-byte — PASS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload exact-head GitHub readback verification record
+        uses: actions/upload-artifact@v4
+        with:
+          name: YuJian-V1_3-remote-readback-${{ env.SOURCE_SHA }}
+          path: build/remote-readback/REMOTE_READBACK.txt
+          if-no-files-found: error
+          retention-days: 30
+
   # Exact-head AUTO recognition smoke on a GitHub-hosted API 36 AVD. The commit
   # marker keeps this production-model flow opt-in while preserving the normal
   # Android CI cost for unrelated updates.

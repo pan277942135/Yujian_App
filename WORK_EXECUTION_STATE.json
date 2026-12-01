@@ -4,20 +4,20 @@
   "base_sha": "07cd77b3122c633805f536af4a987aa405adbbb4",
   "blockers": [
     "B010: Required original device archives and 299389.mp4 are unavailable; historical raw replay and five-attempt evidence cannot be accepted until restored.",
-    "B011: This workspace has no adb, Android emulator, /dev/kvm, or connected API36 device; physical runtime evidence must be attempted through the registered exact-source GitHub workflow."
+    "B011: API36 dispatch 46704451852 failed at AndroidTest APK packaging with Java heap space; the physical job was skipped. No local adb/emulator/KVM/device exists; exact-source device runtime remains required."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-01T17:27:48Z",
+  "checkpoint_updated_at": "2026-12-01T20:47:30Z",
   "control_plane_revision": "cf14e0ee2f75676052bfbaddcbafdeb99e3e3529",
   "current_work": {
     "blockers": [
       "B010: Required original device archives and 299389.mp4 are unavailable; historical raw replay and five-attempt evidence cannot be accepted until restored.",
-      "B011: This workspace has no adb, Android emulator, /dev/kvm, or connected API36 device; physical runtime evidence must be attempted through the registered exact-source GitHub workflow."
+      "B011: API36 dispatch 46704451852 failed at AndroidTest APK packaging with Java heap space; the physical job was skipped. No local adb/emulator/KVM/device exists; exact-source device runtime remains required."
     ],
     "canonical_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
     "exact_head": "94a26d6b38f598eea7f1727ced392265bbfa338e",
     "id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
-    "next_action": "Commit this state checkpoint with source_sha bound to the V1.3 product commit; then assemble the exact-source Debug APK, generate reports/Delivery ZIP and push the final Main checkpoint for exact-head CI.",
+    "next_action": "Push the coherent V1.3 status/report and GitHub artifact-readback workflow checkpoint to Main by ordinary fast-forward; require exact-head Admission/Android CI and run the new remote-readback gate. Restore the original evidence ZIPs/video and obtain a successful API36/device run before claiming historical replay, five-attempt stability, GPU, or native-memory acceptance.",
     "parent_product_commit": "17a29a990a25b590ca7f7e61946172eae629456d",
     "parent_product_task": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1",
     "phase": "P6",
@@ -92,7 +92,7 @@
     },
     "requested_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
     "requested_task_title": "Work P0 V1.3｜26KF 真实生产全链路一次性终局整改",
-    "stage": "V1_3_PRODUCT_COMMITTED_LOCAL_751_JVM_LINT_ANDROIDTEST_PASS_APK_BUILD_PENDING",
+    "stage": "V1_3_C5_EXACT_HEAD_CI_PASS_API36_DISPATCH_BUILD_OOM_READBACK_WORKFLOW_ADDED",
     "status": "RUNNING",
     "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3"
   },
@@ -1798,7 +1798,44 @@
     },
     "video_attachment": "302e51a0725b602704363f264b1c70dc.mp4 is available; SHA256 fee1858c7e5e47687bf7de2a7bfa15716f6755e6b798c285dc4630f9691b7392; source evidence is historical/pre-fix.",
     "visual_status": "Reference inventory/tokens/mapping/ROIs and diagnostic-only comparisons for six historical captures are recorded under artifacts/26kf_visual_reference_v1. Current source visual acceptance NOT_RUN.",
-    "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence."
+    "workflow_failure_summary_fix": "Source 7119089573515c4f5e0699b72d057cec592eee3b moves summary/result enrichment into scripts/ci/finalize_recognition_result_api36_smoke.py; exact runtime source SHA is mandatory, Build/KVM/Boot/runner gates must agree with AUTO, contradictions force AUTO_SMOKE_PASS=false, evidence hashes and APK SHA-256 values are captured, and finalization exceptions produce INFRA_BLOCKED evidence.",
+    "v1_3_exact_head_ci": {
+      "exact_main_checkpoint": "50b549eff694326f85637014c556ae78b4d6a37c",
+      "control_plane_admission_run_id": "46704410675",
+      "control_plane_admission": "PASS",
+      "android_ci_run_id": "46704410753",
+      "android_ci_url": "https://github.com/pan277942135/Yujian_App/actions/runs/46704410753",
+      "android_ci_result": "PASS",
+      "gates": "751 JVM tests; Camera runtime harness; Debug and AndroidTest APKs; model/resource/package verification; lint; Release Kotlin; Delivery ZIP integrity and artifact uploads all passed.",
+      "debug_apk": {
+        "filename": "YuJian_P0_V1_3_26KF_Debug_50b549ef.apk",
+        "bytes": 200151575,
+        "sha256": "1fd1f16237ee7e502b4612d3f6d6726ca76ffe003608dfb8001c7589eef931b1",
+        "artifact_id": "15520150915",
+        "artifact_archive_bytes": 196148360,
+        "artifact_archive_sha256": "d5ab1d85edace27f6b31868e5fd7deefadc28de59c04abbc71c9523e6656873f"
+      },
+      "delivery_zip_artifact": {
+        "artifact_id": "15520125960",
+        "artifact_archive_bytes": 196049707,
+        "artifact_archive_sha256": "1918ffd05e7f6588fdf7fd78d209cd4d17606b7f6fdb139b8a168a9e3ba1d519",
+        "inner_zip_sha256": "PENDING_REMOTE_READBACK",
+        "inner_zip_bytes": "PENDING_REMOTE_READBACK"
+      },
+      "remote_readback": "Direct workspace download was blocked by restricted blob host. Workflow readback through actions/download-artifact was added and awaits a fresh exact-head run."
+    },
+    "v1_3_api36_dispatch": {
+      "run_id": "46704451852",
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/46704451852",
+      "exact_main_checkpoint": "50b549eff694326f85637014c556ae78b4d6a37c",
+      "build": "FAIL at :application-core:packageDebugAndroidTest",
+      "first_failure": "java.lang.OutOfMemoryError: Java heap space at NioFileInterceptors.intercept_readAllBytes / com.android.zipflinger.BytesSource",
+      "physical_device_job": "SKIPPED after build dependency failed",
+      "api36_runtime": "NOT_RUN",
+      "failure_gate_id": "b259b0c393d87f6c8c71",
+      "classification": "HOSTED_BUILD_MEMORY_INFRA_FAILURE; no production runtime conclusion"
+    },
+    "v1_3_remote_readback_workflow": "Added actions/download-artifact steps to independently re-download the exact-head standalone APK and Delivery ZIP, verify byte counts/SHA256, validate ZIP manifest, and compare embedded APK bytes. Extracted script passed bash -n and local product-source APK/ZIP simulation; this is not remote readback. The next exact-head CI run is authoritative."
   },
   "execution_v2": {
     "current_admission_attempt": "CONTROL_PLANE_ADMISSION=PASS at local Main checkpoint 1627ac17059db416c73e9bf7094f74ce29674b02; remote origin/main verified at the same SHA; product/application source baseline remains 0a18dbf2d8aa6c8aa7a188920efedb945887b044.",
@@ -2506,6 +2543,19 @@
         "symptom_key": "GATE_OUTBOX_ASSERT_EXPECTS_ALREADY_DELIVERED_RECEIPT",
         "task_id": "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2"
       },
+      "b259b0c393d87f6c8c71": {
+        "closed": false,
+        "failures": [
+          {
+            "evidence": "API36 dispatch Run 46704451852 on Main checkpoint 50b549eff694326f85637014c556ae78b4d6a37c failed task :application-core:packageDebugAndroidTest. The Gradle trace ends in java.lang.OutOfMemoryError: Java heap space at NioFileInterceptors.intercept_readAllBytes / com.android.zipflinger.BytesSource. All later asset/package/runtime jobs and the self-hosted API36 physical job were skipped. Exact-head Android CI Run 46704410753 passed the same AndroidTest APK compile and all package gates.",
+            "hypothesis": "The hosted workflow-dispatch build runner exhausted Java heap while Gradle packaged :application-core:packageDebugAndroidTest. The same AndroidTest compile passed on the exact-head Android CI run, so classify this as runner-memory instability pending a successful exact-source dispatch; preserve model and thread settings.",
+            "source_sha": "77caee1706119225d9585f95fc828769d7c6d9bd"
+          }
+        ],
+        "gate_id": "G-V1_3-API36-DISPATCH-BUILD",
+        "symptom_key": "V1_3_API36_ANDROIDTEST_PACKAGE_JAVA_HEAP_SPACE_OOM",
+        "task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3"
+      },
       "b589c65eb552c983bea0": {
         "closed": true,
         "failures": [
@@ -2852,14 +2902,14 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Commit this state/report checkpoint with source_sha 77caee1706119225d9585f95fc828769d7c6d9bd; push Main by ordinary fast-forward; require exact-head Admission/Android CI and dispatch API36 physical workflow against the corrected Main SHA.",
+  "next_action": "Push the coherent V1.3 status/report and GitHub artifact-readback workflow checkpoint to Main by ordinary fast-forward; require exact-head Admission/Android CI and run the new remote-readback gate. Restore the original evidence ZIPs/video and obtain a successful API36/device run before claiming historical replay, five-attempt stability, GPU, or native-memory acceptance.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3",
   "requested_task_title": "Work P0 V1.3｜26KF 真实生产全链路一次性终局整改",
   "schema_version": "1.0",
   "source_sha": "77caee1706119225d9585f95fc828769d7c6d9bd",
-  "stage": "V1_3_DELIVERY_WORKFLOW_FIX_LOCAL_PACKAGE_REPLAY_PASS_PENDING_EXACT_CI_AND_API36",
+  "stage": "V1_3_C5_EXACT_HEAD_CI_PASS_API36_DISPATCH_BUILD_OOM_READBACK_WORKFLOW_ADDED",
   "state_update": {
     "last_updated_at": "2026-12-01T14:44:33Z",
     "note": "V1.3 task registration is on Main control-plane commit 30337606f6a8124690b63e5bee3abb3fa22d013d, with product-code parent 17a29a990a25b590ca7f7e61946172eae629456d and source-lock Main 07cd77b3122c633805f536af4a987aa405adbbb4. Static validators pass. Exact original device archives and 299389.mp4 are absent locally and from matching repository Actions/Release assets; raw historical replay and overall real-flow acceptance remain blocked. No V1.3 production code or runtime PASS is claimed.",

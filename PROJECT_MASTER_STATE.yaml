@@ -15,13 +15,13 @@ source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
   evidence_status: >-
-    V1.2 R1 remains the completed product parent at 17a29a990a25b590ca7f7e61946172eae629456d. V1.3 task registration is on Main control-plane commit 30337606f6a8124690b63e5bee3abb3fa22d013d; source-lock Main was 07cd77b3122c633805f536af4a987aa405adbbb4. Control Plane, Feature Matrix, Phase/Task Machine and Unified Contract validators passed. V1.3 product source 94a26d6b38f598eea7f1727ced392265bbfa338e is committed on Main as an incremental child of V1.2 R1 product 17a29a990a25b590ca7f7e61946172eae629456d. Local eight-module JVM (751), lint, AndroidTest APK compilation, model/resource checks, product-source APK, and local Delivery ZIP integrity pass. The exact-head Android CI Run 46698477291 on SHA 1a675d9cc3b94c5e2e8825ad04e2d27baa3d8ccd passed all build/test/resource gates through Release Kotlin compile, then the Delivery ZIP step failed with exit 127 because bare aapt was not on PATH; no final APK/ZIP artifacts uploaded. Workflow fix 77caee1706119225d9585f95fc828769d7c6d9bd passed exact-step local reproduction; corrected exact-head CI is pending. Dispatch 46698534886 was canceled before the physical-device job because it targeted the stale failing checkpoint. The three named original recognition Evidence ZIPs and 299389.mp4 remain unavailable; historical replay, five real attempts, API36/GPU runtime and native-memory acceptance remain NOT_RUN or BLOCKED. Overall V1.3 remains blocked; no Release or Tag was created.
+    V1.2 R1 remains the completed product parent at 17a29a990a25b590ca7f7e61946172eae629456d. V1.3 product source 94a26d6b38f598eea7f1727ced392265bbfa338e is an incremental child of that parent. Corrected Main checkpoint 50b549eff694326f85637014c556ae78b4d6a37c passed Control Plane Admission Run 46704410675 and Android CI Run 46704410753, including 751 JVM tests, Camera harness, AndroidTest compilation, packaged model/resource checks, lint, Release Kotlin compilation, and artifact upload. The exact-head APK is 200151575 bytes, SHA256 1fd1f16237ee7e502b4612d3f6d6726ca76ffe003608dfb8001c7589eef931b1. C5 APK and Delivery artifacts are uploaded; the inner ZIP checksum is not independently read back. The workflow now downloads the uploaded artifacts from GitHub and verifies exact bytes/checksums in CI; that gate awaits the next exact-head run. API36 dispatch 46704451852 failed at :application-core:packageDebugAndroidTest with Java heap space before the physical job, so runtime remains NOT_RUN. Original source Evidence ZIPs and 299389.mp4 remain unavailable; historical replay, five real attempts, GPU/runtime and native-memory acceptance remain BLOCKED/NOT_RUN. Overall V1.3 is not PASS; no Release or Tag was created under N009.
 
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: "77caee1706119225d9585f95fc828769d7c6d9bd"
+    head_sha: "50b549eff694326f85637014c556ae78b4d6a37c"
 pull_requests:
   PR346:
     number: 346
@@ -87,10 +87,24 @@ recognition_main_journey:
 runtime_gates:
   exact_head:
     sha: "77caee1706119225d9585f95fc828769d7c6d9bd"
-    admission: "The delivery workflow fix is committed at 77caee1706119225d9585f95fc828769d7c6d9bd; state checkpoint Admission and corrected exact-head Android CI are pending Main push. Prior V1.2 R1 CI results remain historical."
+    admission: "Control Plane Admission Run 46704410675 passed for Main checkpoint 50b549eff694326f85637014c556ae78b4d6a37c."
     android_ci:
-      status: PENDING_AFTER_ZIP_PACKAGING_FIX
-      source_sha: "77caee1706119225d9585f95fc828769d7c6d9bd"
+      status: PASS_BUILD_TEST_PACKAGE_ARTIFACT_UPLOAD
+      run_id: '46704410753'
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46704410753
+      source_sha: "50b549eff694326f85637014c556ae78b4d6a37c"
+      apk_bytes: 200151575
+      apk_sha256: 1fd1f16237ee7e502b4612d3f6d6726ca76ffe003608dfb8001c7589eef931b1
+      delivery_artifact_id: '15520125960'
+      debug_apk_artifact_id: '15520150915'
+      inner_delivery_zip_readback: PENDING_WORKFLOW_READBACK_GATE
+    api36_dispatch:
+      status: BUILD_INFRA_OOM_BEFORE_DEVICE_RUNTIME
+      run_id: '46704451852'
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/46704451852
+      failed_task: ':application-core:packageDebugAndroidTest'
+      failure: 'java.lang.OutOfMemoryError: Java heap space in Android ZipFlinger'
+      physical_job: SKIPPED
   historical_v1_2_r1_exact_head:
     sha: "17a29a990a25b590ca7f7e61946172eae629456d"
     admission: "Exact checkpoint f2d3316f86fd7b0a4adccf84c6d8bfffdac9e5c9 passed Control Plane Admission Run 46631936386 and Android CI Run 46631936355. R1 product source is 17a29a990a25b590ca7f7e61946172eae629456d; V1.2 product parent 400c614f62adf562e40693371732cf51faab8340 and final checkpoint ca978be3fa0db7a6a5779c5e7f1871a80a8f80f8 are preserved. API36/device/visual runtime jobs were skipped by contract."
@@ -291,23 +305,41 @@ apk_and_evidence:
     workflow_fix_commit: "77caee1706119225d9585f95fc828769d7c6d9bd"
     first_exact_head_ci_run: 46698477291
     first_exact_head_ci_result: FAIL_ZIP_STEP_EXIT_127_CORRECTED
-    api36_runtime: PENDING_CORRECTED_HEAD_DISPATCH
+    api36_runtime: BLOCKED_BUILD_INFRA_OOM_BEFORE_DEVICE_RUNTIME
     overall_status: INFRA_BLOCKED_DEVICE_RUNTIME_PENDING
+  v1_3_exact_head_artifacts:
+    source_checkpoint: "50b549eff694326f85637014c556ae78b4d6a37c"
+    android_ci_run: '46704410753'
+    debug_apk:
+      artifact_id: '15520150915'
+      filename: YuJian_P0_V1_3_26KF_Debug_50b549ef.apk
+      size_bytes: 200151575
+      sha256: 1fd1f16237ee7e502b4612d3f6d6726ca76ffe003608dfb8001c7589eef931b1
+      github_artifact_archive_size_bytes: 196148360
+      github_artifact_archive_sha256: d5ab1d85edace27f6b31868e5fd7deefadc28de59c04abbc71c9523e6656873f
+    delivery_zip:
+      artifact_id: '15520125960'
+      github_artifact_archive_size_bytes: 196049707
+      github_artifact_archive_sha256: 1918ffd05e7f6588fdf7fd78d209cd4d17606b7f6fdb139b8a168a9e3ba1d519
+      inner_zip_sha256: PENDING_REMOTE_READBACK
+      inner_zip_size_bytes: PENDING_REMOTE_READBACK
+    api36_dispatch_run: '46704451852'
+    api36_dispatch_status: BLOCKED_BUILD_INFRA_OOM_BEFORE_DEVICE_RUNTIME
 current_work:
   id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   phase: P6
   task_id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   exact_head: 77caee1706119225d9585f95fc828769d7c6d9bd
   status: IN_PROGRESS
-  stage: V1_3_DELIVERY_WORKFLOW_FIX_LOCAL_PACKAGE_REPLAY_PASS_PENDING_EXACT_CI_AND_API36
+  stage: V1_3_EXACT_HEAD_BUILD_AND_ARTIFACT_UPLOAD_PASS_API36_BUILD_OOM_RUNTIME_NOT_RUN
   requested_task_id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   requested_task_title: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   parent_product_commit: 17a29a990a25b590ca7f7e61946172eae629456d
   parent_task: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   blockers:
   - "B010: Required original device archives and 299389.mp4 are unavailable; historical raw replay and five-attempt evidence cannot be accepted until restored."
-  - "B011: This workspace has no adb, emulator, /dev/kvm, or connected API36 device; physical runtime evidence must be attempted through the registered exact-source GitHub workflow."
-  next_action: "Push the corrected V1.3 delivery workflow and state/report checkpoint to Main by ordinary fast-forward; require exact-head Admission/Android CI, then dispatch the registered API36 workflow against that corrected Main SHA."
+  - "B011: API36 dispatch 46704451852 failed at AndroidTest APK packaging with Java heap space; the physical job was skipped. No local adb/emulator/KVM/device exists; an exact-source runtime run remains required."
+  next_action: "Run the added exact-head GitHub artifact re-download/checksum gate. Restore the original evidence ZIPs/video and obtain a successful API36/device runner before claiming historical replay, five-attempt stability, GPU, or native-memory acceptance."
   parent_task_snapshot:
     id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
     phase: P6

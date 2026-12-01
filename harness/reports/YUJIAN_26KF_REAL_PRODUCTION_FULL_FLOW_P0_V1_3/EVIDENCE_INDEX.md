@@ -5,7 +5,7 @@
 - Product source SHA: `94a26d6b38f598eea7f1727ced392265bbfa338e`
 - V1.2 R1 product parent: `17a29a990a25b590ca7f7e61946172eae629456d`
 - Report date: 2026-12-01 UTC
-- Gate status: **LOCAL_ARTIFACTS_VERIFIED_REAL_RUNTIME_FILES_NOT_GENERATED**
+- Gate status: **EXACT_HEAD_BUILD_AND_ARTIFACT_UPLOAD_PASS; REMOTE_READBACK_CI_PENDING; REAL_RUNTIME_NOT_GENERATED**
 
 ## Generated and verified for this exact product source
 
@@ -32,6 +32,16 @@
 
 No empty files or fixture images are presented as substitutes. A CI build artifact is not a real-flow evidence artifact.
 
-## Exact-head CI package attempt
+## Exact-head CI package and artifacts
 
-Run `46698477291` on SHA `1a675d9cc3b94c5e2e8825ad04e2d27baa3d8ccd` passed local-independent build/test/resource stages through Release Kotlin compilation, then failed the ZIP step with exit 127 on bare `aapt`. It uploaded neither final Debug APK nor V1.3 Delivery ZIP. Workflow fix `77caee17` passed local execution of the exact extracted packaging step (checksums, ZIP CRC, and embedded APK byte comparison); corrected exact-head CI is pending. This does not establish API36 runtime evidence.
+- The first exact-head Android CI Run `46698477291` on `1a675d9cc3b94c5e2e8825ad04e2d27baa3d8ccd` failed the Delivery ZIP step with exit 127 (`aapt` missing from PATH). Workflow fix `77caee17` derives `aapt` from the pinned `YUJIAN_AAPT2` path; its extracted step passed local ZIP, SHA manifest, and embedded APK checks.
+- Corrected checkpoint `50b549eff694326f85637014c556ae78b4d6a37c` passed Control Plane Admission Run `46704410675` and Android CI Run `46704410753`. The Android CI run passed 751 JVM tests, Camera runtime harness tests, Debug/AndroidTest APK compilation, packaged model/resource checks, lint, Release Kotlin compilation, and artifact upload.
+- The standalone APK artifact contains `YuJian-debug.apk` plus model provenance: [GitHub artifact 15520150915](https://github.com/pan277942135/Yujian_App/actions/runs/46704410753/artifacts/15520150915). CI records the APK bytes also included in the Delivery ZIP as `YuJian_P0_V1_3_26KF_Debug_50b549ef.apk`, `200151575` bytes, SHA256 `1fd1f16237ee7e502b4612d3f6d6726ca76ffe003608dfb8001c7589eef931b1`. The enclosing Actions artifact archive is `196148360` bytes; its digest is `d5ab1d85edace27f6b31868e5fd7deefadc28de59c04abbc71c9523e6656873f`.
+- Delivery ZIP artifact: [GitHub artifact 15520125960](https://github.com/pan277942135/Yujian_App/actions/runs/46704410753/artifacts/15520125960). The enclosing Actions archive is `196049707` bytes; its digest is `1918ffd05e7f6588fdf7fd78d209cd4d17606b7f6fdb139b8a168a9e3ba1d519`. This is the outer artifact archive digest; the inner Delivery ZIP SHA/size was not independently read back for this run.
+- A direct workspace download of these two large artifacts was denied after GitHub redirected to `productionresultssa16.blob.core.windows.net`, which is absent from the enforced network allowlist. The environment grant request was canceled. The Android workflow now re-downloads both artifacts inside GitHub Actions, verifies their byte counts and SHA256 values against the staged files, checks the ZIP manifest, and compares standalone APK bytes to the embedded APK. The extracted check script passed syntax validation and a local APK/ZIP simulation; neither is claimed as remote readback.
+
+## Exact-head API36 dispatch
+
+Dispatch Run `46704451852` on the same checkpoint `50b549eff694326f85637014c556ae78b4d6a37c` failed at `:application-core:packageDebugAndroidTest` with `java.lang.OutOfMemoryError: Java heap space` in Android ZipFlinger. The physical API36 job and subsequent runtime steps were skipped. No model/GPU/runtime evidence is implied by the passing Android CI build.
+
+The required original evidence ZIPs and `299389.mp4` remain absent. Historical replay, five real attempts, API36 model execution, GPU receipts, Orb/Glyph pixels, and native-memory acceptance are still blocked or not run.
