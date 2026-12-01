@@ -19,7 +19,7 @@ repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: "34e59d638cfce3507c2e9356e2c91170b38a3da6"
+    head_sha: "d1a82241c5591c0b9f50a825be18a733d54977b6"
 pull_requests:
   PR346:
     number: 346
@@ -200,7 +200,7 @@ current_work:
     stage: LOCAL_CODE_TESTS_AND_EXACT_H1_APK_PASS_API36_RUNTIME_NOT_RUN
     note: R1 source fix and local 677/677 history are retained; API36/device runtime, native-memory attribution and hard TFLite termination remain unverified.
   blockers: []
-  next_action: "Implement the shared production Orchestrator and atomic Result transaction from source-locked Main 34e59d638cfce3507c2e9356e2c91170b38a3da6; protect model/timing contracts and add same-consumer full-flow tests."
+  next_action: "Implement the shared production Orchestrator and atomic Result transaction from source-locked Main d1a82241c5591c0b9f50a825be18a733d54977b6; preserve model/timing contracts and add same-consumer full-flow tests."
 blockers:
 - id: P0-V1-2-ADMISSION-STATE-001
   severity: P0
@@ -415,8 +415,8 @@ completion_rules:
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: "2026-12-01T00:02:55Z"
-  note: "V1.2 source lock and read-only call-chain audit are complete at exact Main 34e59d638cfce3507c2e9356e2c91170b38a3da6 before production edits. All 12 frozen model assets and timing contracts match. Local Admission and GitHub run 46540342354 passed; Android CI run 46540342440 is in progress. V1.2 product tests remain NOT_RUN; historical admission failures and V1.1 evidence remain preserved."
+  last_updated_at: "2026-12-01T00:12:00Z"
+  note: "V1.2 source lock and read-only call-chain audit are complete at Main 34e59d638cfce3507c2e9356e2c91170b38a3da6 before production edits and are committed at d1a82241c5591c0b9f50a825be18a733d54977b6. All 12 model assets and timing contracts match. Provenance path rule regression passed 12/12. The state-only checkpoint advances source and Control Plane pointers to d1a82241; exact Admission follows. Android CI run 46540342440 remains in progress; product tests remain NOT_RUN."
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
@@ -451,7 +451,7 @@ p0_v1_1_work:
 p0_v1_2_work:
   task_id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2
   requested_baseline_sha: "8c14b4e97a789489893c3135271fd50428c83977"
-  source_baseline_sha: "34e59d638cfce3507c2e9356e2c91170b38a3da6"
+  source_baseline_sha: "d1a82241c5591c0b9f50a825be18a733d54977b6"
   parent_sha: "8c14b4e97a789489893c3135271fd50428c83977"
   control_plane_registration_sha: "25b109f0c613d9e8c7cc930937170c10b5459328"
   task_contract_sha256: "419147e5f3587bd6ec1141a998b46920dd996098d255f476e4d5d89e8afcae2a"
