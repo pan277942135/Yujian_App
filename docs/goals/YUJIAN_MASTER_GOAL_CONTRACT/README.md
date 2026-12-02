@@ -1,8 +1,10 @@
 # 渔见 AI｜Master Goal Contract V1.0（统一研发信息入口）
 
-**建立日期**：2026-11-25 · **项目**：pan277942135/Yujian_App · **状态**：PROPOSED_CONTROL_DOCUMENT（待合并 main 才成为正式统一索引）
+**建立日期**：2026-11-25 · **项目**：pan277942135/Yujian_App · **状态**：MAIN_REFERENCE（已进入 Main；产品领域目标与证据索引）
 
-本目录是供人和 Codex 读取的**唯一项目目标、历史问题和证据汇总入口**，不是独立于既有控制面的新执行权威。**每次 Work 的唯一正式控制面入口仍是 `CONTROL_PLANE_REGISTRY.yaml`（main），并须遵守 `AGENTS.md`、六层注册表、Admission 与 main-first 规则。** 遇到内容冲突，以被引用的冻结原合同和 main 控制面为准，不能凭本摘要修改冻结决策。
+> **2026-12-02 权威关系澄清：** 更高层的长期产品目标与自主研发授权见 [Yujian_App Goal-Driven Autonomous Development V1.0](../YUJIAN_GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0/00_GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0.md)。本目录继续承担产品领域目标、冻结产品/视觉合同摘要、历史问题和 Evidence 索引职责；不承担独立 Control Plane 或动态 Work 状态职责。新 Goal 不删除、不覆盖本目录的任何历史文件，也不替代当前 V1.3 Work。
+
+本目录是供人和 Codex 读取的**产品目标、历史问题和证据汇总入口**，不是独立于既有控制面的新执行权威。**每次 Work 的唯一正式控制面入口仍是 `CONTROL_PLANE_REGISTRY.yaml`（main），并须遵守 `AGENTS.md`、六层注册表、Admission 与 main-first 规则。** 遇到内容冲突，以被引用的冻结原合同和 main 控制面为准，不能凭本摘要修改冻结决策。
 
 ## 阅读顺序
 1. [00 主目标](00_MASTER_GOAL.md)
