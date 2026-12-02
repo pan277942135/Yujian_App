@@ -810,3 +810,10 @@
 - Validator fix Commit C `0066d50fb10aaf93c6b067917ddc7052f2f1a38f` adds only the exact V1.0 documentation prefix, the exact Master Goal README path, and the one registered Validator path `scripts/validate_work_execution_state.py`. No general `docs/` or `scripts/` allowlist was added.
 - The registered Validator's own path remains subject to the existing `control_plane_revision` ancestry and static-file diff checks. The intermediate Work State check after Commit C therefore failed only because the existing revision `cf14e0ee2f75676052bfbaddcbafdeb99e3e3529` predates Commit C; Commit D binds the revision to Commit C before full Admission.
 - Commit D preserves product baseline and `source_sha` `5e3da1cf55ad8dd329dbd52ca24955db196b9cae`, historical `base_sha` `07cd77b3122c633805f536af4a987aa405adbbb4`, V1.3 `P6/RUNNING` task and exact head, plus B010/B011. No Goal activation is recorded in this checkpoint; exact-head Admission remains pending.
+
+## 2026-12-02T06:39:34Z — Goal V1.0 activated after document Admission
+
+- Goal `YUJIAN_APP_GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0` is recorded ACTIVE in `PROJECT_MASTER_STATE.yaml` with document `docs/goals/YUJIAN_GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0/00_GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0.md` at commit `9f171d8e14bd635b0cf97f88d1e3a2db0045a1c1`.
+- First post-document exact-head Admission passed on Commit D `b52686c3d7c6650fb430998c4b1e8279ce749eb8`; GitHub Actions Run `46826265963` completed successfully: https://github.com/pan277942135/Yujian_App/actions/runs/46826265963.
+- V1.3 remains the active `P6/RUNNING` Work. B010 and B011 remain OPEN. Product baseline and Work `source_sha` remain `5e3da1cf55ad8dd329dbd52ca24955db196b9cae`; Control Plane Revision remains Commit C `0066d50fb10aaf93c6b067917ddc7052f2f1a38f`.
+- This activation checkpoint requires Final Admission on its own exact Main SHA before adoption can be reported as `GOAL_ACTIVE_AND_ADMITTED`.

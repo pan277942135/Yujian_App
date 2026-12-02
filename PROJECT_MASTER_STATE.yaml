@@ -397,6 +397,20 @@ current_work:
       control_plane_admission_run_id: '46604067944'
     blockers: []
     next_action: Product Owner to install the APK on HUAWEI CMS-AL20 / Android 16 and record device/runtime evidence under a separate acceptance task.
+long_term_goal:
+  id: YUJIAN_APP_GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0
+  version: "1.0"
+  document_path: "docs/goals/YUJIAN_GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0/00_GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0.md"
+  document_commit: "9f171d8e14bd635b0cf97f88d1e3a2db0045a1c1"
+  status: ACTIVE
+  activated_at: "2026-12-02T06:39:34Z"
+  first_post_document_admission:
+    exact_head: "b52686c3d7c6650fb430998c4b1e8279ce749eb8"
+    workflow_run_id: "46826265963"
+    workflow_run_url: "https://github.com/pan277942135/Yujian_App/actions/runs/46826265963"
+    result: PASS
+  final_admission:
+    status: REQUIRED_ON_ACTIVATION_COMMIT
 blockers:
 - id: B010
   severity: P0
