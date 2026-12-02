@@ -21,7 +21,7 @@ repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: "c02bf31a9f38460c6367a173f6a49d73c8c02c49"
+    head_sha: "2cc4d947b389647d8512148414913c1522f57c0c"
 pull_requests:
   PR346:
     number: 346
@@ -656,7 +656,7 @@ completion_rules:
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: "2026-12-01T22:35:00Z"
+  last_updated_at: "2026-12-02T04:02:23Z"
   note: "C8 Main c02bf31a9f38460c6367a173f6a49d73c8c02c49 passed exact-head Admission Run 46748237066 and Android CI Run 46748237225 with 751 JVM tests, model/resource/package checks, lint, Release Kotlin, Delivery ZIP and GitHub readback. Remote readback verified APK 200151583 bytes / SHA256 3c088e01e6438e6717a63545654717da9d2659f50c81f9d686b6a132c7fbb7e1 and Delivery ZIP 196005159 bytes / SHA256 977314996178f12c240d9a6b501266d8f199ff480deb84b95b69ae789b3c3c08. API36 build OOM retry Run 46752111001 passed packaging and readback, but three dispatches skipped the physical job because the runtime input condition was not observed. The GitHub web session currently requires sign-in before a UI dispatch can be attempted; no source/workflow change has been made. C8 reports and SHA256SUMS were refreshed. Original evidence archives/video remain missing; historical replay, five rounds, GPU/PixelCopy, and native-memory acceptance are not passed. No Release or Tag was created."
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE

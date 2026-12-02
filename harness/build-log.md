@@ -796,3 +796,10 @@
 - CLI/API dispatch attempts did not trigger the physical job. GitHub web UI is at a sign-in wall, so an authenticated UI dispatch is pending; no workflow or production source change was made.
 - Refreshed the V1.3 report index, final report, API36 report, APK build info and unit-test report with C8 exact-head CI and GitHub readback evidence; regenerated `SHA256SUMS.txt`. The refresh records the runtime as NOT_RUN and preserves the overall blocked status.
 - After sign-in, dispatch exact C8, verify the physical job actually starts, then record its result in a state/report-only Main checkpoint and require exact-head Admission/Android CI. Original Evidence ZIPs and `299389.mp4` remain unavailable; historical replay, five attempts, GPU/PixelCopy and native-memory acceptance remain BLOCKED/NOT_RUN. No Release or Tag was created.
+
+## 2026-12-02T04:02:23Z — Main state consistency recovery
+
+- SOURCE_LOCK confirmed clean Main at `2cc4d947b389647d8512148414913c1522f57c0c` (parent `c02bf31a9f38460c6367a173f6a49d73c8c02c49`); `origin/main` matched the local Main before this state-only update.
+- Refreshed `PROJECT_MASTER_STATE.yaml.repositories.android_app.head_sha` and `WORK_EXECUTION_STATE.json.current_work.exact_head` from the stale C8 checkpoint to the actual Main baseline `2cc4d947b389647d8512148414913c1522f57c0c`; advanced the state checkpoint timestamps to this update.
+- Preserved product/runtime baseline `5e3da1cf55ad8dd329dbd52ca24955db196b9cae`, `WORK_EXECUTION_STATE.json.source_sha`, historical `base_sha`, Control Plane revision `cf14e0ee2f75676052bfbaddcbafdeb99e3e3529`, the active V1.3 Work, and blockers B010/B011. Existing C8 run IDs remain historical evidence and are not reported as this update's admission result.
+- Initial local Control Plane Admission passed at the locked baseline. No product source or static Control Plane files changed.
