@@ -21,7 +21,7 @@ repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: "2cc4d947b389647d8512148414913c1522f57c0c"
+    head_sha: "429e0ae16f6b13361de1ee90a63ca0364d1f9d62"
 pull_requests:
   PR346:
     number: 346
@@ -350,15 +350,15 @@ current_work:
   task_id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   exact_head: 5e3da1cf55ad8dd329dbd52ca24955db196b9cae
   status: IN_PROGRESS
-  stage: V1_3_C8_ADMISSION_CI_AND_REMOTE_READBACK_PASS_API36_AUTHENTICATED_UI_DISPATCH_PENDING
+  stage: V1_3_GOAL_ACTIVE_FINAL_ADMISSION_PASS_B011_AUTH_REQUIRED_B010_OPEN
   requested_task_id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   requested_task_title: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
   parent_product_commit: 17a29a990a25b590ca7f7e61946172eae629456d
   parent_task: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
   blockers:
   - "B010: Required original device archives and 299389.mp4 are unavailable; historical raw replay and five-attempt evidence cannot be accepted until restored."
-  - "B011: API36 AndroidTest packaging OOM from Run 46704451852 was fixed by successful C8 package/readback Run 46752111001, but dispatch Runs 46752111001, 46753707577, and 46755274292 all skipped the physical job because the workflow_dispatch boolean was not observed. The GitHub web session now requires sign-in before an authenticated UI dispatch can be attempted."
-  next_action: "After GitHub sign-in, use the workflow UI to dispatch the exact C8 API36 physical gate and confirm the device job is queued/running before accepting the result. Then record the actual result in a state/report-only Main checkpoint and require its exact-head Admission/Android CI. Restore the three original evidence ZIPs and 299389.mp4 before claiming historical replay or five-attempt acceptance."
+  - "B011 AUTH_REQUIRED: The GitHub Actions page in shared Chrome shows Sign in. The API36 physical job has not been dispatched from the UI; prior dispatches skipped it because the true input was not observed."
+  next_action: "Continue V1.3 against product source 94a26d6b38f598eea7f1727ced392265bbfa338e using source-confirmed regressions; do not claim historical root cause or runtime PASS. Resume the API36 UI dispatch after GitHub browser sign-in and restore the exact three ZIPs plus 299389.mp4 before the historical replay and five-attempt gates."
   parent_task_snapshot:
     id: YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1
     phase: P6
@@ -410,7 +410,11 @@ long_term_goal:
     workflow_run_url: "https://github.com/pan277942135/Yujian_App/actions/runs/46826265963"
     result: PASS
   final_admission:
-    status: REQUIRED_ON_ACTIVATION_COMMIT
+    status: PASS
+    exact_head: "429e0ae16f6b13361de1ee90a63ca0364d1f9d62"
+    workflow_run_id: "46826753774"
+    workflow_run_url: "https://github.com/pan277942135/Yujian_App/actions/runs/46826753774"
+    result: PASS
 blockers:
 - id: B010
   severity: P0
@@ -420,12 +424,13 @@ blockers:
   affected_gate: G-YUJIAN-26KF-REAL-PRODUCTION-FULL-FLOW-TERMINAL-CLOSURE-P0-V1-3
   unblock_condition: Restore the three original ZIPs and 299389.mp4 with original SHA/provenance; read raw JSONL, timelines, exception stacks, photo/model identity, Mask/Contour/FishPath evidence, and prove historical photo identity.
   independent_work_may_continue: true
-  resolution_evidence: Exact-name workspace search and authenticated repository Actions/Release metadata search on 2026-12-01 returned no matching archives or video.
+  resolution_evidence: "Rechecked 2026-12-02: exact-name search in /workspace and /tmp, latest 500 repository Actions artifact metadata entries, and all current Release assets found none of the three ZIPs or 299389.mp4. Keep OPEN; restore the originals with provenance before replay."
 - id: B011
   severity: P0
   area: API36_DEVICE_RUNTIME
-  status: OPEN
-  condition: The C8 API36 workflow build succeeded, but three workflow_dispatch runs skipped recognition-result-handoff-api36-physical because the requested true input was not observed by the job condition; the GitHub web session currently requires sign-in before trying the UI form. This workspace also exposes no adb, Android emulator, /dev/kvm, or local device.
+  status: AUTH_REQUIRED
+  condition: "The C8 API36 workflow build succeeded, but three workflow_dispatch runs skipped recognition-result-handoff-api36-physical because the requested true input was not observed by the job condition. Shared Chrome is signed out: the GitHub Actions page displays Sign in. This workspace also exposes no adb, Android emulator, /dev/kvm, or local device."
+  status_evidence: "Read-only GitHub Actions UI inspection on 2026-12-02 showed Sign in; no workflow_dispatch was submitted. Workflow requires run_recognition_result_handoff=true and labels [self-hosted, yujian-android]."
   affected_gate: G-YUJIAN-26KF-REAL-PRODUCTION-FULL-FLOW-TERMINAL-CLOSURE-P0-V1-3
   unblock_condition: Sign in to the GitHub web session, dispatch the registered API36 physical-device workflow at exact C8 on its self-hosted yujian-android runner, confirm the physical job actually starts, and collect its runtime evidence artifact; if no runner is available, record BLOCKED_INFRA without claiming PASS.
   independent_work_may_continue: true
@@ -670,8 +675,8 @@ completion_rules:
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: "2026-12-02T04:02:23Z"
-  note: "C8 Main c02bf31a9f38460c6367a173f6a49d73c8c02c49 passed exact-head Admission Run 46748237066 and Android CI Run 46748237225 with 751 JVM tests, model/resource/package checks, lint, Release Kotlin, Delivery ZIP and GitHub readback. Remote readback verified APK 200151583 bytes / SHA256 3c088e01e6438e6717a63545654717da9d2659f50c81f9d686b6a132c7fbb7e1 and Delivery ZIP 196005159 bytes / SHA256 977314996178f12c240d9a6b501266d8f199ff480deb84b95b69ae789b3c3c08. API36 build OOM retry Run 46752111001 passed packaging and readback, but three dispatches skipped the physical job because the runtime input condition was not observed. The GitHub web session currently requires sign-in before a UI dispatch can be attempted; no source/workflow change has been made. C8 reports and SHA256SUMS were refreshed. Original evidence archives/video remain missing; historical replay, five rounds, GPU/PixelCopy, and native-memory acceptance are not passed. No Release or Tag was created."
+  last_updated_at: "2026-12-02T07:34:55Z"
+  note: "Goal V1.0 remains ACTIVE. Final exact-head Admission passed on Main 429e0ae16f6b13361de1ee90a63ca0364d1f9d62 in Run 46826753774; Android CI Run 46826753752 also passed on that SHA, while its API36 physical job was skipped. V1.3 execution baseline/source_sha and PM current_work exact_head remain 5e3da1cf55ad8dd329dbd52ca24955db196b9cae; WES C8/API36 target remains 2cc4d947b389647d8512148414913c1522f57c0c; product code commit is 94a26d6b38f598eea7f1727ced392265bbfa338e; historical base is 07cd77b3122c633805f536af4a987aa405adbbb4; Control Plane revision remains 0066d50fb10aaf93c6b067917ddc7052f2f1a38f. B010 remains OPEN after current workspace, tmp, artifact metadata and Release searches. B011 is AUTH_REQUIRED after shared Chrome showed GitHub Sign in; no UI dispatch was submitted. No V1.3 device runtime or historical replay PASS is inferred, and no Release or Tag was created."
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad
