@@ -15,6 +15,17 @@ TASK_EVIDENCE_PREFIXES = (
     "harness/reports/YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1/",
     "harness/reports/YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_P0_V1_3/",
 )
+DOCUMENTATION_ONLY_PREFIXES = (
+    "docs/goals/YUJIAN_GOAL_DRIVEN_AUTONOMOUS_DEVELOPMENT_V1_0/",
+)
+DOCUMENTATION_ONLY_PATHS = {
+    "docs/goals/YUJIAN_MASTER_GOAL_CONTRACT/README.md",
+}
+# This one registered validator is permitted here only because its change must
+# be captured by the control_plane_revision check below.
+CONTROL_PLANE_REVISION_MANAGED_PATHS = {
+    "scripts/validate_work_execution_state.py",
+}
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT,text=True,stderr=subprocess.DEVNULL).strip()
 
@@ -52,7 +63,11 @@ def validate_source_sha(source_sha, expected_source, parents, state_is_tracked,
         }
         forbidden = sorted(
             path for path in set(changed_paths)
-            if path not in allowed and not path.startswith(TASK_EVIDENCE_PREFIXES)
+            if path not in allowed
+            and path not in DOCUMENTATION_ONLY_PATHS
+            and not path.startswith(DOCUMENTATION_ONLY_PREFIXES)
+            and path not in CONTROL_PLANE_REVISION_MANAGED_PATHS
+            and not path.startswith(TASK_EVIDENCE_PREFIXES)
         )
         if forbidden:
             return "code or contract changes after source_sha require revalidation: " + ", ".join(forbidden)
