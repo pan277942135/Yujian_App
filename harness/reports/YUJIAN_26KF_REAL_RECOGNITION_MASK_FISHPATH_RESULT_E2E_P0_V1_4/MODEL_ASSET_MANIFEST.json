@@ -1,0 +1,78 @@
+{
+  "task_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
+  "product_source_sha": "5eb88060e88cd652c84f6d481201acba4841c0a3",
+  "model_assets_modified_in_v1_4": false,
+  "runtime_execution_status": "NOT_RUN",
+  "assets": [
+    {
+      "role": "detector",
+      "file": "app/src/main/assets/fish_detector_yolox_nano_v0_1.onnx",
+      "bytes": 3753998,
+      "sha256": "98257b953b0e9f8aa673572fe4a9749a730ed8a2c014a42b7c492a0e3592c9a1",
+      "contract": "YOLOX_NANO DET_FISH_v0.3; input 1x3x416x416; output 1x3549x6"
+    },
+    {
+      "role": "classifier",
+      "file": "app/src/main/assets/fish_classifier.tflite",
+      "bytes": 6244908,
+      "sha256": "29c2f2fd1608178f023b8e35edf632c0dd685df4a7ae1c3562220a7352ccce18",
+      "contract": "MODEL_CROP_M1_v0.2; input 1x3x224x224 float32; output 1x15 float32; 15 classes"
+    },
+    {
+      "role": "slimsam_vision_encoder",
+      "file": "app/src/main/assets/slimsam/vision_encoder_quantized.onnx",
+      "bytes": 8882165,
+      "sha256": "cce23c7b2e5d4f330932738fb67ba518e04b0d99ccdd1cccd22a7da4e01f2971",
+      "contract": "Xenova/slimsam-77-uniform revision 5850ab45f587c112167512ffef949107115e26a0; CPU Q8; input pixel_values [1,3,1024,1024]"
+    },
+    {
+      "role": "slimsam_prompt_encoder_mask_decoder",
+      "file": "app/src/main/assets/slimsam/prompt_encoder_mask_decoder_quantized.onnx",
+      "bytes": 4903810,
+      "sha256": "cb90b279f549d2cab7fd6e20c38522438c65d84bdcca3d2a764cff7d857fdce2",
+      "contract": "CPU Q8; consumes current embedding, positional embedding and points/labels; pred_masks [1,1,3,256,256]"
+    }
+  ],
+  "contracts": {
+    "detector": {
+      "model_family": "YOLOX_NANO",
+      "input_size": 416,
+      "strong_confidence": 0.35,
+      "weak_confidence": 0.2,
+      "nms_iou": 0.45
+    },
+    "classifier": {
+      "model_id": "MODEL_CROP_M1_v0.2",
+      "class_count": 15,
+      "input_shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "output_shape": [
+        1,
+        15
+      ]
+    },
+    "slimsam": {
+      "model_id": "Xenova/slimsam-77-uniform",
+      "revision": "5850ab45f587c112167512ffef949107115e26a0",
+      "execution_provider": "CPU",
+      "vision_embedding_shape": [
+        1,
+        256,
+        64,
+        64
+      ],
+      "decoder_mask_shape": [
+        1,
+        1,
+        3,
+        256,
+        256
+      ]
+    }
+  },
+  "asset_hashes_are_file_identity_only_not_runtime_execution_evidence": true
+}

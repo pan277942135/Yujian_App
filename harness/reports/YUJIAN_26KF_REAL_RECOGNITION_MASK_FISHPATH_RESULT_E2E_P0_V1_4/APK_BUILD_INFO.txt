@@ -1,0 +1,16 @@
+Work: YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4
+Product fix source SHA: 5eb88060e88cd652c84f6d481201acba4841c0a3
+Latest regression-test source SHA: aff952a120c1b668ea8b4b1575fb888d7eb0955a
+Artifact classification: DEVICE_TEST_CANDIDATE_NOT_FINAL_ACCEPTED
+Package: com.yujian.ai.uiv2
+
+Exact product-source Android CI: Run 47019056253 (SUCCESS on 5eb88060e88cd652c84f6d481201acba4841c0a3)
+Uploaded exact-source Debug APK artifact: 15679420954 (YuJian-debug-5eb88060e88cd652c84f6d481201acba4841c0a3-MODEL_CROP_M1_v0.2)
+Uploaded frozen runtime APK pair artifact: 15679366874
+Uploaded Full-Surface APK and provenance artifact: 15679311896
+Uploaded Recognition Processing QA APK artifact: 15679081207
+V1.4 Delivery ZIP: NOT_GENERATED; report directory was absent from the 5eb checkout, so upload and GitHub readback were skipped.
+APK SHA-256 / byte count: NOT_READ_BACK in this environment; do not infer from artifact metadata.
+
+Latest exact-source package/readback run: PENDING for the report-aware Main checkpoint.
+Runtime acceptance: NOT_RUN; API36 and physical runtime jobs in Run 47019056253 were SKIPPED.

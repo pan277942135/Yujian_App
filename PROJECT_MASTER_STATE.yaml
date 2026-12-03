@@ -6,7 +6,7 @@ project:
   scope: V1.4 is the active Main-only child Work continuing the V1.3 production flow;
     V1.3 remains preserved as its P6/RUNNING parent and Goal V1.0 remains ACTIVE.
 state_control:
-  execution_baseline_sha: 048314af6a4c56d4685fe90b352a83dfad4df8d2
+  execution_baseline_sha: aff952a120c1b668ea8b4b1575fb888d7eb0955a
   current_branch: main
   current_pr: null
   base_sha: 22b60d3ea0576427b21758d01ee5722505c59e87
@@ -17,22 +17,13 @@ state_control:
 source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
-  evidence_status: Goal V1.0 remains ACTIVE. V1.3 remains P6/RUNNING as the preserved
-    parent; product source is 94a26d6b38f598eea7f1727ced392265bbfa338e and its execution
-    baseline was 5e3da1cf55ad8dd329dbd52ca24955db196b9cae. Main 22b60d3e passed exact
-    Admission Run 46834173079 and Android CI Run 46834173082, including 751 JVM tests,
-    AndroidTest compilation, lint, model/asset checks and GitHub artifact readback;
-    the API36 physical job was skipped. V1.4 task/static registration is committed
-    at 048314af6a4c56d4685fe90b352a83dfad4df8d2, with exact registration Admission
-    pending. The historical C8 API36 target remains 2cc4d947b389647d8512148414913c1522f57c0c
-    and prior Control Plane revision was 0066d50fb10aaf93c6b067917ddc7052f2f1a38f.
-    B010 remains OPEN and B011 AUTH_REQUIRED; no real model, GPU, mask, historical
-    replay or device PASS is inferred.
+  evidence_status: >-
+    Goal V1.0 remains ACTIVE. V1.3 remains P6/RUNNING as the preserved parent; its product source is 94a26d6b38f598eea7f1727ced392265bbfa338e and its execution baseline remains 5e3da1cf55ad8dd329dbd52ca24955db196b9cae. V1.4 registration Admission passed on 4ecae86a54a422fca19093d3d6d3e1dce122acc2 (Run 47015917850). Product fix source 5eb88060e88cd652c84f6d481201acba4841c0a3 preserves typed SlimSAM failures; regression-test source aff952a120c1b668ea8b4b1575fb888d7eb0955a adds N16/N18/N20 checks. Android CI Run 47019056253 passed all-module tests/build/compile at 5eb but skipped API36 and report-aware Delivery ZIP upload/readback because the reports were absent from that checkout. Fresh Admission and Android CI at aff952 await the report/state checkpoint. No real-photo/model/GPU/Mask/FishPath/Result device runtime PASS is inferred. B010 remains OPEN; B011 is AUTH_REQUIRED after the shared Chrome sign-in page was observed on 2026-12-03.
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: 048314af6a4c56d4685fe90b352a83dfad4df8d2
+    head_sha: aff952a120c1b668ea8b4b1575fb888d7eb0955a
 pull_requests:
   PR346:
     number: 346
@@ -97,16 +88,30 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: "048314af6a4c56d4685fe90b352a83dfad4df8d2"
-    admission: "PENDING_EXACT_HEAD_ADMISSION"
-    exact_head_ci: NOT_RUN
+    sha: "aff952a120c1b668ea8b4b1575fb888d7eb0955a"
+    admission: "RETRY_PENDING_AFTER_STALE_WES_SOURCE_SHA_FAILURE_RUN_47019056238"
+    exact_head_ci: PENDING_REPORT_AWARE_RUN
     api36_runtime: NOT_RUN
   v1_4_registration:
     exact_head:
       sha: "048314af6a4c56d4685fe90b352a83dfad4df8d2"
-      admission: PENDING_EXACT_HEAD_ADMISSION
+      admission: "PASS_RUN_47015917850_EXACT_SHA_4ecae86a54a422fca19093d3d6d3e1dce122acc2"
     product_source_sha: "94a26d6b38f598eea7f1727ced392265bbfa338e"
-    api36_runtime: NOT_RUN
+    android_ci: "PASS_RUN_47015917927_EXACT_SHA_4ecae86a54a422fca19093d3d6d3e1dce122acc2_BUILD_TEST_PACKAGE_AND_READBACK"
+    api36_runtime: NOT_RUN_ALL_API36_JOBS_SKIPPED
+    target_blockers: ["B010", "B011"]
+  v1_4_product_source:
+    product_source_sha: "5eb88060e88cd652c84f6d481201acba4841c0a3"
+    product_fix_source_sha: "5eb88060e88cd652c84f6d481201acba4841c0a3"
+    regression_test_source_sha: "aff952a120c1b668ea8b4b1575fb888d7eb0955a"
+    exact_source_admission: "RUN_47019056238_FAILED_FIRST_ATTEMPT_STALE_WES_SOURCE_SHA; WES_SOURCE_BASELINE_5EB_AND_EXACT_TEST_HEAD_AFF952_SET_FOR_RETRY"
+    exact_source_android_ci:
+      run_id: "47019056253"
+      source_sha: "5eb88060e88cd652c84f6d481201acba4841c0a3"
+      status: PASS_BUILD_TEST_ANDROIDTEST_COMPILE_APK;API36_SKIPPED;V1_4_DELIVERY_AND_READBACK_SKIPPED_REPORTS_ABSENT
+      url: https://github.com/pan277942135/Yujian_App/actions/runs/47019056253
+    latest_source_android_ci: PENDING_REPORT_AWARE_RUN_ON_AFF952
+    api36_runtime: NOT_RUN_DISPATCH_AUTH_REQUIRED
     target_blockers: ["B010", "B011"]
   v1_3_parent_exact_head:
     sha: "5e3da1cf55ad8dd329dbd52ca24955db196b9cae"
@@ -371,10 +376,10 @@ current_work:
   id: YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4
   phase: P6
   task_id: YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4
-  exact_head: 048314af6a4c56d4685fe90b352a83dfad4df8d2
-  product_source_sha: 94a26d6b38f598eea7f1727ced392265bbfa338e
+  exact_head: aff952a120c1b668ea8b4b1575fb888d7eb0955a
+  product_source_sha: 5eb88060e88cd652c84f6d481201acba4841c0a3
   status: IN_PROGRESS
-  stage: V1_4_REGISTERED_ADMISSION_PENDING
+  stage: V1_4_REPORT_AWARE_EXACT_SOURCE_ADMISSION_CI_PENDING_RUNTIME_GATES_OPEN
   requested_task_id: YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4
   requested_task_title: Work P0 V1.4｜真实识别生产链路恢复 × Mask/FishPath 因果闭环 × Result 端到端执行
     × APK 交付
@@ -384,15 +389,15 @@ current_work:
   - 'B010 OPEN: The three original recognition Evidence ZIPs and 299389.mp4 remain
     missing; historical replay and its Mask baseline are blocked. Independent new-photo
     reproduction may continue but cannot be labeled historical replay.'
-  - 'B011 AUTH_REQUIRED: The GitHub UI sign-in wall was observed on 2026-12-02; the
+  - 'B011 AUTH_REQUIRED: The GitHub UI sign-in wall was observed on 2026-12-03; the
     required run_recognition_result_handoff=true UI dispatch has not been submitted.
     V1.4 runtime must bind to its actual product source SHA; runner availability is
     unconfirmed.'
-  next_action: After exact-head Main Admission passes on the V1.4 registration checkpoint,
-    audit all 12 inherited P0 findings against current Main and product source 94a26d6b.
-    Reuse verified fixes and exact-SHA tests; identify the first missing causal edge
-    and run failure_gate.py check before any repair. Keep B010/B011 target-only while
-    independent work proceeds.
+  next_action: Push the report/state checkpoint whose parent is latest test source aff952;
+    require Main Admission and report-aware exact-head Android CI with V1.4 Delivery ZIP
+    upload/readback. Then continue runtime gates. B011 still needs authenticated GitHub UI
+    dispatch with run_recognition_result_handoff=true; B010 historical replay remains
+    blocked until original inputs are restored.
   parent_task_snapshot:
     id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
     phase: P6
@@ -489,7 +494,7 @@ blockers:
   area: API36_DEVICE_RUNTIME
   status: AUTH_REQUIRED
   condition: "The C8 API36 workflow build succeeded, but three workflow_dispatch runs skipped recognition-result-handoff-api36-physical because the requested true input was not observed by the job condition. Shared Chrome is signed out: the GitHub Actions page displays Sign in. This workspace also exposes no adb, Android emulator, /dev/kvm, or local device."
-  status_evidence: "Read-only GitHub Actions UI inspection on 2026-12-02 showed Sign in; no workflow_dispatch was submitted. Workflow requires run_recognition_result_handoff=true and labels [self-hosted, yujian-android]."
+  status_evidence: "Read-only GitHub Actions UI inspection on 2026-12-02 and 2026-12-03 showed Sign in; no workflow_dispatch was submitted. Workflow requires run_recognition_result_handoff=true and labels [self-hosted, yujian-android]. Exact V1.4 product source is 5eb88060e88cd652c84f6d481201acba4841c0a3; runner availability is unconfirmed."
   affected_gate: G-YUJIAN-26KF-REAL-PRODUCTION-FULL-FLOW-TERMINAL-CLOSURE-P0-V1-3
   unblock_condition: Sign in to the GitHub web session, dispatch the registered API36 physical-device workflow at exact C8 on its self-hosted yujian-android runner, confirm the physical job actually starts, and collect its runtime evidence artifact; if no runner is available, record BLOCKED_INFRA without claiming PASS.
   independent_work_may_continue: true
@@ -776,23 +781,35 @@ next_actions:
     evidence.
 - id: V1_4_SOURCE_AUDIT_01
   owner: Codex
+  status: COMPLETED
+  action: Audited inherited P0-01 through P0-12 against Main sources at product fix
+    5eb88060e88cd652c84f6d481201acba4841c0a3 and recorded source, test, and runtime
+    evidence separately in the V1.4 report directory. P0-02's lost typed SlimSAM cause
+    was confirmed and fixed; N16/N18/N20 regression additions are at aff952a120c1b668ea8b4b1575fb888d7eb0955a.
+- id: V1_4_EXACT_SOURCE_ADMISSION_CI_02
+  owner: Codex
   status: READY
-  action: After exact-head Admission passes on registration checkpoint 048314af6a4c56d4685fe90b352a83dfad4df8d2,
-    audit inherited P0-01 through P0-12 against current production source 94a26d6b38f598eea7f1727ced392265bbfa338e;
-    record source findings and select the first confirmed missing producer/consumer
-    edge for reproduction.
+  action: Push the report/state checkpoint atop aff952a120c1b668ea8b4b1575fb888d7eb0955a,
+    obtain fresh exact-head Admission and report-aware Android CI, and verify the V1.4
+    Delivery ZIP upload/readback. Keep physical API36, real-photo runtime, B010 replay,
+    and five-attempt gates open until their required evidence exists.
 completion_rules:
 - Complete applicable deterministic cross-layer tests before final APK packaging.
 - Separate LOGIC_PASS, EMULATOR_PASS, EXACT_HEAD_CI_PASS and DEVICE_QA_PASS.
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-12-03T01:54:41Z'
-  note: Verbatim V1.4 task registered through Main control-plane commits b6e67f1c
-    and 048314af6a4c56d4685fe90b352a83dfad4df8d2. V1.3 remains preserved as the RUNNING
-    parent; its product/source/execution baseline, C8 API36 target and prior Control
-    Plane revision are recorded separately. V1.4 current exact head is 048314af6a4c56d4685fe90b352a83dfad4df8d2;
-    exact-head Admission is pending before source audit.
+  last_updated_at: '2026-12-03T03:13:44Z'
+  note: V1.4 registration remains recorded at b6e67f1c and 048314af. Its exact registration
+    Admission passed on 4ecae86a54a422fca19093d3d6d3e1dce122acc2 (Run 47015917850).
+    Product implementation source is 5eb88060e88cd652c84f6d481201acba4841c0a3; latest
+    regression-test and execution source baseline is aff952a120c1b668ea8b4b1575fb888d7eb0955a.
+    Exact-source Admission Run 47019056238 exposed stale WES.source_sha and is recorded
+    under Failure Gate a1b24b066cc5590a3740. The current state binds to aff952 for a fresh
+    Admission. Android CI 47019056253 passed build/test/compile at 5eb but skipped API36
+    and V1.4 Delivery ZIP/readback because reports were absent at that checkout. V1.3
+    remains P6/RUNNING and Goal V1.0 ACTIVE; B010 OPEN and B011 AUTH_REQUIRED; no device
+    runtime PASS is inferred.
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad

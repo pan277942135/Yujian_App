@@ -4,20 +4,20 @@
   "base_sha": "22b60d3ea0576427b21758d01ee5722505c59e87",
   "blockers": [
     "B010 OPEN: The three original recognition Evidence ZIPs and 299389.mp4 remain missing; historical replay and its Mask baseline are blocked. Independent new-photo reproduction may continue but cannot be labeled historical replay.",
-    "B011 AUTH_REQUIRED: The GitHub UI sign-in wall was observed on 2026-12-02; the required run_recognition_result_handoff=true UI dispatch has not been submitted. V1.4 runtime must bind to its actual product source SHA; runner availability is unconfirmed."
+    "B011 AUTH_REQUIRED: Shared Chrome GitHub Actions page displayed Sign in on 2026-12-03; no run_recognition_result_handoff=true UI dispatch has been submitted. Latest V1.4 regression-test source is aff952a120c1b668ea8b4b1575fb888d7eb0955a; runner availability remains unconfirmed."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-03T01:54:41Z",
+  "checkpoint_updated_at": "2026-12-03T03:13:44Z",
   "control_plane_revision": "048314af6a4c56d4685fe90b352a83dfad4df8d2",
   "current_work": {
     "id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
     "task_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
     "canonical_task_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
     "phase": "P6",
-    "exact_head": "048314af6a4c56d4685fe90b352a83dfad4df8d2",
-    "product_source_sha": "94a26d6b38f598eea7f1727ced392265bbfa338e",
+    "exact_head": "aff952a120c1b668ea8b4b1575fb888d7eb0955a",
+    "product_source_sha": "5eb88060e88cd652c84f6d481201acba4841c0a3",
     "status": "RUNNING",
-    "stage": "V1_4_REGISTERED_ADMISSION_PENDING",
+    "stage": "V1_4_REPORT_AWARE_EXACT_SOURCE_ADMISSION_CI_PENDING_RUNTIME_GATES_OPEN",
     "requested_task_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
     "requested_task_title": "Work P0 V1.4｜真实识别生产链路恢复 × Mask/FishPath 因果闭环 × Result 端到端执行 × APK 交付",
     "parent_product_commit": "94a26d6b38f598eea7f1727ced392265bbfa338e",
@@ -111,9 +111,9 @@
     },
     "blockers": [
       "B010 OPEN: The three original recognition Evidence ZIPs and 299389.mp4 remain missing; historical replay and its Mask baseline are blocked. Independent new-photo reproduction may continue but cannot be labeled historical replay.",
-      "B011 AUTH_REQUIRED: The GitHub UI sign-in wall was observed on 2026-12-02; the required run_recognition_result_handoff=true UI dispatch has not been submitted. V1.4 runtime must bind to its actual product source SHA; runner availability is unconfirmed."
+      "B011 AUTH_REQUIRED: Shared Chrome GitHub Actions page displayed Sign in on 2026-12-03; no run_recognition_result_handoff=true UI dispatch has been submitted. V1.4 product fix source is 5eb88060e88cd652c84f6d481201acba4841c0a3 and latest regression-test source is aff952a120c1b668ea8b4b1575fb888d7eb0955a; runner availability remains unconfirmed."
     ],
-    "next_action": "After exact-head Main Admission passes on the V1.4 registration checkpoint, audit all 12 inherited P0 findings against current Main and product source 94a26d6b. Reuse verified fixes and exact-SHA tests; identify the first missing causal edge and run failure_gate.py check before any repair. Keep B010/B011 target-only while independent work proceeds."
+    "next_action": "Push the report/state checkpoint whose parent is latest test source aff952; require Main Admission and report-aware exact-head Android CI with V1.4 Delivery ZIP upload/readback. Then continue runtime gates. API36 dispatch still requires GitHub sign-in and run_recognition_result_handoff=true; B010 replay stays blocked until original inputs are restored."
   },
   "dependencies": [],
   "evidence": {
@@ -2006,8 +2006,8 @@
       "v1_3_c8_api36_historical_target_sha": "2cc4d947b389647d8512148414913c1522f57c0c",
       "prior_control_plane_revision": "0066d50fb10aaf93c6b067917ddc7052f2f1a38f",
       "static_layer_validations": "PASS: registry, Feature Matrix, Phase/Task State Machine, Unified Contract; task_count=87; gate_count=46",
-      "exact_head_admission": "PENDING on the dynamic registration checkpoint; no V1.4 product work starts before it passes",
-      "android_runtime": "NOT_RUN; prior 22b CI physical API36 job was skipped",
+      "exact_head_admission": "PASS on registration checkpoint 4ecae86a54a422fca19093d3d6d3e1dce122acc2; GitHub Actions Run 47015917850.",
+      "android_runtime": "NOT_RUN; Android CI Run 47015917927 built/tests/package/readback passed, but all API36 jobs were SKIPPED.",
       "blockers": {
         "B010": "OPEN",
         "B011": "AUTH_REQUIRED"
@@ -2022,6 +2022,47 @@
         "delivery_zip_sha256": "f865eedc6983ea9b13222b0f378d015c95cff5948d34d18f8164e3a3d15ff4a6"
       },
       "v1_3_historical_base_sha": "07cd77b3122c633805f536af4a987aa405adbbb4"
+    },
+    "v1_4_admission_failure": {
+      "failure_id": "a1b24b066cc5590a3740",
+      "local_reproduction": "validate_control_plane_admission.py isolated WORK_EXECUTION_STATE_VALIDATION; all five other admission layers passed.",
+      "repair": "Prepared WES source_sha and Project Master execution baseline at latest regression-test source aff952; product implementation is source 5eb. Fresh remote Admission is pending after push.",
+      "root_cause": "WES source_sha lagged behind the product commit; the exact-head validator rejected changed code/contract paths.",
+      "run_id": "47019056238",
+      "source_sha": "5eb88060e88cd652c84f6d481201acba4841c0a3",
+      "status": "FAIL_FIRST_ATTEMPT",
+      "workflow_logs": "GitHub Actions log fetch returned Forbidden; run metadata exposed only the failing Single control-plane admission step."
+    },
+    "v1_4_exact_source_android_ci": {
+      "api36_preflight": "SKIPPED",
+      "apk_debug_artifact_id": "15679420954",
+      "delivery_zip": "SKIPPED_REPORTS_ABSENT_AT_CHECKOUT",
+      "delivery_zip_upload_and_readback": "SKIPPED",
+      "physical_runtime": "NOT_RUN",
+      "runtime_apk_pair_artifact_id": "15679366874",
+      "full_surface_artifact_id": "15679311896",
+      "qa_apk_artifact_id": "15679081207",
+      "run_id": "47019056253",
+      "source_sha": "5eb88060e88cd652c84f6d481201acba4841c0a3",
+      "status": "PASS_BUILD_TEST_ANDROIDTEST_COMPILE_APK;API36_SKIPPED;V1_4_DELIVERY_AND_READBACK_SKIPPED_REPORTS_ABSENT",
+      "url": "https://github.com/pan277942135/Yujian_App/actions/runs/47019056253"
+    },
+    "v1_4_product_fix": {
+      "files": [
+        "application-core/src/main/java/com/yujian/ai/ai/subject/FishSubjectResult.kt",
+        "recognition-ui/src/main/java/com/yujian/ai/ui/screens/RecognitionSubjectAttemptRunner.kt",
+        "recognition-ui/src/test/java/com/yujian/ai/ui/screens/RecognitionSubjectFailureCauseTest.kt",
+        ".github/workflows/android.yml"
+      ],
+      "fix": "Carry typed SlimSamModelException errorCode, stage, message and tensorMetadata through direct or nested Attempt failures while retaining cause/stack; preserve generic fallback for untyped failures. V1.4 APK and Delivery ZIP names/readback now use the V1.4 report package.",
+      "latest_test_source_sha": "aff952a120c1b668ea8b4b1575fb888d7eb0955a",
+      "additional_regressions": [
+        "N16 changed Geometry Version rejection through production Result Consumer",
+        "N18 STATIC_RESULT species key/name preservation in Result snapshot",
+        "N20 GL host stops drawing after renderer resource release (Android instrumentation; not run)"
+      ],
+      "local_gate": "Targeted Gradle tests were not run locally because the Gradle Java client could not resolve remote build plugins. Exact-source Android CI 47019056253 passed all-module JVM tests on 5eb; new N16/N18/N20 tests at aff952 await exact-source CI.",
+      "source_sha": "5eb88060e88cd652c84f6d481201acba4841c0a3"
     }
   },
   "execution_v2": {
@@ -3105,22 +3146,35 @@
         "gate_id": "API36_AVD_RESOURCE_GATE",
         "symptom_key": "EFFECTIVE_HEAP_AOSP_NORMALIZATION_MISCLASSIFIED",
         "task_id": "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2"
+      },
+      "a1b24b066cc5590a3740": {
+        "closed": false,
+        "failures": [
+          {
+            "evidence": "GitHub Admission Run 47019056238 failed on exact head 5eb88060e88cd652c84f6d481201acba4841c0a3 at its single admission step. Log download returned Forbidden. Local validate_control_plane_admission.py reproduced WORK_EXECUTION_STATE_VALIDATION failure: code or contract changes after source_sha require revalidation for .github/workflows/android.yml, FishSubjectResult.kt, RecognitionSubjectAttemptRunner.kt, and RecognitionSubjectFailureCauseTest.kt; Registry, Feature Matrix, Phase/Task, Unified Contract, and Project Master passed.",
+            "hypothesis": "The exact-head Admission failure comes from WES source_sha still pointing to the registration checkpoint after the code commit, so current-source provenance validation rejects the four changed source paths.",
+            "source_sha": "5eb88060e88cd652c84f6d481201acba4841c0a3"
+          }
+        ],
+        "gate_id": "V1_4_EXACT_HEAD_CONTROL_PLANE_ADMISSION",
+        "symptom_key": "WES_SOURCE_SHA_LAGS_PRODUCT_COMMIT",
+        "task_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4"
       }
     },
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "After exact-head Main Admission passes on the V1.4 registration checkpoint, audit all 12 inherited P0 findings against current Main and product source 94a26d6b. Reuse verified fixes and exact-SHA tests; identify the first missing causal edge and run failure_gate.py check before any repair. Keep B010/B011 target-only while independent work proceeds.",
+  "next_action": "After source state is synchronized, rerun full Control Plane Admission on current Main; finish the exact-source Android CI and V1.4 artifact/readback, then continue runtime gates. The API36 dispatch still requires GitHub sign-in in shared Chrome and must use run_recognition_result_handoff=true; B010 replay stays blocked until original inputs are restored.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
   "requested_task_title": "Work P0 V1.4｜真实识别生产链路恢复 × Mask/FishPath 因果闭环 × Result 端到端执行 × APK 交付",
   "schema_version": "1.0",
-  "source_sha": "048314af6a4c56d4685fe90b352a83dfad4df8d2",
-  "stage": "V1_4_REGISTERED_ADMISSION_PENDING",
+  "source_sha": "aff952a120c1b668ea8b4b1575fb888d7eb0955a",
+  "stage": "V1_4_REPORT_AWARE_EXACT_SOURCE_ADMISSION_CI_PENDING_RUNTIME_GATES_OPEN",
   "state_update": {
-    "last_updated_at": "2026-12-03T01:54:41Z",
-    "note": "Registered the V1.4 child task and exact source/evidence checkpoint on Main. V1.3 remains preserved as the P6/RUNNING parent; Goal V1.0 remains ACTIVE. The new static control-plane revision is 048314af6a4c56d4685fe90b352a83dfad4df8d2; exact-head Admission is pending before source audit or product changes.",
+    "last_updated_at": "2026-12-03T03:13:44Z",
+    "note": "V1.4 registration Admission passed at 4ecae86a54a422fca19093d3d6d3e1dce122acc2 (Run 47015917850). Audited all 12 inherited P0 items and pushed the additive SlimSAM failure-cause fix plus V1.4 artifact naming at product source 5eb88060e88cd652c84f6d481201acba4841c0a3. Regression-test source aff952a120c1b668ea8b4b1575fb888d7eb0955a adds N16/N18/N20 coverage. Initial exact-source Admission Run 47019056238 failed because WES.source_sha still named the registration checkpoint; Work V2 failure id a1b24b066cc5590a3740 records the reproduced stale-source cause. Current WES source_sha and Project Master execution baseline point to latest test source aff952, whose parent product implementation is 5eb. Fresh exact-head Admission and report-aware Android CI with V1.4 Delivery ZIP upload/readback are pending. Android CI Run 47019056253 passed build/test/compile at 5eb but skipped API36 and delivery/readback. V1.3 remains P6/RUNNING, Goal V1.0 remains ACTIVE, B010 OPEN, B011 AUTH_REQUIRED; no runtime PASS is inferred.",
     "p0_v1_1_final_snapshot": {
       "admission": "CONTROL_PLANE_ADMISSION=PASS on exact Main checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; the finalized release state checkpoint d17b180b486fa14dc45b92be889b1edb77158ac8 also passed local six-layer admission and GitHub Actions run 46494011760. The full-flow integration gate remains blocked.",
       "base_sha": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",
