@@ -65,6 +65,149 @@ def sha256_file(path: Path) -> tuple[str, int]:
     return digest.hexdigest(), size
 
 
+def reassemble_chunk_manifest(
+    manifest_path: Path,
+    destination: Path,
+    source_sha: str,
+    ci_run_id: str,
+    artifact_id: str,
+) -> dict[str, Any]:
+    """Reassemble Library-exported chunks only after per-chunk and archive checks."""
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise WorkBlocked("artifact_chunk_manifest", f"Chunk manifest could not be read: {type(exc).__name__}") from None
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
+        raise WorkBlocked("artifact_chunk_manifest", "Chunk manifest schema_version must be 1")
+    identity = manifest.get("artifact")
+    if not isinstance(identity, dict):
+        raise WorkBlocked("artifact_chunk_manifest", "Chunk manifest has no artifact identity object")
+    expected_identity = {
+        "repository": DEFAULT_REPOSITORY,
+        "source_sha": source_sha,
+        "ci_run_id": ci_run_id,
+        "artifact_id": artifact_id,
+    }
+    if any(identity.get(key) != value for key, value in expected_identity.items()):
+        raise WorkBlocked("artifact_chunk_identity", "Chunk manifest repository, source SHA, run ID, or artifact ID does not match the locked V1.4 candidate")
+    archive_sha = identity.get("archive_sha256")
+    archive_bytes = identity.get("archive_size_bytes")
+    chunks = manifest.get("chunks")
+    if not HEX_SHA256.fullmatch(str(archive_sha or "")) or type(archive_bytes) is not int or not 0 < archive_bytes <= MAX_ARTIFACT_BYTES:
+        raise WorkBlocked("artifact_chunk_manifest", "Chunk manifest archive hash or size is invalid")
+    if not isinstance(chunks, list) or not chunks or len(chunks) > 100_000:
+        raise WorkBlocked("artifact_chunk_manifest", "Chunk manifest must contain 1 to 100000 ordered chunk entries")
+
+    base = manifest_path.resolve().parent
+    if any(not isinstance(row, dict) or type(row.get("index")) is not int for row in chunks):
+        raise WorkBlocked("artifact_chunk_manifest", "Every chunk entry must have an integer index")
+    ordered = sorted(chunks, key=lambda item: item["index"])
+    if [row["index"] for row in ordered] != list(range(len(chunks))):
+        raise WorkBlocked("artifact_chunk_manifest", "Chunk indexes must be unique, contiguous, and start at zero")
+    total_declared = 0
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    whole_digest = hashlib.sha256()
+    written = 0
+    try:
+        with destination.open("wb") as output:
+            for row in ordered:
+                if not isinstance(row, dict):
+                    raise WorkBlocked("artifact_chunk_manifest", "Chunk entry must be a JSON object")
+                relative_text = row.get("path")
+                size_expected = row.get("size_bytes")
+                sha_expected = row.get("sha256")
+                if not isinstance(relative_text, str) or "\\" in relative_text:
+                    raise WorkBlocked("artifact_chunk_manifest", "Chunk path must be a relative POSIX path")
+                relative = PurePosixPath(relative_text)
+                if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+                    raise WorkBlocked("artifact_chunk_manifest", "Chunk path escapes the manifest directory")
+                chunk_path = base.joinpath(*relative.parts)
+                if chunk_path.is_symlink() or not chunk_path.is_file() or not chunk_path.resolve().is_relative_to(base):
+                    raise WorkBlocked("artifact_chunk_missing", f"Chunk {row.get('index')} is missing or outside the manifest directory")
+                if type(size_expected) is not int or size_expected <= 0 or not HEX_SHA256.fullmatch(str(sha_expected or "")):
+                    raise WorkBlocked("artifact_chunk_manifest", f"Chunk {row.get('index')} has an invalid size or SHA-256")
+                total_declared += size_expected
+                if total_declared > MAX_ARTIFACT_BYTES:
+                    raise WorkBlocked("artifact_size", "Chunked artifact exceeds the 2 GiB client limit")
+                chunk_digest = hashlib.sha256()
+                chunk_bytes = 0
+                with chunk_path.open("rb") as source:
+                    while True:
+                        block = source.read(1024 * 1024)
+                        if not block:
+                            break
+                        chunk_digest.update(block)
+                        whole_digest.update(block)
+                        chunk_bytes += len(block)
+                        written += len(block)
+                        output.write(block)
+                if chunk_bytes != size_expected or chunk_digest.hexdigest() != sha_expected:
+                    raise WorkBlocked("artifact_chunk_integrity", f"Chunk {row['index']} failed its size or SHA-256 check")
+        if total_declared != archive_bytes or written != archive_bytes or whole_digest.hexdigest() != archive_sha:
+            raise WorkBlocked("artifact_integrity", "Reassembled archive failed its declared size or SHA-256 check")
+    except OSError as exc:
+        raise WorkBlocked("artifact_chunk_read", f"Chunk materialization failed: {type(exc).__name__}") from None
+    return {"archive_sha256": archive_sha, "archive_bytes": archive_bytes, "chunk_count": len(chunks)}
+
+
+def validate_artifact_metadata(
+    payload: dict[str, Any], source_sha: str, ci_run_id: str, artifact_id: str,
+) -> dict[str, Any]:
+    """Bind a local ZIP or chunk set to GitHub's artifact/run metadata."""
+    workflow_run = payload.get("workflow_run")
+    digest = payload.get("digest")
+    size = payload.get("size_in_bytes")
+    expected_name_prefix = f"YuJian-runtime-apks-{source_sha}-"
+    if (
+        str(payload.get("id")) != str(artifact_id)
+        or not isinstance(workflow_run, dict)
+        or str(workflow_run.get("id")) != str(ci_run_id)
+        or workflow_run.get("head_sha") != source_sha
+        or not str(payload.get("name", "")).startswith(expected_name_prefix)
+        or payload.get("expired") is not False
+        or type(size) is not int
+        or not 0 < size <= MAX_ARTIFACT_BYTES
+    ):
+        raise WorkBlocked("artifact_metadata_identity", "GitHub artifact metadata does not match the locked run, source SHA, ID, and expected V1.4 artifact name")
+    match = re.fullmatch(r"sha256:([0-9a-f]{64})", str(digest or ""))
+    if not match:
+        raise WorkBlocked("artifact_metadata_digest", "GitHub artifact metadata has no valid SHA-256 digest")
+    return {"name": payload["name"], "archive_sha256": match.group(1), "archive_bytes": size}
+
+
+def fetch_artifact_metadata(source_sha: str, ci_run_id: str, artifact_id: str, token: str) -> dict[str, Any]:
+    api_url = f"https://api.github.com/repos/{DEFAULT_REPOSITORY}/actions/artifacts/{artifact_id}"
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, request, response, code, message, headers, new_url):
+            return None
+
+    request = urllib.request.Request(
+        api_url,
+        headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "X-GitHub-Api-Version": "2022-11-28"},
+    )
+    try:
+        with urllib.request.build_opener(NoRedirect).open(request, timeout=30) as response:
+            if response.status != 200:
+                raise WorkBlocked("artifact_metadata", f"GitHub artifact metadata returned HTTP {response.status}")
+            payload = json.loads(response.read(128 * 1024))
+    except urllib.error.HTTPError as exc:
+        raise WorkBlocked("artifact_metadata", f"GitHub artifact metadata returned HTTP {exc.code}") from None
+    except urllib.error.URLError as exc:
+        raise WorkBlocked("artifact_metadata", f"GitHub artifact metadata request failed: {type(exc.reason).__name__}") from None
+    except json.JSONDecodeError:
+        raise WorkBlocked("artifact_metadata", "GitHub artifact metadata response was not JSON") from None
+    if not isinstance(payload, dict):
+        raise WorkBlocked("artifact_metadata", "GitHub artifact metadata response was not an object")
+    return validate_artifact_metadata(payload, source_sha, ci_run_id, artifact_id)
+
+
+def verify_archive_against_metadata(path: Path, metadata: dict[str, Any]) -> None:
+    digest, size = sha256_file(path)
+    if digest != metadata["archive_sha256"] or size != metadata["archive_bytes"]:
+        raise WorkBlocked("artifact_metadata_integrity", "Local artifact ZIP does not match GitHub's recorded artifact digest and size")
+
+
 def _artifact_redirect(artifact_id: str, repository: str, token: str) -> str:
     api_url = f"https://api.github.com/repos/{repository}/actions/artifacts/{artifact_id}/zip"
 
@@ -124,6 +267,9 @@ def extract_verified_pair(archive_path: Path, source_sha: str, destination: Path
     if not HEX_SOURCE_SHA.fullmatch(source_sha):
         raise WorkBlocked("source_lock", "source_sha must be a full lowercase Git commit SHA")
     try:
+        archive_sha, archive_bytes = sha256_file(archive_path)
+        if archive_bytes <= 0 or archive_bytes > MAX_ARTIFACT_BYTES:
+            raise WorkBlocked("artifact_size", "Actions artifact ZIP has an invalid size")
         with zipfile.ZipFile(archive_path) as artifact:
             if artifact.testzip() is not None:
                 raise WorkBlocked("artifact_integrity", "GitHub Actions artifact ZIP failed CRC validation")
@@ -146,7 +292,7 @@ def extract_verified_pair(archive_path: Path, source_sha: str, destination: Path
             contract = json.loads(artifact.read(members["model_release_contract.json"][0]))
             if contract.get("build_sha") != source_sha:
                 raise WorkBlocked("artifact_source", "Model release contract build_sha does not match the locked source_sha")
-            pair: dict[str, Any] = {"source_sha": source_sha}
+            pair: dict[str, Any] = {"source_sha": source_sha, "archive_sha256": archive_sha, "archive_bytes": archive_bytes}
             for name, label in (("app-debug.apk", "app"), ("app-debug-androidTest.apk", "test")):
                 info = members[name][0]
                 if info.file_size <= 0 or info.file_size > MAX_APK_BYTES:
@@ -278,6 +424,8 @@ def _load_or_create_checkpoint(path: Path, pair: dict[str, Any], args: argparse.
         "source_sha": args.source_sha,
         "ci_run_id": args.ci_run_id,
         "artifact_id": args.artifact_id,
+        "artifact_zip_sha256": pair["archive_sha256"],
+        "artifact_zip_bytes": pair["archive_bytes"],
         "app_sha256": pair["app_sha256"],
         "app_bytes": pair["app_bytes"],
         "test_sha256": pair["test_sha256"],
@@ -432,17 +580,34 @@ def _validate_passing_production_trace(result: dict[str, Any]) -> None:
 def run_work(args: argparse.Namespace) -> dict[str, Any]:
     root = Path(__file__).resolve().parents[2]
     checkpoint_path = Path(args.checkpoint) if args.checkpoint else root / "work" / "qa_runner_api36_job.json"
-    github_token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
-    if not github_token:
-        raise WorkBlocked("artifact_authentication", "GH_TOKEN/GITHUB_TOKEN is not injected into this Work session")
     if not HEX_SOURCE_SHA.fullmatch(args.source_sha):
         raise WorkBlocked("source_lock", "source_sha must be a full lowercase Git commit SHA")
+    github_token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if not github_token:
+        raise WorkBlocked("artifact_authentication", "GH_TOKEN/GITHUB_TOKEN is not injected for exact Actions artifact metadata verification")
+    artifact_metadata = fetch_artifact_metadata(args.source_sha, args.ci_run_id, args.artifact_id, github_token)
     pair: dict[str, Any]
     with tempfile.TemporaryDirectory(prefix="yujian-v14-api36-") as temporary:
         temp = Path(temporary)
         artifact_path = temp / "actions-artifact.zip"
-        download_artifact_zip(args.artifact_id, DEFAULT_REPOSITORY, github_token, artifact_path)
+        artifact_origin = "github_actions"
+        chunk_info: dict[str, Any] | None = None
+        if args.artifact_zip:
+            artifact_path = Path(args.artifact_zip).expanduser().resolve()
+            if not artifact_path.is_file():
+                raise WorkBlocked("artifact_local_input", "--artifact-zip must point to an existing local ZIP file")
+            artifact_origin = "local_zip"
+        elif args.chunk_manifest:
+            manifest_path = Path(args.chunk_manifest).expanduser().resolve()
+            chunk_info = reassemble_chunk_manifest(manifest_path, artifact_path, args.source_sha, args.ci_run_id, args.artifact_id)
+            artifact_origin = "library_chunks"
+        else:
+            download_artifact_zip(args.artifact_id, DEFAULT_REPOSITORY, github_token, artifact_path)
+        verify_archive_against_metadata(artifact_path, artifact_metadata)
         pair = extract_verified_pair(artifact_path, args.source_sha, temp)
+        pair["artifact_origin"] = artifact_origin
+        if chunk_info is not None and (pair["archive_sha256"], pair["archive_bytes"]) != (chunk_info["archive_sha256"], chunk_info["archive_bytes"]):
+            raise WorkBlocked("artifact_integrity", "Chunk manifest and verified archive metadata disagree")
 
         token = os.environ.get("QA_RUNNER_TOKEN")
         if not token:
@@ -453,6 +618,9 @@ def run_work(args: argparse.Namespace) -> dict[str, Any]:
                     "source_sha": args.source_sha,
                     "ci_run_id": args.ci_run_id,
                     "artifact_id": args.artifact_id,
+                    "artifact_origin": artifact_origin,
+                    "artifact_zip_sha256": pair["archive_sha256"],
+                    "artifact_zip_bytes": pair["archive_bytes"],
                     "app_sha256": pair["app_sha256"],
                     "app_bytes": pair["app_bytes"],
                     "test_sha256": pair["test_sha256"],
@@ -475,6 +643,8 @@ def run_work(args: argparse.Namespace) -> dict[str, Any]:
             "source_sha": args.source_sha,
             "ci_run_id": args.ci_run_id,
             "artifact_id": args.artifact_id,
+            "artifact_zip_sha256": pair["archive_sha256"],
+            "artifact_zip_bytes": pair["archive_bytes"],
             "app_sha256": pair["app_sha256"],
             "app_bytes": pair["app_bytes"],
             "test_sha256": pair["test_sha256"],
@@ -572,6 +742,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--source-sha", default=DEFAULT_SOURCE_SHA)
     parser.add_argument("--ci-run-id", default=DEFAULT_CI_RUN_ID)
     parser.add_argument("--artifact-id", default=DEFAULT_ARTIFACT_ID)
+    artifact_input = parser.add_mutually_exclusive_group()
+    artifact_input.add_argument("--artifact-zip", help="Use an existing local Actions artifact ZIP; embedded provenance and APK hashes remain mandatory")
+    artifact_input.add_argument("--chunk-manifest", help="Reassemble locally available Library chunks from a verified JSON manifest")
     parser.add_argument("--checkpoint")
     parser.add_argument("--poll-only", action="store_true", help="Query the stored Job ID without downloading, uploading, or starting a Job")
     return parser.parse_args(argv)
