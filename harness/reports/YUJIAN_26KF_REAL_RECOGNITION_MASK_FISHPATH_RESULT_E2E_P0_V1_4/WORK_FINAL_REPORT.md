@@ -1,4 +1,17 @@
-# V1.4 Work Final Report — R1.1
+# V1.4 Work Status — R1.2
+
+Task: `YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4`
+Parent V1.3 remains P6 / RUNNING; Goal V1.0 remains ACTIVE.
+
+## R1.2 result
+
+The first unpassed execution prerequisite is P0-01: this Work has no existing GCP outbound identity, GCP credentials, SSH agent, SSH config or SSH key candidates. No VM management connection or mutation was attempted. The ordered current-runtime network recheck also failed at P0-02: `proxy:8099/status` reports Tailscale disabled; the required `proxy:8088` TCP connection was refused before HTTP CONNECT. `/health` returned HTTP `000` at curl exit 7; TLS was not reached. `QA_RUNNER_TOKEN` is missing, so no Bearer request was made. Runner activation, API36 discovery and AndroidTest were not run. There is no Job ID or Evidence ZIP, and no product failure was observed.
+
+The supplied successful historical Gate is not present in the current Cloud diagnostics index. The checked QA Platform R1.2 report records a prior Tailscale `Running/routing_ready=true` state but TCP CONNECT and HTTPS health returned 503; that report does not establish TLS/Bearer/device success. No Tailscale, ACL, firewall, Vault binding, token, VM, APK or product change was made in R1.2.
+
+**Minimum resume condition:** run this Work with its previously successful existing Tailscale/Vault runtime profile and expose the already-authorized VM management identity through its existing secure path. Do not create a new identity, reconfigure Tailscale, change ACL/firewall, rebind or rotate the Token, or request new network permissions. Then recheck P0-01/P0-02 before any VM or Job action.
+
+# V1.4 Work Status — R1.1
 
 Task: `YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4`
 Parent V1.3 remains P6 / RUNNING; Goal V1.0 remains ACTIVE.

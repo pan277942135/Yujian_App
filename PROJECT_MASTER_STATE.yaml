@@ -146,7 +146,18 @@ runtime_gates:
     runner_upgrade: NOT_PERFORMED_NO_VM_ROUTE_OR_IDENTITY
     runner_previous_diagnostic: User-provided prior diagnostic says current/process 0.1.2; health says 0.1.0.
     runner_current_version_live_readback: NOT_OBSERVED
-    runner_route_preflight: PROXY_CONNECT_403_BEFORE_TLS
+    r1_2_p0_01_management_identity: BLOCKED_NO_EXISTING_SSH_OR_GCP_IDENTITY_AVAILABLE_IN_WORK
+    r1_2_gcloud_cli: NOT_INSTALLED
+    r1_2_ssh_agent: NOT_CONFIGURED
+    r1_2_ssh_config_or_key_candidates: NOT_FOUND_IN_HOME_SSH
+    r1_2_gcp_credentials_file: NOT_BOUND
+    r1_2_cloud_outbound_identities: NONE
+    r1_2_p0_02_tailscale_status: DISABLED_ROUTING_READY_NOT_REPORTED
+    r1_2_p0_02_proxy_8088: CONNECTION_REFUSED_BEFORE_HTTP_CONNECT
+    r1_2_p0_02_tls_http: NOT_REACHED_HTTP_000
+    r1_2_p0_03_token: TOKEN_MISSING_AUTH_NOT_ATTEMPTED
+    r1_2_p0_04_to_p0_06: NOT_RUN_AFTER_INFRASTRUCTURE_BLOCK
+    runner_route_preflight: R1_1_CONNECT_403; R1_2_PROXY_8088_CONNECTION_REFUSED_BEFORE_CONNECT
     runner_token_binding: NOT_PRESENT; QA_RUNNER_TOKEN is not in the selected Cloud environment.
     runner_vm_deployment_identity: NOT_AVAILABLE_NO_OUTBOUND_IDENTITY_GCLOUD_OR_SSH_KEY
     test_method: com.yujian.ai.RecognitionResultHandoffProductionNavigationTest#hostedApi36HomePickerAutoRecognitionCompletesResultHandoff
@@ -155,9 +166,13 @@ runtime_gates:
     device_discovery: NOT_RUN
     result_json: NONE
     evidence_zip: NONE
-    current_evidence: harness/reports/YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4/API36_ARTIFACT_HANDOFF_2026-12-03_R1_1.json
-    status: BLOCKED_RUNNER_ACTIVATION_AND_AUTHENTICATED_DEVICE_PREFLIGHT
-    next_action: Attach the existing VM management route, Runner HTTPS 8443 route and current QA_RUNNER_TOKEN Vault binding to this Work without exposing the Token or broadening egress; then activate 0.1.3, verify health/job API/device, and submit the fixed test using the validated original pair.
+    current_evidence: harness/reports/YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4/API36_RUNNER_INFRA_PREFLIGHT_2026-12-03_R1_2.json
+    r1_2_first_unpassed_gate: P0-01_VM_MANAGEMENT_IDENTITY_RECOVERY
+    r1_2_p0_02: BLOCKED_TAILSCALE_DISABLED_AND_PROXY_8088_CONNECTION_REFUSED
+    r1_2_p0_03: TOKEN_MISSING_NO_AUTH_REQUEST
+    r1_2_later_gates: P0_04_TO_P0_06_NOT_RUN
+    status: BLOCKED_P0_01_MANAGEMENT_IDENTITY_AND_P0_02_NETWORK
+    next_action: Resume this Work on the existing runtime profile that already provides the approved Tailscale proxy and Vault binding, and expose the already-authorized VM management identity through its existing secure path. Do not recreate Tailscale, change ACL/firewall, rebind or rotate the Token, or request new network permissions. Re-run P0-01/P0-02 and continue only after they pass.
   v1_3_parent_exact_head:
     sha: "5e3da1cf55ad8dd329dbd52ca24955db196b9cae"
     admission: "Full local Control Plane Admission PASS at state checkpoint 5e3da1cf55ad; remote C6 Admission Run 46742914074 failed only stale WORK_EXECUTION_STATE.source_sha and the issue is locally FIX_VERIFIED. C8 Admission Run 46748237066 is separately recorded under v1_3_exact_head_artifacts."
@@ -424,7 +439,7 @@ current_work:
   exact_head: 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5
   product_source_sha: 5eb88060e88cd652c84f6d481201acba4841c0a3
   status: BLOCKED
-  stage: V1_4_ORIGINAL_APK_PAIR_VERIFIED_RUNNER_013_ACTIVATION_BLOCKED
+  stage: V1_4_R1_2_P0_01_02_INFRA_PREFLIGHT_BLOCKED
   requested_task_id: YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4
   requested_task_title: Work P0 V1.4｜真实识别生产链路恢复 × Mask/FishPath 因果闭环 × Result 端到端执行
     × APK 交付
@@ -438,24 +453,23 @@ current_work:
     required run_recognition_result_handoff=true UI dispatch has not been submitted.
     V1.4 runtime must bind to its actual product source SHA; runner availability is
     unconfirmed.'
-  - 'API36_QA_RUNNER_ACTIVATION_BLOCKED: The original Artifact 15682369566 is now recovered
-    from the supplied Sediment Library IDs. Manifest, all 12 chunk sizes/SHA256s, ZIP CRC,
-    200666715-byte reassembly and whole-ZIP SHA256 pass; App APK is 200151991 bytes /
-    125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce and AndroidTest APK
-    is 4664613 bytes / a49bf6f3af3ce2a94ad410da2251b2630d83ab6862c9e0505202f916e1eb5da8.
-    model_release_contract.build_sha matches the frozen source. The 0.1.3 package is
-    checksum-verified but not deployed. HTTPS 8443 health probe returned proxy CONNECT 403
-    before TLS; the current Cloud environment has no VM outbound identity or QA_RUNNER_TOKEN
-    Vault binding/reference. No auth/device request, VM action or Job occurred; no broader
-    host egress, Blob, firewall, ACL or Token action was taken.'
+  - 'API36_QA_RUNNER_P0_01_P0_02_BLOCKED: At 2026-12-03T09:01:29Z, current Cloud status had no
+    outbound identity; gcloud and GOOGLE_APPLICATION_CREDENTIALS were absent; SSH client
+    existed but SSH_AUTH_SOCK, ~/.ssh configuration, and conventional private-key files
+    were absent. No VM management connection or mutation was attempted. Work stopped at
+    P0-01. At P0-02, proxy:8099/status reported Tailscale disabled and the exact
+    proxy:8088 connection was refused in both sandbox and outer execution; CONNECT, TLS,
+    health, and Bearer were not reached. QA_RUNNER_TOKEN is absent; no auth call was made.
+    P0-04 to P0-06 remain NOT_RUN. The original Artifact and same-build pair remain
+    verified in R1.1; Runner 0.1.3 is not activated and no Job exists.'
   next_action: >-
-    Expose this existing Work to the already-authorized VM management path and existing
-    Runner over HTTPS 8443, with the pre-existing QA_RUNNER_TOKEN securely bound through
-    its Vault reference (do not send the secret value). Then preserve the 0.1.2 rollback
-    link, activate 0.1.3, confirm live /health version and fixed Job API, verify authenticated
-    API36 device discovery, and run the fixed AndroidTest using the verified Library
-    chunk manifest. Do not download GitHub Blob, widen egress, change firewall/Tailscale
-    ACL, rotate the Token, or substitute a rebuilt pair.
+    Restore the previously successful Yujian_App runtime profile with its existing
+    Tailscale proxy/Vault binding, and make the already-authorized VM management identity
+    available through its existing secure route. Do not send key or Token material in chat.
+    Retest the proxy:8088 /health path with TLS verification and confirm QA_RUNNER_TOKEN
+    presence before Bearer/device checks. Do not request new network permissions, recreate
+    Tailscale, edit ACL/firewall, rebind/rotate the Token, rebuild the APKs, or create a Job
+    before the prerequisite gates pass.
   parent_task_snapshot:
     id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
     phase: P6
@@ -867,27 +881,34 @@ next_actions:
 - id: V1_4_API36_RUNNER_ACCESS_05
   owner: Product Owner
   status: READY
-  action: Make the already-authorized VM management path, the existing Runner HTTPS 8443
-    route, and the current QA_RUNNER_TOKEN Vault binding available to this Work without
-    sending the Token value, adding a host-wide egress rule, or changing public firewall/Tailscale ACL.
+  action: Reopen this Work with the previously successful existing Yujian_App runtime
+    profile (Tailscale proxy and Vault binding) and its already-authorized VM management
+    identity. Do not create identities, send key material in chat, reconfigure Tailscale,
+    change ACL/firewall, or request new network permissions. Resume by rechecking P0-01 and
+    P0-02 before any Runner mutation.
 completion_rules:
 - Complete applicable deterministic cross-layer tests before final APK packaging.
 - Separate LOGIC_PASS, EMULATOR_PASS, EXACT_HEAD_CI_PASS and DEVICE_QA_PASS.
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-12-03T08:32:29Z'
+  last_updated_at: '2026-12-03T09:01:29Z'
   note: >-
     V1.4 R1.1 successfully recovered original Artifact 15682369566 via the supplied Sediment
     Library IDs. Manifest digest, all 12 chunk hashes/sizes, reassembly SHA256/size/CRC,
     App/Test APK hashes and sizes, embedded SHA256SUMS and model_release_contract.build_sha
     all match the frozen 3f45dac candidate; GitHub API confirms the artifact is unexpired.
-    Runner 0.1.3 package checksums pass, but no VM route/management identity or QA token
-    binding is present in the selected Cloud environment. HTTPS 8443 probe failed proxy
-    CONNECT 403 before TLS, so no auth, device discovery, live version, or Job was attempted.
-    Work is BLOCKED only at Runner activation/connectivity/auth preflight. R2 stays a
+    Runner 0.1.3 package checksums pass, but current R1.2 P0-01 has no GCP/SSH management
+    identity. The current P0-02 recheck found proxy-side Tailscale disabled and proxy:8088
+    connection refused before CONNECT; TLS/health/auth were not reached. QA_RUNNER_TOKEN
+    is absent, so no Bearer/API request was made. The named historical Tailscale Gate was
+    not available in the current diagnostics index; the checked QA Platform R1.2 report
+    records Tailscale Running/routing-ready but endpoint CONNECT/health 503, not a full
+    end-to-end pass. No network/Vault/ACL/VM change was made. R2 stays a
     historical V1.3 record. Goal V1.0 remains ACTIVE; B010/B011 and remaining device gates
-    stay open. Read-only /health was rechecked at 08:32:29Z and still failed CONNECT 403 before TLS; Tailscale, Runner hostname grant, and QA token binding remain absent. No Blob download, broader egress, firewall/Tailscale ACL, Token or VM change.
+    stay open. R1.1's earlier health probe remains historical and is not treated as this
+    R1.2 check. No Blob
+    download, network/Vault change, firewall/Tailscale ACL, Token or VM change.
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad

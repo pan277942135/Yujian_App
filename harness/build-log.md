@@ -941,3 +941,9 @@
 
 - Repeated unauthenticated `GET https://ai-orb-qa-runner.taild037a8.ts.net:8443/health`; curl exit 56 / HTTP `000`, proxy CONNECT 403 before TLS. Current Cloud network snapshot confirms Tailscale and automatic access disabled and no allowed Runner hostname. `QA_RUNNER_TOKEN` is absent; no credential was sent.
 - No route, VM, token, APK, or test state changed. Runner activation and API36 preflight remain blocked; fixed Job ID is `NOT_CREATED`.
+
+## 2026-12-03T09:01:29Z — V1.4 R1.2 existing-runtime recheck stopped at infrastructure gates
+
+- Read current Cloud status and diagnostics index: observations are current, but the named `QA_RUNNER_TAILSCALE_CONNECTIVITY_GATE_R1` record is not available (`history_status=not_found`, no diagnostic records). The checked QA Platform P0-02 R1.2 report records Tailscale `Running/routing_ready=true` but TCP CONNECT/HTTPS health 503, not verified TLS/Bearer/device success.
+- Current `proxy:8099/status` reports Tailscale `disabled`; `routing_ready` is not reported. The explicit `http://proxy:8088` TCP connection was refused in both the command sandbox and the approved outer-executor retry. Fixed HTTPS `/health` therefore ended at curl exit 7 / HTTP `000` before CONNECT; TLS and health JSON were not reached. No local DNS conclusion was used.
+- Current Work has no VM management identity: Cloud outbound identities are empty; `gcloud`, GCP credentials, SSH agent, `~/.ssh` config and key candidates are absent. `QA_RUNNER_TOKEN` is missing. No authentication API, VM, Runner, APK, Tailscale, Vault, ACL or firewall operation was performed. P0-01/P0-02 are blocked; P0-04 to P0-06 are not run. The R1.1-verified original APK pair remains untouched.

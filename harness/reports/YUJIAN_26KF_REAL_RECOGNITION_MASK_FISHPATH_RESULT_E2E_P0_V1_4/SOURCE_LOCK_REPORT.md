@@ -22,7 +22,7 @@ Android CI Run 47019056253 completed successfully on exact product source 5eb. T
 
 The shared GitHub Actions page showed Sign in on 2026-12-03. No API36 physical UI dispatch was submitted. B010 historical originals are still missing. Preserve V1.3 P6/RUNNING and Goal V1.0 ACTIVE.
 
-## Current API36 handoff lock — 2026-12-03
+## Historical API36 handoff checkpoint before Library transfer — 2026-12-03
 
 The Work-side local artifact input, chunk reassembly, identity checks and idempotent reconnect behavior are implemented at Main commit `1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5`; targeted checks passed 11/11. Exact-head Admission Run `47051101244` and Android CI Run `47051101230` passed for that Work client commit. The candidate under test remains the original same-run App/Test pair from source `3f45dac423947120a12709df9d41a11f01f456fe`, CI Run `47026650336`, Artifact `15682369566`; no newer build was substituted.
 
@@ -35,3 +35,7 @@ A current unauthenticated Runner health probe to HTTPS 8443 returned proxy CONNE
 GitHub API re-read confirmed Artifact 15682369566 is unexpired and bound to Run 47026650336, Main source `3f45dac423947120a12709df9d41a11f01f456fe`, name `YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe-MODEL_CROP_M1_v0.2`, ZIP digest `89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22`, and 200666715 bytes. Sediment Manifest and all 12 listed chunk IDs were read; every chunk index, byte count and SHA256 passed, as did whole-ZIP SHA256 and CRC. App/Test hashes and byte sizes were recalculated from the same ZIP and match its embedded SHA256SUMS. `model_release_contract.build_sha` matches the locked source. No Blob request or build substitution occurred.
 
 Runner 0.1.3 package hashes pass the QA Platform checksum manifest. Live activation remains blocked at proxy CONNECT 403 before TLS; the current Cloud environment has no VM management identity or QA token binding. The fixed AndroidTest command was not invoked. See `API36_ARTIFACT_HANDOFF_2026-12-03_R1_1.json`.
+
+## R1.2 current infrastructure gate — 2026-12-03
+
+The current Cloud Work still has no VM management identity. Current proxy status reports Tailscale disabled; the explicit `proxy:8088` TCP connect is refused before CONNECT and TLS. `QA_RUNNER_TOKEN` is missing, so Bearer authentication is not attempted. No Tailscale/Vault configuration or VM was changed. R1.2 stops before Runner deployment and Job creation. See `API36_RUNNER_INFRA_PREFLIGHT_2026-12-03_R1_2.json`.

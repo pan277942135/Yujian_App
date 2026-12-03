@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-03T09:01:29Z",
+  "work_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
+  "repository": "pan277942135/Yujian_App",
+  "app_main_checkpoint": "ca91a269e9c21e0c6e5969b43b8de71191e006ff",
+  "scope": "R1.2 existing infrastructure recheck only; no APK extraction, build, Runner deployment, authentication API, or Job submission.",
+  "historical_network_evidence": {
+    "user_named_gate": "QA_RUNNER_TAILSCALE_CONNECTIVITY_GATE_R1",
+    "user_reported_previous_result": "Tailscale Running/routing_ready, CONNECT 200, TLS 1.3, HTTPS health 200, Bearer PASS, device/emulator API 200",
+    "named_gate_report_found_in_current_workspace_or_cloud_diagnostics": false,
+    "cloud_diagnostics_index": {
+      "history_status": "not_found",
+      "records": 0,
+      "omitted_records": 0
+    },
+    "available_qa_platform_report": "YuJian-Android-QA-Platform/reports/P0-02-R1.2_RUNTIME_EVIDENCE.json",
+    "available_report_result": "Tailscale Running/routing_ready and target route present, but TCP CONNECT to 100.67.72.66:22 and :8443 returned 503 remote connection failure; HTTPS /health returned 503; TLS certificate, API and Bearer were not verified. No VM mutation was attempted."
+  },
+  "current_runtime": {
+    "cloud_status_observations_current": true,
+    "cloud_network_policy_state": "enforced_restricted",
+    "cloud_outbound_identity_count": 0,
+    "cloud_secrets_ready": [
+      "GH_TOKEN"
+    ],
+    "qa_runner_host_in_allowed_hosts": false,
+    "proxy_status_endpoint": "http://proxy:8099/status",
+    "tailscale_state": "disabled",
+    "routing_ready": "NOT_REPORTED_NULL",
+    "target_route_present": "NOT_REPORTED",
+    "specified_proxy": "http://proxy:8088",
+    "specified_proxy_tcp_connect": "CONNECTION_REFUSED",
+    "proxy_recheck_execution": "sandbox and approved outer-executor retry",
+    "health_request": "GET https://ai-orb-qa-runner.taild037a8.ts.net:8443/health with explicit proxy; no Authorization header",
+    "curl_exit_code": 7,
+    "http_status": "000",
+    "http_connect": "NOT_ESTABLISHED_PROXY_TCP_REFUSED",
+    "tls": "NOT_REACHED",
+    "health_json": "NOT_RECEIVED"
+  },
+  "identity_and_secret_inventory": {
+    "gcloud_cli_present": false,
+    "google_application_credentials_present": false,
+    "cloudsdk_config_present": false,
+    "cloud_outbound_identity": "NONE",
+    "ssh_client_present": true,
+    "ssh_agent_socket_present": false,
+    "home_ssh_directory_present": false,
+    "ssh_config_present": false,
+    "ssh_private_key_candidate_count": 0,
+    "private_key_contents_read": false,
+    "qa_runner_token_present": false,
+    "token_value_read_or_printed": false,
+    "authorization_header_sent": false
+  },
+  "gate_results": {
+    "P0_01_vm_management_identity": "BLOCKED_NO_EXISTING_SSH_OR_GCP_IDENTITY_AVAILABLE_IN_CURRENT_WORK",
+    "P0_02_tailscale_https_8443": "BLOCKED_CURRENT_TAILSCALE_DISABLED_AND_PROXY_8088_CONNECTION_REFUSED_BEFORE_CONNECT",
+    "P0_03_vault_token": "TOKEN_MISSING; AUTH_NOT_ATTEMPTED",
+    "P0_04_runner_0_1_3_activation": "NOT_RUN_NO_VM_MANAGEMENT_PATH",
+    "P0_05_api36_device_preflight": "NOT_RUN",
+    "P0_06_fixed_androidtest": "NOT_RUN_JOB_NOT_CREATED"
+  },
+  "runner_state": {
+    "0_1_3_candidate_source_sha": "ae526fa69d797ed12d3dab2d74ae48ca165a8c9d",
+    "0_1_3_candidate_zip_sha256": "790acaf763b38f7d13966d8536fa817ee7b548722246dcddb2a1974c528f651d",
+    "activation_this_attempt": false,
+    "live_version_readback": "NOT_OBSERVED",
+    "last_user_supplied_diagnostic": "current/process 0.1.2; /health 0.1.0",
+    "vm_mutation_attempted": false
+  },
+  "original_apk_pair": {
+    "source_sha": "3f45dac423947120a12709df9d41a11f01f456fe",
+    "artifact_id": "15682369566",
+    "status": "RETAINED_FROM_R1_1_VERIFIED; NOT_REEXTRACTED_OR_REBUILT",
+    "app_sha256": "125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce",
+    "android_test_sha256": "a49bf6f3af3ce2a94ad410da2251b2630d83ab6862c9e0505202f916e1eb5da8"
+  },
+  "test_receipt": {
+    "fixed_method": "com.yujian.ai.RecognitionResultHandoffProductionNavigationTest#hostedApi36HomePickerAutoRecognitionCompletesResultHandoff",
+    "job_id": null,
+    "attempt_id": null,
+    "result": "NOT_STARTED",
+    "evidence_zip": "NOT_GENERATED",
+    "apk_install_receipt": "NOT_GENERATED",
+    "logcat": "NOT_GENERATED",
+    "product_failure": "NONE_OBSERVED_TEST_NOT_STARTED"
+  },
+  "changes_made": {
+    "vm": false,
+    "tailscale_configuration": false,
+    "acl_or_firewall": false,
+    "cloud_network_policy": false,
+    "vault_binding": false,
+    "token_rotation": false,
+    "apk_or_product_source": false
+  },
+  "minimum_resume_condition": "Resume this Work with the already-existing runtime profile that supplies its Tailscale proxy/Vault binding and expose the already-authorized VM management identity through its existing secure path. Do not create identities, reconfigure Tailscale, change ACL/firewall, rebind or rotate the Token, or request new network permissions.",
+  "status": "BLOCKED_P0_01_VM_MANAGEMENT_IDENTITY_AND_P0_02_CURRENT_RUNTIME_TAILSCALE_PROXY"
+}
