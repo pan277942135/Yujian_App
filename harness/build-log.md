@@ -880,3 +880,9 @@
 - Post-push Admission on Main `f625f7ac95cbbf604ddd50a1f66e0f56d4365dda` passed the Registry, Feature Matrix, Phase/Task Machine, Unified Contract, and Project Master layers, then failed Work State provenance because `source_sha` still pointed to `aff952a` before the three newly committed `scripts/qa_runner/` paths.
 - Consulted and checked the existing Work V2 gate `V1_4_EXACT_HEAD_CONTROL_PLANE_ADMISSION / WES_SOURCE_SHA_LAGS_PRODUCT_COMMIT`; it allowed a distinct second remediation (attempt 2/3). The exact failure and hypothesis are recorded in `execution_v2`; the retry budget was not reset.
 - Prepared a state-only recovery checkpoint binding WES and Project Master execution baselines to the already tested Work tooling commit `f625f7ac95cbbf604ddd50a1f66e0f56d4365dda`. It preserves candidate APK source `3f45dac`, Runner commit `ae526fa`, and all blocked/active acceptance states. Exact-Main Admission is pending this checkpoint.
+
+## 2026-12-03T05:16:08Z — Local provenance recovery verified
+
+- The Work V2 issue `a1b24b066cc5590a3740 / WES_SOURCE_SHA_LAGS_PRODUCT_COMMIT` is closed with `FIX_VERIFIED` at attempt 2/3 after rebinding the live baseline to `f625f7ac`; the two distinct failure observations remain in the ledger.
+- Full local `validate_control_plane_admission.py` passed all six layers on the recovery commit candidate `be99b41e9d5c5a0d23f71f1fe9c4dc7c9e392ee3`. This follow-up contains only Project/Work state and build-log updates. No product source, frozen timing, model contract, Goal, B010/B011, or runtime acceptance state was promoted.
+- The state-only follow-up is being fast-forwarded to Main; exact remote-Main Admission will be checked after push.

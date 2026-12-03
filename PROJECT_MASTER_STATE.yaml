@@ -18,7 +18,7 @@ source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
   evidence_status: >-
-    Goal V1.0 remains ACTIVE. V1.3 remains P6/RUNNING as the preserved parent. The V1.4 product fix source is 5eb88060e88cd652c84f6d481201acba4841c0a3 and regression-test source aff952a120c1b668ea8b4b1575fb888d7eb0955a. The first frozen API36 runtime candidate is Main source 3f45dac423947120a12709df9d41a11f01f456fe, CI run 47026650336, artifact 15682369566; App APK SHA/size is verified and AndroidTest APK bytes remain blocked by the GitHub artifact proxy 403. The Work-side API36 client commit is f625f7ac95cbbf604ddd50a1f66e0f56d4365dda; the fixed Runner 0.1.3 candidate is committed at ae526fa69d797ed12d3dab2d74ae48ca165a8c9d and not deployed. A post-push exact-Main Admission exposed a stale source pointer; Work V2 records the second attempt and the state-only recovery checkpoint is pending revalidation. No UI Job, install, or real-photo Result evidence exists. B010 stays OPEN; B011 stays AUTH_REQUIRED.
+    Goal V1.0 remains ACTIVE. V1.3 remains P6/RUNNING as the preserved parent. The V1.4 product fix source is 5eb88060e88cd652c84f6d481201acba4841c0a3 and regression-test source aff952a120c1b668ea8b4b1575fb888d7eb0955a. The first frozen API36 runtime candidate is Main source 3f45dac423947120a12709df9d41a11f01f456fe, CI run 47026650336, artifact 15682369566; App APK SHA/size is verified and AndroidTest APK bytes remain blocked by the GitHub artifact proxy 403. The Work-side API36 client commit is f625f7ac95cbbf604ddd50a1f66e0f56d4365dda; the fixed Runner 0.1.3 candidate is committed at ae526fa69d797ed12d3dab2d74ae48ca165a8c9d and not deployed. A post-push exact-Main Admission exposed a stale source pointer; Work V2 records attempt 2/3 and marks the pointer fix verified after local six-layer Admission passed on recovery checkpoint be99b41e. The state-only follow-up is pending push and exact-Main verification. No UI Job, install, or real-photo Result evidence exists. B010 stays OPEN; B011 stays AUTH_REQUIRED.
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
@@ -89,7 +89,7 @@ recognition_main_journey:
 runtime_gates:
   exact_head:
     sha: "f625f7ac95cbbf604ddd50a1f66e0f56d4365dda"
-    admission: "PENDING_POST_STATE_ONLY_SOURCE_SHA_RECOVERY_CHECKPOINT"
+    admission: "CONTROL_PLANE_ADMISSION_LOCAL_PASS_BE99B41E_REMOTE_PUSH_PENDING"
     exact_head_ci: PENDING_REPORT_AWARE_RUN
     api36_runtime: NOT_RUN
   v1_4_registration:
