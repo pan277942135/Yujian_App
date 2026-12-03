@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-12-03T08:32:29Z",
+  "work_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
+  "candidate": {
+    "repository": "pan277942135/Yujian_App",
+    "source_sha": "3f45dac423947120a12709df9d41a11f01f456fe",
+    "ci_run_id": 47026650336,
+    "artifact_id": 15682369566,
+    "artifact_name": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe-MODEL_CROP_M1_v0.2"
+  },
+  "library_transfer": {
+    "library_directory_label": "/Yujian_App_V1.4_APK_PAIR_chunks/ (Library label; not a Cloud mount path)",
+    "manifest_file_id": "file_00000000834c82109d92ea2eabbb0fd8",
+    "manifest_filename": "Yujian_App_V1.4_Artifact_15682369566_MANIFEST.json",
+    "manifest_sha256": "4e78042924c95107564e06ae4fcbf0e8b8e8464577df01e175541d2ec3eba039",
+    "sha256sums_file_id": "file_000000005e7482109e0ec0fad1191a2b",
+    "chunk_count": 12,
+    "chunks": [
+      {
+        "index": 0,
+        "file_id": "file_00000000ed6c821090e8ead0e576c3b3",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-00-of-12",
+        "size_bytes": 16777216,
+        "sha256": "56642fec608b5b153d6e89ec9bcccdcd9fa5ba71163a073af79cc5b9e667e438",
+        "verified": true
+      },
+      {
+        "index": 1,
+        "file_id": "file_00000000a9788210a398e8ead85ea72b",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-01-of-12",
+        "size_bytes": 16777216,
+        "sha256": "d5b02b6458f0fc019ae3238cc66fb90833a8c964c7136d8672e564d8e59411fa",
+        "verified": true
+      },
+      {
+        "index": 2,
+        "file_id": "file_00000000a5208210af2f26c68c3f1a27",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-02-of-12",
+        "size_bytes": 16777216,
+        "sha256": "dfc65e96558579f2a715cedcc4ff10084e7de092e3a59e8196ae5c25128895c3",
+        "verified": true
+      },
+      {
+        "index": 3,
+        "file_id": "file_00000000702482109b5be0d5d0c90a18",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-03-of-12",
+        "size_bytes": 16777216,
+        "sha256": "328322e4894297b5edbfe07fb1e6c1960fe0434e092d61097031bb537d7729f6",
+        "verified": true
+      },
+      {
+        "index": 4,
+        "file_id": "file_00000000433882109ecf2a5de598a318",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-04-of-12",
+        "size_bytes": 16777216,
+        "sha256": "531add93503a5bc0e7188026c2db2248e06cbc90f878a3820b1c50a0a4747427",
+        "verified": true
+      },
+      {
+        "index": 5,
+        "file_id": "file_0000000047748210b7ccdb61f97270c7",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-05-of-12",
+        "size_bytes": 16777216,
+        "sha256": "a8b73768a80d4f194fe27485e87f9cd18647b8217bfbd67bf0e697ef1d78eee4",
+        "verified": true
+      },
+      {
+        "index": 6,
+        "file_id": "file_0000000074d882109d61605e66a9af0f",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-06-of-12",
+        "size_bytes": 16777216,
+        "sha256": "856be80b0fc735bc3732265c7dff36712f6bd8811f1fe876b8424b228960a70f",
+        "verified": true
+      },
+      {
+        "index": 7,
+        "file_id": "file_0000000070b08210991ce730da1deed4",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-07-of-12",
+        "size_bytes": 16777216,
+        "sha256": "9cd164919bdd68ec019b530ecaa947c82070f0b93f3d59f9e1303ad3486b3955",
+        "verified": true
+      },
+      {
+        "index": 8,
+        "file_id": "file_0000000072a8821083cb492b8a81885d",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-08-of-12",
+        "size_bytes": 16777216,
+        "sha256": "ed03a3b5f860719c1e1d1adfe6671122296754dcd1fe922b682362fd4247634a",
+        "verified": true
+      },
+      {
+        "index": 9,
+        "file_id": "file_000000000b388210b3f0485179fca95c",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-09-of-12",
+        "size_bytes": 16777216,
+        "sha256": "18fadcb67177981670fe2fe4249a0324eb52919470905109209752258a90abaf",
+        "verified": true
+      },
+      {
+        "index": 10,
+        "file_id": "file_0000000011e48210a69a4e829100fdb4",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-10-of-12",
+        "size_bytes": 16777216,
+        "sha256": "5f5af1c01982446def8354edc45f7802300c91a3c0aac1f2f14395e22baf2610",
+        "verified": true
+      },
+      {
+        "index": 11,
+        "file_id": "file_0000000032688210bc2ad44505997426",
+        "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-11-of-12",
+        "size_bytes": 16117339,
+        "sha256": "f60f77ad7ed15ba65a94c242d6580e68142744f7d1020162d337302e1b4d3ef7",
+        "verified": true
+      }
+    ],
+    "chunk_order_verified": "0..11 contiguous; concatenated ascending with no separators",
+    "all_chunk_sizes_and_hashes_verified": true,
+    "sha256sums_matches_manifest": true,
+    "transfer_method": "Sediment file reads; no GitHub Blob request"
+  },
+  "archive": {
+    "workspace_path": "/workspace/work/v14_r1_artifact_15682369566/YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe-MODEL_CROP_M1_v0.2.zip",
+    "archive_sha256": "89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22",
+    "archive_size_bytes": 200666715,
+    "github_api_metadata": {
+      "expired": false,
+      "run_id": 47026650336,
+      "artifact_id": 15682369566,
+      "head_sha": "3f45dac423947120a12709df9d41a11f01f456fe",
+      "name": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe-MODEL_CROP_M1_v0.2",
+      "size_in_bytes": 200666715,
+      "digest": "sha256:89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22"
+    },
+    "metadata_match": true,
+    "zip_crc": "PASS (unzip -t; no compressed-data errors)",
+    "sha256sums_archive_alias": "PASS"
+  },
+  "apk_pair": {
+    "extraction_source": "same original Artifact 15682369566 ZIP",
+    "extraction_dir": "/workspace/work/v14_r1_artifact_15682369566/verified-apks",
+    "embedded_sha256sums": "PASS",
+    "app_apk": {
+      "file": "app-debug.apk",
+      "size_bytes": 200151991,
+      "sha256": "125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce",
+      "status": "PASS"
+    },
+    "android_test_apk": {
+      "file": "app-debug-androidTest.apk",
+      "size_bytes": 4664613,
+      "sha256": "a49bf6f3af3ce2a94ad410da2251b2630d83ab6862c9e0505202f916e1eb5da8",
+      "status": "PASS"
+    },
+    "model_release_contract": {
+      "file": "model_release_contract.json",
+      "build_sha": "3f45dac423947120a12709df9d41a11f01f456fe",
+      "sha256": "80407af5bad7ad550b1572b39fa53f3bfa9b09162b53eb22343adfec5ef1d122",
+      "status": "PASS"
+    }
+  },
+  "runner_package": {
+    "version": "0.1.3",
+    "source_sha": "ae526fa69d797ed12d3dab2d74ae48ca165a8c9d",
+    "deployment_zip_sha256": "790acaf763b38f7d13966d8536fa817ee7b548722246dcddb2a1974c528f651d",
+    "deployment_zip_bytes": 93047,
+    "deployment_tar_sha256": "a3481c60bb8bbc5cef5d2e4e20b2fcb45b9b62eb0c9a6348cc6c1db601247225",
+    "deployment_tar_bytes": 91685,
+    "sha256sums_check": "PASS",
+    "deployment_zip_crc": "PASS",
+    "upgrade_script_syntax": "PASS",
+    "upgrade_performed": false,
+    "user_supplied_previous_diagnostic": {
+      "current_symlink_version": "0.1.2",
+      "process_version": "0.1.2",
+      "health_reported_version": "0.1.0",
+      "current_live_readback_this_attempt": "NOT_OBSERVED"
+    }
+  },
+  "current_runner_preflight": {
+    "target": "https://ai-orb-qa-runner.taild037a8.ts.net:8443/health",
+    "request": "Unauthenticated HTTPS health probe only",
+    "curl_exit_code": 56,
+    "http_code": "000",
+    "error": "CONNECT tunnel failed, response 403",
+    "tls_handshake": "NOT_REACHED_PROXY_DENIED_CONNECT",
+    "bearer_auth": "NOT_SENT_NO_TOKEN_BINDING",
+    "cloud_env_status": {
+      "observations_current": true,
+      "outbound_identities": [],
+      "portal_ports": [
+        22
+      ],
+      "qa_runner_token_binding": "ABSENT",
+      "secrets_ready": [
+        "GH_TOKEN"
+      ]
+    },
+    "runtime_variables_presence": {
+      "GH_TOKEN": true,
+      "GITHUB_TOKEN": false,
+      "QA_RUNNER_TOKEN": false
+    },
+    "vm_management_credentials": {
+      "gcloud_cli": false,
+      "gcp_credentials_file_env": false,
+      "ssh_agent_socket": false,
+      "ssh_private_key_file": false
+    },
+    "network_policy": {
+      "vpn_configured": false,
+      "automatic_tailscale_access": false,
+      "http_network_policy": "restricted",
+      "runner_http_egress_rule": false,
+      "tcp_domains": [],
+      "tcp_ip_ranges": [],
+      "egress_rule_scope": "hostname only; no port-8443-only grant can be expressed"
+    },
+    "runner_api_device_discovery": "NOT_RUN_NO_ROUTE_OR_TOKEN",
+    "runner_api_emulator_discovery": "NOT_RUN_NO_ROUTE_OR_TOKEN",
+    "last_read_only_probe": {
+      "observed_at": "2026-12-03T08:32:29Z",
+      "request": "GET /health without Authorization",
+      "curl_exit_code": 56,
+      "http_code": "000",
+      "error": "CONNECT tunnel failed, response 403",
+      "tls_handshake": "NOT_REACHED_PROXY_DENIED_CONNECT",
+      "vpn_configured": false,
+      "automatic_tailscale_access": false,
+      "runner_hostname_allowed": false,
+      "qa_runner_token_present": false,
+      "no_token_sent": true
+    }
+  },
+  "fixed_androidtest": {
+    "method": "com.yujian.ai.RecognitionResultHandoffProductionNavigationTest#hostedApi36HomePickerAutoRecognitionCompletesResultHandoff",
+    "job_id": null,
+    "status": "NOT_STARTED",
+    "result_json": "NONE",
+    "evidence_zip": "NONE",
+    "first_unmet_gate": "RUNNER_0_1_3_ACTIVATION_AND_AUTHENTICATED_API36_DEVICE_PREFLIGHT"
+  },
+  "goal_status": "ACTIVE",
+  "changes_not_made": [
+    "No GitHub Blob download or egress grant",
+    "No VM upgrade or rollback operation",
+    "No Token read, print, rotation or injection",
+    "No firewall, Tailscale ACL, public port or resource change",
+    "No AndroidTest Job or APK upload"
+  ]
+}

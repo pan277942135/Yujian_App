@@ -1,42 +1,32 @@
-# V1.4 Work Final Report
+# V1.4 Work Final Report — R1.1
 
 Task: `YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4`
-Parent V1.3: P6 / RUNNING; Goal V1.0: ACTIVE.
+Parent V1.3 remains P6 / RUNNING; Goal V1.0 remains ACTIVE.
 
-## Current status — 2026-12-03
+## Status
 
-V1.4 remains **BLOCKED before the first fixed API36 AndroidTest**. No original APK pair was installed, the existing Runner 0.1.3 VM was not upgraded, API36 discovery was not run, and no Job ID, result JSON, or Evidence ZIP exists. No business failure was observed because the UI test did not start. Business, camera/export, five-round stability, historical replay, Huawei, GPU and native-memory gates remain open or unrun.
+The original V1.4 App/Test APK pair has now been delivered through Library/Sediment and fully verified. Runner 0.1.3 activation is **BLOCKED** because the current Cloud Work has no VM deployment identity, no Runner route on HTTPS 8443, and no QA token binding. The fixed AndroidTest has not started. Job ID is `NOT_CREATED`; result JSON and Evidence ZIP are `NONE`. No business failure has been observed.
 
-### First UI test receipt
+## Original artifact receipt
 
-| Item | Result |
-|---|---|
-| Candidate source | `3f45dac423947120a12709df9d41a11f01f456fe` |
-| CI Run / Artifact | `47026650336` / `15682369566` |
-| Artifact ZIP | API metadata: 200,666,715 bytes, SHA-256 `89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22`; actual bytes not materialized, so comparison not run |
-| App APK | 200,151,991 bytes, SHA-256 `125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce` — verified |
-| AndroidTest APK | CI packaged it in the same artifact; local SHA-256 and byte size unavailable |
-| Job / result / evidence | `NOT_CREATED` / `NOT_STARTED` / `NONE` |
-| First block | Original ZIP bytes unavailable; current Runner egress and secure Token binding unavailable |
+- Repository/source: `pan277942135/Yujian_App` / `3f45dac423947120a12709df9d41a11f01f456fe`.
+- CI Run / Artifact: `47026650336` / `15682369566`. GitHub API confirms the exact artifact name, unexpired status, 200,666,715-byte size and SHA-256 `89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22`.
+- Manifest file ID `file_00000000834c82109d92ea2eabbb0fd8` passed SHA-256 `4e78042924c95107564e06ae4fcbf0e8b8e8464577df01e175541d2ec3eba039`.
+- All 12 supplied chunk file IDs were read and checked against Manifest index, length, and SHA-256; `SHA256SUMS` passed. Ascending no-separator reassembly matched the expected whole-ZIP hash and length; `unzip -t` passed.
+- App APK: 200,151,991 bytes / `125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce`.
+- AndroidTest APK: 4,664,613 bytes / `a49bf6f3af3ce2a94ad410da2251b2630d83ab6862c9e0505202f916e1eb5da8`.
+- Both APKs were extracted from the same original ZIP and passed the embedded checksum file. `model_release_contract.build_sha` is the locked `3f45dac` source. No GitHub Blob request or replacement build was used.
 
-The decoded exact-source CI log confirms that the App and AndroidTest APKs were non-empty and a `SHA256SUMS` file was created inside the runtime APK artifact. The log did not expose the Test APK values. The original artifact connector returned a File Service reference, but the workspace could not materialize its bytes. A mismatched local build was rejected; CI-generated APKs from later commits were not substituted.
+## Runner activation and current block
 
-### Runner route and authorization preflight
+Runner 0.1.3 deployment ZIP/TAR hashes pass the QA Platform `SHA256SUMS`; the deployment ZIP passes CRC and the upgrade script passes shell syntax validation. No VM action was performed. User-supplied prior diagnostics say the current symlink and process remain 0.1.2 and `/health` reports 0.1.0; this turn could not independently query the VM.
 
-The user authorized the existing Runner 0.1.3 VM upgrade and secure use of the existing Token, retaining rollback. The current unauthenticated HTTPS `:8443/health` probe returned `curl exit 56`, HTTP `000`, `CONNECT tunnel failed, response 403`. Environment startup state reports no configured Tailscale VPN, automatic Tailscale access, Runner egress rule or TCP grant. Cloud environment status has no `QA_RUNNER_TOKEN` binding/Vault reference and no outbound VM deployment identity. The egress interface accepts hostnames but cannot restrict this grant to port 8443; no broader rule was requested. No Token request/read/print/rotation/injection or VM mutation occurred.
+An unauthenticated `GET https://ai-orb-qa-runner.taild037a8.ts.net:8443/health` returned curl exit 56 / HTTP `000`, proxy `CONNECT 403` before TLS. Current Cloud status exposes no outbound identity; `gcloud`, SSH agent, private key, `GITHUB_TOKEN`, and `QA_RUNNER_TOKEN` are absent. `GH_TOKEN` is present for GitHub API metadata. No Bearer request, `/api/v1/device`, `/api/v1/emulator`, service restart or Runner version check occurred. The egress configuration is hostname-only, so a broader host grant was not requested.
 
-The 0.1.3 package remains offline-verified and hash-verified. The VM was not upgraded and its deployed version/device list were not queried. Full sanitized receipt is `API36_RUNNER_PREFLIGHT_2026-12-03.json`.
+The read-only probe was repeated at `2026-12-03T08:32:29Z` and again failed at proxy CONNECT before TLS. The current network snapshot confirms no Tailscale access or allowed Runner hostname; no token was present or sent.
 
-## Verified progress
+The first unmet gate is the already-authorized VM management path and Runner HTTPS 8443/TLS route plus secure binding of the existing `QA_RUNNER_TOKEN` through Vault. Do not send the token value. Once exposed to this Work, activate 0.1.3 with the existing rollback mechanism, confirm `/health` version and fixed Job API, discover the unique API36 device, then run the fixed test using the verified local Manifest.
 
-- V1.4 product fix at `5eb88060e88cd652c84f6d481201acba4841c0a3` preserves typed SlimSAM failure metadata through the Attempt boundary without changing the frozen model or timing contract.
-- Regression additions at `aff952a120c1b668ea8b4b1575fb888d7eb0955a` cover N16, N18 and N20.
-- Work client commit `1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5` supports verified local ZIP or Library chunk-manifest input and checkpoint reuse across input routes. Targeted checks passed 11/11.
-- Exact-head Admission Run `47051101244` and Android CI Run `47051101230` passed for the Work client commit. The runtime/API36 jobs were skipped; their CI-produced APKs were not used for this receipt.
-- R2 was corrected to remain a historical V1.3 pre-install blocker record. Its missing historical blocker ZIP/SHA256SUMS are recorded as not independently re-readable; R2 does not represent a V1.4 device test.
+## Acceptance state
 
-## Exact next input
-
-Provide either a workspace-readable original ZIP for Run `47026650336` / Artifact `15682369566`, or a Library JSON chunk manifest and all referenced chunk files. Also expose the existing Runner route restricted to HTTPS 8443 and bind the already-existing `QA_RUNNER_TOKEN` through its Vault reference; do not send the secret value. Then continue with the same candidate, verify both APK hashes and sizes, discover API 36, and submit only `com.yujian.ai.RecognitionResultHandoffProductionNavigationTest#hostedApi36HomePickerAutoRecognitionCompletesResultHandoff`.
-
-No GitHub Blob allowlist, public port, firewall/Tailscale ACL change, added resource, rebuilt-pair substitution, or Goal closure is authorized or recorded.
+Artifact handoff: **PASS**. Runner activation/connectivity/auth/device discovery: **BLOCKED / NOT_RUN**. Fixed UI AndroidTest: **NOT_STARTED**. Business acceptance, camera→Result, export-log ZIP, five-round stability, Huawei, B010 replay, GPU/PixelCopy, native memory and visual gates remain open or NOT_RUN. Goal stays ACTIVE.

@@ -5,10 +5,10 @@
   "blockers": [
     "B010 OPEN: The three original recognition Evidence ZIPs and 299389.mp4 remain missing; historical replay and its Mask baseline are blocked. Independent new-photo reproduction may continue but cannot be labeled historical replay.",
     "B011 AUTH_REQUIRED: Shared Chrome GitHub Actions page displayed Sign in on 2026-12-03; no run_recognition_result_handoff=true UI dispatch has been submitted. Latest V1.4 regression-test source is aff952a120c1b668ea8b4b1575fb888d7eb0955a; runner availability remains unconfirmed.",
-    "API36_QA_RUNNER_ACCESS_BLOCKED: Exact V1.4 artifact 15682369566 metadata is verified (ZIP SHA-256 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22 / 200666715 bytes), but its connector File Service reference could not be materialized; local ZIP bytes and AndroidTest APK hash/size remain unread. The original CI build log confirms both APKs were staged and a SHA256SUMS file was created, but it does not expose the Test APK values. No matching local ZIP or Library chunk manifest/chunks exist. After user authorization, the current unauthenticated Runner health probe still returns proxy CONNECT 403; startup policy has no Tailscale VPN, Runner egress, or TCP grants; Cloud status has no QA_RUNNER_TOKEN binding/Vault reference or VM deployment identity. Runner upgrade, authenticated device discovery, and Job submission did not occur. No GitHub Blob grant or network/firewall/ACL/Token change was made."
+    "API36_QA_RUNNER_ACTIVATION_BLOCKED: The original Artifact 15682369566 is now recovered from the supplied Sediment Library IDs. Manifest, all 12 chunk sizes/SHA256s, ZIP CRC, 200666715-byte reassembly and whole-ZIP SHA256 pass; App APK is 200151991 bytes / 125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce and AndroidTest APK is 4664613 bytes / a49bf6f3af3ce2a94ad410da2251b2630d83ab6862c9e0505202f916e1eb5da8. model_release_contract.build_sha matches 3f45dac423947120a12709df9d41a11f01f456fe. The runner 0.1.3 package is checksum-verified but not deployed. Current unauthenticated HTTPS 8443 health request returns proxy CONNECT 403 before TLS. Cloud status has no VM outbound identity or QA_RUNNER_TOKEN binding/Vault reference; SSH/GCP deployment identity is absent. No auth/device request, VM action or Job occurred. Do not request a host-wide egress rule; the policy tool cannot restrict it to port 8443."
   ],
   "branch": "main",
-  "checkpoint_updated_at": "2026-12-03T06:58:27Z",
+  "checkpoint_updated_at": "2026-12-03T08:32:29Z",
   "control_plane_revision": "048314af6a4c56d4685fe90b352a83dfad4df8d2",
   "current_work": {
     "id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
@@ -18,7 +18,7 @@
     "exact_head": "1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5",
     "product_source_sha": "5eb88060e88cd652c84f6d481201acba4841c0a3",
     "status": "BLOCKED",
-    "stage": "V1_4_BLOCKED_ON_ORIGINAL_APK_BYTES_AND_PORT_SCOPED_RUNNER_ROUTE",
+    "stage": "V1_4_ORIGINAL_APK_PAIR_VERIFIED_RUNNER_013_ACTIVATION_BLOCKED",
     "requested_task_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
     "requested_task_title": "Work P0 V1.4｜真实识别生产链路恢复 × Mask/FishPath 因果闭环 × Result 端到端执行 × APK 交付",
     "parent_product_commit": "94a26d6b38f598eea7f1727ced392265bbfa338e",
@@ -113,9 +113,9 @@
     "blockers": [
       "B010 OPEN: The three original recognition Evidence ZIPs and 299389.mp4 remain missing; historical replay and its Mask baseline are blocked. Independent new-photo reproduction may continue but cannot be labeled historical replay.",
       "B011 AUTH_REQUIRED: Shared Chrome GitHub Actions page displayed Sign in on 2026-12-03; no run_recognition_result_handoff=true UI dispatch has been submitted. V1.4 product fix source is 5eb88060e88cd652c84f6d481201acba4841c0a3 and latest regression-test source is aff952a120c1b668ea8b4b1575fb888d7eb0955a; runner availability remains unconfirmed.",
-      "API36_QA_RUNNER_ACCESS_BLOCKED: Exact V1.4 artifact 15682369566 metadata is verified (ZIP SHA-256 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22 / 200666715 bytes), but its connector File Service reference could not be materialized; local ZIP bytes and AndroidTest APK hash/size remain unread. The original CI build log confirms both APKs were staged and a SHA256SUMS file was created, but it does not expose the Test APK values. No matching local ZIP or Library chunk manifest/chunks exist. After user authorization, the current unauthenticated Runner health probe still returns proxy CONNECT 403; startup policy has no Tailscale VPN, Runner egress, or TCP grants; Cloud status has no QA_RUNNER_TOKEN binding/Vault reference or VM deployment identity. Runner upgrade, authenticated device discovery, and Job submission did not occur. No GitHub Blob grant or network/firewall/ACL/Token change was made."
+      "API36_QA_RUNNER_ACTIVATION_BLOCKED: The original Artifact 15682369566 is now recovered from the supplied Sediment Library IDs. Manifest, all 12 chunk sizes/SHA256s, ZIP CRC, 200666715-byte reassembly and whole-ZIP SHA256 pass; App APK is 200151991 bytes / 125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce and AndroidTest APK is 4664613 bytes / a49bf6f3af3ce2a94ad410da2251b2630d83ab6862c9e0505202f916e1eb5da8. model_release_contract.build_sha matches 3f45dac423947120a12709df9d41a11f01f456fe. The runner 0.1.3 package is checksum-verified but not deployed. Current unauthenticated HTTPS 8443 health request returns proxy CONNECT 403 before TLS. Cloud status has no VM outbound identity or QA_RUNNER_TOKEN binding/Vault reference; SSH/GCP deployment identity is absent. No auth/device request, VM action or Job occurred. Do not request a host-wide egress rule; the policy tool cannot restrict it to port 8443."
     ],
-    "next_action": "Supply a workspace-readable original ZIP for Run 47026650336 / Artifact 15682369566, or a local Library chunk manifest plus every referenced chunk. Also expose this Work to the existing Runner over an HTTPS-8443-scoped route and securely bind the existing QA_RUNNER_TOKEN by its existing Vault reference (the secret value is not needed). Then resume the same candidate, verify both APK hashes/sizes, discover API 36, and submit the fixed allowlisted AndroidTest. Do not allow GitHub Blob access, broaden network permissions, change firewall/Tailscale ACL, rotate the Token, or use rebuilt APKs."
+    "next_action": "Expose this existing Work to the already-authorized VM management path and existing Runner over HTTPS 8443, with the pre-existing QA_RUNNER_TOKEN securely bound through its Vault reference (do not send the secret value). Then preserve the 0.1.2 rollback link, activate 0.1.3, confirm live /health version and fixed Job API, verify authenticated API36 device discovery, and run the fixed AndroidTest using the verified Library chunk manifest at /workspace/work/v14_r1_artifact_15682369566/Yujian_App_V1.4_Artifact_15682369566_MANIFEST.json. Do not download GitHub Blob, widen egress, change firewall/Tailscale ACL, rotate Token, or substitute a rebuilt pair."
   },
   "dependencies": [],
   "evidence": {
@@ -2250,6 +2250,244 @@
         "Workspace-readable original artifact ZIP 15682369566, or local JSON chunk manifest and every referenced chunk",
         "An existing Runner route scoped to HTTPS 8443 and the existing secret-management Vault binding for QA_RUNNER_TOKEN; do not send the Token value in chat"
       ]
+    },
+    "v14_r1_1_library_artifact_pair_and_runner_preflight": {
+      "schema_version": 1,
+      "observed_at": "2026-12-03T08:21:18Z",
+      "work_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
+      "candidate": {
+        "repository": "pan277942135/Yujian_App",
+        "source_sha": "3f45dac423947120a12709df9d41a11f01f456fe",
+        "ci_run_id": 47026650336,
+        "artifact_id": 15682369566,
+        "artifact_name": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe-MODEL_CROP_M1_v0.2"
+      },
+      "library_transfer": {
+        "library_directory_label": "/Yujian_App_V1.4_APK_PAIR_chunks/ (Library label; not a Cloud mount path)",
+        "manifest_file_id": "file_00000000834c82109d92ea2eabbb0fd8",
+        "manifest_filename": "Yujian_App_V1.4_Artifact_15682369566_MANIFEST.json",
+        "manifest_sha256": "4e78042924c95107564e06ae4fcbf0e8b8e8464577df01e175541d2ec3eba039",
+        "sha256sums_file_id": "file_000000005e7482109e0ec0fad1191a2b",
+        "chunk_count": 12,
+        "chunks": [
+          {
+            "index": 0,
+            "file_id": "file_00000000ed6c821090e8ead0e576c3b3",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-00-of-12",
+            "size_bytes": 16777216,
+            "sha256": "56642fec608b5b153d6e89ec9bcccdcd9fa5ba71163a073af79cc5b9e667e438",
+            "verified": true
+          },
+          {
+            "index": 1,
+            "file_id": "file_00000000a9788210a398e8ead85ea72b",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-01-of-12",
+            "size_bytes": 16777216,
+            "sha256": "d5b02b6458f0fc019ae3238cc66fb90833a8c964c7136d8672e564d8e59411fa",
+            "verified": true
+          },
+          {
+            "index": 2,
+            "file_id": "file_00000000a5208210af2f26c68c3f1a27",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-02-of-12",
+            "size_bytes": 16777216,
+            "sha256": "dfc65e96558579f2a715cedcc4ff10084e7de092e3a59e8196ae5c25128895c3",
+            "verified": true
+          },
+          {
+            "index": 3,
+            "file_id": "file_00000000702482109b5be0d5d0c90a18",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-03-of-12",
+            "size_bytes": 16777216,
+            "sha256": "328322e4894297b5edbfe07fb1e6c1960fe0434e092d61097031bb537d7729f6",
+            "verified": true
+          },
+          {
+            "index": 4,
+            "file_id": "file_00000000433882109ecf2a5de598a318",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-04-of-12",
+            "size_bytes": 16777216,
+            "sha256": "531add93503a5bc0e7188026c2db2248e06cbc90f878a3820b1c50a0a4747427",
+            "verified": true
+          },
+          {
+            "index": 5,
+            "file_id": "file_0000000047748210b7ccdb61f97270c7",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-05-of-12",
+            "size_bytes": 16777216,
+            "sha256": "a8b73768a80d4f194fe27485e87f9cd18647b8217bfbd67bf0e697ef1d78eee4",
+            "verified": true
+          },
+          {
+            "index": 6,
+            "file_id": "file_0000000074d882109d61605e66a9af0f",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-06-of-12",
+            "size_bytes": 16777216,
+            "sha256": "856be80b0fc735bc3732265c7dff36712f6bd8811f1fe876b8424b228960a70f",
+            "verified": true
+          },
+          {
+            "index": 7,
+            "file_id": "file_0000000070b08210991ce730da1deed4",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-07-of-12",
+            "size_bytes": 16777216,
+            "sha256": "9cd164919bdd68ec019b530ecaa947c82070f0b93f3d59f9e1303ad3486b3955",
+            "verified": true
+          },
+          {
+            "index": 8,
+            "file_id": "file_0000000072a8821083cb492b8a81885d",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-08-of-12",
+            "size_bytes": 16777216,
+            "sha256": "ed03a3b5f860719c1e1d1adfe6671122296754dcd1fe922b682362fd4247634a",
+            "verified": true
+          },
+          {
+            "index": 9,
+            "file_id": "file_000000000b388210b3f0485179fca95c",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-09-of-12",
+            "size_bytes": 16777216,
+            "sha256": "18fadcb67177981670fe2fe4249a0324eb52919470905109209752258a90abaf",
+            "verified": true
+          },
+          {
+            "index": 10,
+            "file_id": "file_0000000011e48210a69a4e829100fdb4",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-10-of-12",
+            "size_bytes": 16777216,
+            "sha256": "5f5af1c01982446def8354edc45f7802300c91a3c0aac1f2f14395e22baf2610",
+            "verified": true
+          },
+          {
+            "index": 11,
+            "file_id": "file_0000000032688210bc2ad44505997426",
+            "path": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe.zip.part-11-of-12",
+            "size_bytes": 16117339,
+            "sha256": "f60f77ad7ed15ba65a94c242d6580e68142744f7d1020162d337302e1b4d3ef7",
+            "verified": true
+          }
+        ],
+        "chunk_order_verified": "0..11 contiguous; concatenated ascending with no separators",
+        "all_chunk_sizes_and_hashes_verified": true,
+        "sha256sums_matches_manifest": true,
+        "transfer_method": "Sediment file reads; no GitHub Blob request"
+      },
+      "archive": {
+        "workspace_path": "/workspace/work/v14_r1_artifact_15682369566/YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe-MODEL_CROP_M1_v0.2.zip",
+        "archive_sha256": "89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22",
+        "archive_size_bytes": 200666715,
+        "github_api_metadata": {
+          "expired": false,
+          "run_id": 47026650336,
+          "artifact_id": 15682369566,
+          "head_sha": "3f45dac423947120a12709df9d41a11f01f456fe",
+          "name": "YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe-MODEL_CROP_M1_v0.2",
+          "size_in_bytes": 200666715,
+          "digest": "sha256:89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22"
+        },
+        "metadata_match": true,
+        "zip_crc": "PASS (unzip -t; no compressed-data errors)",
+        "sha256sums_archive_alias": "PASS"
+      },
+      "apk_pair": {
+        "extraction_source": "same original Artifact 15682369566 ZIP",
+        "extraction_dir": "/workspace/work/v14_r1_artifact_15682369566/verified-apks",
+        "embedded_sha256sums": "PASS",
+        "app_apk": {
+          "file": "app-debug.apk",
+          "size_bytes": 200151991,
+          "sha256": "125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce",
+          "status": "PASS"
+        },
+        "android_test_apk": {
+          "file": "app-debug-androidTest.apk",
+          "size_bytes": 4664613,
+          "sha256": "a49bf6f3af3ce2a94ad410da2251b2630d83ab6862c9e0505202f916e1eb5da8",
+          "status": "PASS"
+        },
+        "model_release_contract": {
+          "file": "model_release_contract.json",
+          "build_sha": "3f45dac423947120a12709df9d41a11f01f456fe",
+          "sha256": "80407af5bad7ad550b1572b39fa53f3bfa9b09162b53eb22343adfec5ef1d122",
+          "status": "PASS"
+        }
+      },
+      "runner_package": {
+        "version": "0.1.3",
+        "source_sha": "ae526fa69d797ed12d3dab2d74ae48ca165a8c9d",
+        "deployment_zip_sha256": "790acaf763b38f7d13966d8536fa817ee7b548722246dcddb2a1974c528f651d",
+        "deployment_zip_bytes": 93047,
+        "deployment_tar_sha256": "a3481c60bb8bbc5cef5d2e4e20b2fcb45b9b62eb0c9a6348cc6c1db601247225",
+        "deployment_tar_bytes": 91685,
+        "sha256sums_check": "PASS",
+        "deployment_zip_crc": "PASS",
+        "upgrade_script_syntax": "PASS",
+        "upgrade_performed": false,
+        "user_supplied_previous_diagnostic": {
+          "current_symlink_version": "0.1.2",
+          "process_version": "0.1.2",
+          "health_reported_version": "0.1.0",
+          "current_live_readback_this_attempt": "NOT_OBSERVED"
+        }
+      },
+      "current_runner_preflight": {
+        "target": "https://ai-orb-qa-runner.taild037a8.ts.net:8443/health",
+        "request": "Unauthenticated HTTPS health probe only",
+        "curl_exit_code": 56,
+        "http_code": "000",
+        "error": "CONNECT tunnel failed, response 403",
+        "tls_handshake": "NOT_REACHED_PROXY_DENIED_CONNECT",
+        "bearer_auth": "NOT_SENT_NO_TOKEN_BINDING",
+        "cloud_env_status": {
+          "observations_current": true,
+          "outbound_identities": [],
+          "portal_ports": [
+            22
+          ],
+          "qa_runner_token_binding": "ABSENT",
+          "secrets_ready": [
+            "GH_TOKEN"
+          ]
+        },
+        "runtime_variables_presence": {
+          "GH_TOKEN": true,
+          "GITHUB_TOKEN": false,
+          "QA_RUNNER_TOKEN": false
+        },
+        "vm_management_credentials": {
+          "gcloud_cli": false,
+          "gcp_credentials_file_env": false,
+          "ssh_agent_socket": false,
+          "ssh_private_key_file": false
+        },
+        "network_policy": {
+          "vpn_configured": false,
+          "automatic_tailscale_access": false,
+          "http_network_policy": "restricted",
+          "runner_http_egress_rule": false,
+          "tcp_domains": [],
+          "tcp_ip_ranges": [],
+          "egress_rule_scope": "hostname only; no port-8443-only grant can be expressed"
+        },
+        "runner_api_device_discovery": "NOT_RUN_NO_ROUTE_OR_TOKEN",
+        "runner_api_emulator_discovery": "NOT_RUN_NO_ROUTE_OR_TOKEN"
+      },
+      "fixed_androidtest": {
+        "method": "com.yujian.ai.RecognitionResultHandoffProductionNavigationTest#hostedApi36HomePickerAutoRecognitionCompletesResultHandoff",
+        "job_id": null,
+        "status": "NOT_STARTED",
+        "result_json": "NONE",
+        "evidence_zip": "NONE",
+        "first_unmet_gate": "RUNNER_0_1_3_ACTIVATION_AND_AUTHENTICATED_API36_DEVICE_PREFLIGHT"
+      },
+      "goal_status": "ACTIVE",
+      "changes_not_made": [
+        "No GitHub Blob download or egress grant",
+        "No VM upgrade or rollback operation",
+        "No Token read, print, rotation or injection",
+        "No firewall, Tailscale ACL, public port or resource change",
+        "No AndroidTest Job or APK upload"
+      ]
     }
   },
   "execution_v2": {
@@ -3399,17 +3637,17 @@
     "prior_admission_attempt": "Diagnostic workflow source d37da0be only changes how already-retained Run 4236 evidence is surfaced. A state-only checkpoint is being prepared; post-checkpoint Work-state validation, Project Master validation, Unified Contract validation, and full Admission must pass before guarded push.",
     "schema_version": "1.0"
   },
-  "next_action": "Supply a workspace-readable original ZIP for Run 47026650336 / Artifact 15682369566, or a local Library chunk manifest plus every referenced chunk. Also expose this Work to the existing Runner over an HTTPS-8443-scoped route and securely bind the existing QA_RUNNER_TOKEN by its existing Vault reference (the secret value is not needed). Then resume the same candidate, verify both APK hashes/sizes, discover API 36, and submit the fixed allowlisted AndroidTest. Do not allow GitHub Blob access, broaden network permissions, change firewall/Tailscale ACL, rotate the Token, or use rebuilt APKs.",
+  "next_action": "Expose this existing Work to the already-authorized VM management path and existing Runner over HTTPS 8443, with the pre-existing QA_RUNNER_TOKEN securely bound through its Vault reference (do not send the secret value). Then preserve the 0.1.2 rollback link, activate 0.1.3, confirm live /health version and fixed Job API, verify authenticated API36 device discovery, and run the fixed AndroidTest using the verified Library chunk manifest at /workspace/work/v14_r1_artifact_15682369566/Yujian_App_V1.4_Artifact_15682369566_MANIFEST.json. Do not download GitHub Blob, widen egress, change firewall/Tailscale ACL, rotate Token, or substitute a rebuilt pair.",
   "phase": "P6",
   "repository": "pan277942135/Yujian_App",
   "requested_task_id": "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4",
   "requested_task_title": "Work P0 V1.4｜真实识别生产链路恢复 × Mask/FishPath 因果闭环 × Result 端到端执行 × APK 交付",
   "schema_version": "1.0",
   "source_sha": "1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5",
-  "stage": "V1_4_BLOCKED_ON_ORIGINAL_APK_BYTES_AND_PORT_SCOPED_RUNNER_ROUTE",
+  "stage": "V1_4_ORIGINAL_APK_PAIR_VERIFIED_RUNNER_013_ACTIVATION_BLOCKED",
   "state_update": {
-    "last_updated_at": "2026-12-03T06:58:27Z",
-    "note": "V1.4 registration Admission passed at 4ecae86a54a422fca19093d3d6d3e1dce122acc2 (Run 47015917850). Audited all 12 inherited P0 items and pushed the additive SlimSAM failure-cause fix plus V1.4 artifact naming at product source 5eb88060e88cd652c84f6d481201acba4841c0a3. Regression-test source aff952a120c1b668ea8b4b1575fb888d7eb0955a adds N16/N18/N20 coverage. Initial exact-source Admission Run 47019056238 failed because WES.source_sha still named the registration checkpoint; Work V2 failure id a1b24b066cc5590a3740 records the reproduced stale-source cause. Current WES source_sha and Project Master execution baseline point to latest test source aff952, whose parent product implementation is 5eb. Fresh exact-head Admission and report-aware Android CI with V1.4 Delivery ZIP upload/readback are pending. Android CI Run 47019056253 passed build/test/compile at 5eb but skipped API36 and delivery/readback. V1.3 remains P6/RUNNING, Goal V1.0 remains ACTIVE, B010 OPEN, B011 AUTH_REQUIRED; no runtime PASS is inferred. First frozen V1.4 runtime candidate locked to source 3f45dac423947120a12709df9d41a11f01f456fe, Android CI run 47026650336, artifact 15682369566. App APK SHA-256/bytes were verified as 125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce / 200151991. AndroidTest APK SHA-256 and byte size remain null because the signed artifact storage host productionresultssa0.blob.core.windows.net returned proxy Tunnel 403. No Runner job request was sent and no Job ID exists. QA Runner 0.1.3 and Work client are offline verified (48/48 Runner suite; 3/3 client checks); deployment, Runner route, and QA_RUNNER_TOKEN injection are pending owner authorization. Goal remains ACTIVE; V1.3 remains P6/RUNNING; B010 and B011 remain open. Final one-command attempt was repeated at 2026-12-03T04:46:42Z and stopped at artifact_download with the same proxy Tunnel 403 before Runner preflight; fixed UI Job ID remains NOT_CREATED. R2 checkout/report were checked for the requested Library chunk fallback and contain no such handoff. Rebuilt QA Runner 0.1.3 deployment package integrity passed: ZIP 87814 bytes SHA-256 a4814a236187af43ad5c2bbdff5f4b9583371c561fba51ec8cb9cbecaddec892; TAR.GZ 86451 bytes SHA-256 f509424019fc5ce15bf4fd5870664bf0ee3f5778510b501a7b1b0ae963d1664e. Offline suites remain 48/48 Runner and 3/3 client. QA Runner 0.1.3 evidence parsing was hardened and validated: its 49-test suite rejects a mismatched Mask hash; Work client 4 tests verify Job-bound Evidence ZIP and same-Attempt frozen 13-stage, model-overlap, Mask/FishPath, Result handoff and first-visible evidence. Final deployment ZIP 93,036 bytes SHA-256 3b911ca4f7dfb2120236ca612a0705340f965532858dbe98fdcc8aa25a620701; source TAR.GZ 91,677 bytes SHA-256 315fa2297a00455ac1d010511c95b39904427ce547cd2418633f2b3b2cc12b84. No UI Job exists; runtime access remains blocked at GitHub artifact storage and Runner deployment/auth. Final Work-side identity checks additionally bind the fixed test class/method, unique API36 emulator identity, and manifest/result/Job Attempt ID; Work client suite is 5/5 PASS. Final Runner package was rebuilt after the added checks: ZIP 93,047 bytes SHA-256 790acaf763b38f7d13966d8536fa817ee7b548722246dcddb2a1974c528f651d; TAR.GZ 91,685 bytes SHA-256 a3481c60bb8bbc5cef5d2e4e20b2fcb45b9b62eb0c9a6348cc6c1db601247225. QA Runner 0.1.3 source and deployment package were committed/pushed fast-forward to YuJian-Android-QA-Platform Main at ae526fa69d797ed12d3dab2d74ae48ca165a8c9d; no VM deployment was performed. Post-push exact-Main Admission at f625f7ac exposed the expected stale-source pointer: WORK_EXECUTION_STATE.source_sha was aff952, so validator rejected the three newly committed scripts/qa_runner paths while the other five layers passed. Per AGENTS, the same WES_SOURCE_SHA_LAGS_PRODUCT_COMMIT failure was checked and recorded using Work V2 (failure attempt 2/3; no SHA-based budget reset). This state-only recovery binds source_sha and current_work.exact_head to already-tested Work code commit f625f7ac; QA Runner source is ae526fa. Recovery checkpoint be99b41e passed local six-layer Admission, and exact remote Main head c6bc0ae5265df229bf6206bb8f4b5251df9dc613 passed the same admission after fast-forward. The stale-source Work V2 issue is closed as FIX_VERIFIED at attempt 2/3; runtime remains blocked. 2026-12-03 follow-up: User authorized the existing QA Runner 0.1.3 VM upgrade and existing-token use. GitHub connector returned a File Service reference for exact V1.4 artifact 15682369566, but the Cloud workspace could not materialize the bytes (proxy 403). Added and targeted-tested local ZIP/Library chunk-manifest support (8/8 client tests); no matching ZIP/chunks were present, and a mismatched local APK pair was rejected. The configured Cloud environment still has no Runner route, QA_RUNNER_TOKEN Vault binding/reference, or VM deployment identity. No Blob-domain grant, network policy, firewall/Tailscale ACL, token, VM, or Runner was changed; no Job ID or Evidence ZIP exists. GitHub API metadata lookup (api.github.com only) now confirms exact artifact name, run/source/artifact identity, unexpired status, ZIP digest 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22, and 200666715-byte size. Since the local bytes remain inaccessible, the digest/size comparison is NOT_RUN; AndroidTest APK hash/size remain unknown. Work client metadata/chunk tests now pass 10/10. Follow-up regression added an idempotency check proving a checkpoint with the same candidate ZIP hash/pair reuses the same Job ID if a reconnect switches between local ZIP and chunk-manifest input routes; Work client suite is now 11/11 PASS. Work-side client changes were committed directly on Main as 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5 after 11/11 targeted tests and exact GitHub API metadata verification. WES.source_sha now points to that tested Work implementation commit; next checkpoint commits only state/log updates. Exact-head CI completed on the Work client commit 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5: Control Plane Admission Run 47051101244 PASS and Android CI Run 47051101230 PASS_BUILD_TEST_APK_PACKAGE_AND_DELIVERY_READBACK. Physical/API36 runtime jobs were skipped. The CI-generated package is recorded only as code-commit CI and was not substituted for the requested original V1.4 artifact 15682369566; no test Job or runtime Evidence ZIP exists. Follow-up after the user authorized the QA Runner 0.1.3 upgrade: current unauthenticated HTTPS 8443 probe returned proxy CONNECT 403; current startup policy has no Tailscale, Runner egress or TCP grants; Cloud status has no QA_RUNNER_TOKEN binding/Vault reference or outbound VM identity. Exact artifact ZIP 15682369566 remains unavailable as workspace bytes; candidate App hash/size verified, Test APK hash/size unread. Job NOT_CREATED and Evidence ZIP NONE. Work client local input support remains 11/11, exact-head CI remains pass; no Blob grant or network/firewall/ACL/Token/VM change was made.",
+    "last_updated_at": "2026-12-03T08:32:29Z",
+    "note": "V1.4 registration Admission passed at 4ecae86a54a422fca19093d3d6d3e1dce122acc2 (Run 47015917850). Audited all 12 inherited P0 items and pushed the additive SlimSAM failure-cause fix plus V1.4 artifact naming at product source 5eb88060e88cd652c84f6d481201acba4841c0a3. Regression-test source aff952a120c1b668ea8b4b1575fb888d7eb0955a adds N16/N18/N20 coverage. Initial exact-source Admission Run 47019056238 failed because WES.source_sha still named the registration checkpoint; Work V2 failure id a1b24b066cc5590a3740 records the reproduced stale-source cause. Current WES source_sha and Project Master execution baseline point to latest test source aff952, whose parent product implementation is 5eb. Fresh exact-head Admission and report-aware Android CI with V1.4 Delivery ZIP upload/readback are pending. Android CI Run 47019056253 passed build/test/compile at 5eb but skipped API36 and delivery/readback. V1.3 remains P6/RUNNING, Goal V1.0 remains ACTIVE, B010 OPEN, B011 AUTH_REQUIRED; no runtime PASS is inferred. First frozen V1.4 runtime candidate locked to source 3f45dac423947120a12709df9d41a11f01f456fe, Android CI run 47026650336, artifact 15682369566. App APK SHA-256/bytes were verified as 125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce / 200151991. AndroidTest APK SHA-256 and byte size remain null because the signed artifact storage host productionresultssa0.blob.core.windows.net returned proxy Tunnel 403. No Runner job request was sent and no Job ID exists. QA Runner 0.1.3 and Work client are offline verified (48/48 Runner suite; 3/3 client checks); deployment, Runner route, and QA_RUNNER_TOKEN injection are pending owner authorization. Goal remains ACTIVE; V1.3 remains P6/RUNNING; B010 and B011 remain open. Final one-command attempt was repeated at 2026-12-03T04:46:42Z and stopped at artifact_download with the same proxy Tunnel 403 before Runner preflight; fixed UI Job ID remains NOT_CREATED. R2 checkout/report were checked for the requested Library chunk fallback and contain no such handoff. Rebuilt QA Runner 0.1.3 deployment package integrity passed: ZIP 87814 bytes SHA-256 a4814a236187af43ad5c2bbdff5f4b9583371c561fba51ec8cb9cbecaddec892; TAR.GZ 86451 bytes SHA-256 f509424019fc5ce15bf4fd5870664bf0ee3f5778510b501a7b1b0ae963d1664e. Offline suites remain 48/48 Runner and 3/3 client. QA Runner 0.1.3 evidence parsing was hardened and validated: its 49-test suite rejects a mismatched Mask hash; Work client 4 tests verify Job-bound Evidence ZIP and same-Attempt frozen 13-stage, model-overlap, Mask/FishPath, Result handoff and first-visible evidence. Final deployment ZIP 93,036 bytes SHA-256 3b911ca4f7dfb2120236ca612a0705340f965532858dbe98fdcc8aa25a620701; source TAR.GZ 91,677 bytes SHA-256 315fa2297a00455ac1d010511c95b39904427ce547cd2418633f2b3b2cc12b84. No UI Job exists; runtime access remains blocked at GitHub artifact storage and Runner deployment/auth. Final Work-side identity checks additionally bind the fixed test class/method, unique API36 emulator identity, and manifest/result/Job Attempt ID; Work client suite is 5/5 PASS. Final Runner package was rebuilt after the added checks: ZIP 93,047 bytes SHA-256 790acaf763b38f7d13966d8536fa817ee7b548722246dcddb2a1974c528f651d; TAR.GZ 91,685 bytes SHA-256 a3481c60bb8bbc5cef5d2e4e20b2fcb45b9b62eb0c9a6348cc6c1db601247225. QA Runner 0.1.3 source and deployment package were committed/pushed fast-forward to YuJian-Android-QA-Platform Main at ae526fa69d797ed12d3dab2d74ae48ca165a8c9d; no VM deployment was performed. Post-push exact-Main Admission at f625f7ac exposed the expected stale-source pointer: WORK_EXECUTION_STATE.source_sha was aff952, so validator rejected the three newly committed scripts/qa_runner paths while the other five layers passed. Per AGENTS, the same WES_SOURCE_SHA_LAGS_PRODUCT_COMMIT failure was checked and recorded using Work V2 (failure attempt 2/3; no SHA-based budget reset). This state-only recovery binds source_sha and current_work.exact_head to already-tested Work code commit f625f7ac; QA Runner source is ae526fa. Recovery checkpoint be99b41e passed local six-layer Admission, and exact remote Main head c6bc0ae5265df229bf6206bb8f4b5251df9dc613 passed the same admission after fast-forward. The stale-source Work V2 issue is closed as FIX_VERIFIED at attempt 2/3; runtime remains blocked. 2026-12-03 follow-up: User authorized the existing QA Runner 0.1.3 VM upgrade and existing-token use. GitHub connector returned a File Service reference for exact V1.4 artifact 15682369566, but the Cloud workspace could not materialize the bytes (proxy 403). Added and targeted-tested local ZIP/Library chunk-manifest support (8/8 client tests); no matching ZIP/chunks were present, and a mismatched local APK pair was rejected. The configured Cloud environment still has no Runner route, QA_RUNNER_TOKEN Vault binding/reference, or VM deployment identity. No Blob-domain grant, network policy, firewall/Tailscale ACL, token, VM, or Runner was changed; no Job ID or Evidence ZIP exists. GitHub API metadata lookup (api.github.com only) now confirms exact artifact name, run/source/artifact identity, unexpired status, ZIP digest 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22, and 200666715-byte size. Since the local bytes remain inaccessible, the digest/size comparison is NOT_RUN; AndroidTest APK hash/size remain unknown. Work client metadata/chunk tests now pass 10/10. Follow-up regression added an idempotency check proving a checkpoint with the same candidate ZIP hash/pair reuses the same Job ID if a reconnect switches between local ZIP and chunk-manifest input routes; Work client suite is now 11/11 PASS. Work-side client changes were committed directly on Main as 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5 after 11/11 targeted tests and exact GitHub API metadata verification. WES.source_sha now points to that tested Work implementation commit; next checkpoint commits only state/log updates. Exact-head CI completed on the Work client commit 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5: Control Plane Admission Run 47051101244 PASS and Android CI Run 47051101230 PASS_BUILD_TEST_APK_PACKAGE_AND_DELIVERY_READBACK. Physical/API36 runtime jobs were skipped. The CI-generated package is recorded only as code-commit CI and was not substituted for the requested original V1.4 artifact 15682369566; no test Job or runtime Evidence ZIP exists. Follow-up after the user authorized the QA Runner 0.1.3 upgrade: current unauthenticated HTTPS 8443 probe returned proxy CONNECT 403; current startup policy has no Tailscale, Runner egress or TCP grants; Cloud status has no QA_RUNNER_TOKEN binding/Vault reference or outbound VM identity. Exact artifact ZIP 15682369566 remains unavailable as workspace bytes; candidate App hash/size verified, Test APK hash/size unread. Job NOT_CREATED and Evidence ZIP NONE. Work client local input support remains 11/11, exact-head CI remains pass; no Blob grant or network/firewall/ACL/Token/VM change was made. R1.1 artifact handoff complete: all supplied Sediment Manifest/checksum/chunk IDs were read; the 12 chunk hashes/sizes, original ZIP SHA256/size/CRC, App/Test APK SHA256/size and model_release_contract.build_sha all match the frozen 3f45dac candidate. GitHub API metadata confirms Artifact 15682369566 is unexpired and identical; no Blob request was made. Runner 0.1.3 deployment package checksums pass but no VM route/identity or QA_RUNNER_TOKEN binding exists in the selected environment. HTTPS 8443 unauthenticated probe failed at proxy CONNECT 403 before TLS; no auth/API/device call or Job was made. Work remains BLOCKED at Runner activation; Goal stays ACTIVE.",
     "p0_v1_1_final_snapshot": {
       "admission": "CONTROL_PLANE_ADMISSION=PASS on exact Main checkpoint 7c96f71777375bf8e399d47ffe75d2bb3b1d6e43; the finalized release state checkpoint d17b180b486fa14dc45b92be889b1edb77158ac8 also passed local six-layer admission and GitHub Actions run 46494011760. The full-flow integration gate remains blocked.",
       "base_sha": "7c96f71777375bf8e399d47ffe75d2bb3b1d6e43",
