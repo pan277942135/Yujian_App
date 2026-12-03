@@ -493,19 +493,19 @@ jobs:
           test -s build/runtime-apks/app-debug.apk
           test -s build/runtime-apks/app-debug-androidTest.apk
 
-      - name: Package exact-head V1.3 26KF delivery ZIP
+      - name: Package exact-head V1.4 26KF delivery ZIP
         run: |
           set -euo pipefail
-          report_source="harness/reports/YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_P0_V1_3"
+          report_source="harness/reports/YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4"
           if [[ ! -s "$report_source/WORK_FINAL_REPORT.md" ]]; then
-            echo "V1_3_DELIVERY_REPORTS_NOT_PRESENT_AT_THIS_CHECKPOINT=SKIPPED"
+            echo "V1_4_DELIVERY_REPORTS_NOT_PRESENT_AT_THIS_CHECKPOINT=SKIPPED"
             exit 0
           fi
-          delivery_root="build/v1_3_delivery"
+          delivery_root="build/v1_4_delivery"
           stage="$delivery_root/stage"
           short_sha="${SOURCE_SHA:0:8}"
-          apk_name="YuJian_P0_V1_3_26KF_Debug_${short_sha}.apk"
-          zip_name="YuJian_P0_V1_3_26KF_Delivery_${short_sha}.zip"
+          apk_name="YuJian_P0_V1_4_26KF_Debug_${short_sha}.apk"
+          zip_name="YuJian_P0_V1_4_26KF_Delivery_${short_sha}.zip"
           rm -rf "$delivery_root"
           mkdir -p "$stage/reports"
           cp app/build/outputs/apk/debug/app-debug.apk "$stage/$apk_name"
@@ -518,7 +518,7 @@ jobs:
           {
             echo "Source SHA: $SOURCE_SHA"
             echo "Build SHA: $BUILD_SHA"
-            echo "Parent product SHA: 17a29a990a25b590ca7f7e61946172eae629456d"
+            echo "Parent product SHA: 94a26d6b38f598eea7f1727ced392265bbfa338e"
             echo "APK filename: $apk_name"
             echo "APK bytes: $apk_bytes"
             echo "APK SHA256: $apk_sha"
@@ -534,15 +534,15 @@ jobs:
           unzip -p "$delivery_root/$zip_name" "$apk_name" > "$delivery_root/readback.apk"
           cmp "$stage/$apk_name" "$delivery_root/readback.apk"
           test "$(sha256sum "$delivery_root/readback.apk" | awk '{print $1}')" = "$apk_sha"
-          echo "V1_3_DELIVERY_ZIP=$delivery_root/$zip_name"
-          echo "V1_3_DELIVERY_APK_SHA256=$apk_sha"
+          echo "V1_4_DELIVERY_ZIP=$delivery_root/$zip_name"
+          echo "V1_4_DELIVERY_APK_SHA256=$apk_sha"
 
-      - name: Upload exact-head V1.3 26KF Delivery ZIP
-        if: ${{ hashFiles('build/v1_3_delivery/*.zip') != '' }}
+      - name: Upload exact-head V1.4 26KF Delivery ZIP
+        if: ${{ hashFiles('build/v1_4_delivery/*.zip') != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: YuJian-V1_3-26KF-Delivery-${{ env.SOURCE_SHA }}
-          path: build/v1_3_delivery/YuJian_P0_V1_3_26KF_Delivery_*.zip
+          name: YuJian-V1_4-26KF-Delivery-${{ env.SOURCE_SHA }}
+          path: build/v1_4_delivery/YuJian_P0_V1_4_26KF_Delivery_*.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -557,10 +557,10 @@ jobs:
       - name: Prepare YuJian debug APK
         run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/YuJian-debug.apk
 
-      - name: Prepare Recognition Processing V1.3 QA APK
+      - name: Prepare Recognition Processing V1.4 QA APK
         id: recognition_qa_apk
         run: |
-          filename="YuJian_Recognition_Visual_V1_3_QA_${SOURCE_SHA:0:12}_${{ steps.model_trace.outputs.model_id }}.apk"
+          filename="YuJian_Recognition_Visual_V1_4_QA_${SOURCE_SHA:0:12}_${{ steps.model_trace.outputs.model_id }}.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/${filename}"
           echo "filename=${filename}" >> "$GITHUB_OUTPUT"
 
@@ -596,7 +596,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload Recognition Processing V1.3 QA APK
+      - name: Upload Recognition Processing V1.4 QA APK
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.recognition_qa_apk.outputs.filename }}
@@ -616,27 +616,30 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Re-download exact-head V1.3 Delivery ZIP from GitHub
+      - name: Re-download exact-head V1.4 Delivery ZIP from GitHub
+        if: ${{ hashFiles('build/v1_4_delivery/*.zip') != '' }}
         uses: actions/download-artifact@v4
         with:
-          name: YuJian-V1_3-26KF-Delivery-${{ env.SOURCE_SHA }}
+          name: YuJian-V1_4-26KF-Delivery-${{ env.SOURCE_SHA }}
           path: build/remote-readback/delivery
 
       - name: Re-download exact-head installable Debug APK from GitHub
+        if: ${{ hashFiles('build/v1_4_delivery/*.zip') != '' }}
         uses: actions/download-artifact@v4
         with:
           name: YuJian-debug-${{ env.SOURCE_SHA }}-${{ steps.model_trace.outputs.model_id }}
           path: build/remote-readback/apk
 
       - name: Verify GitHub readback bytes, checksums, and embedded APK identity
+        if: ${{ hashFiles('build/v1_4_delivery/*.zip') != '' }}
         shell: bash
         run: |
           set -euo pipefail
           short_sha="${SOURCE_SHA:0:8}"
-          apk_name="YuJian_P0_V1_3_26KF_Debug_${short_sha}.apk"
-          zip_name="YuJian_P0_V1_3_26KF_Delivery_${short_sha}.zip"
+          apk_name="YuJian_P0_V1_4_26KF_Debug_${short_sha}.apk"
+          zip_name="YuJian_P0_V1_4_26KF_Delivery_${short_sha}.zip"
           expected_apk="app/build/outputs/apk/debug/app-debug.apk"
-          expected_zip="build/v1_3_delivery/${zip_name}"
+          expected_zip="build/v1_4_delivery/${zip_name}"
           remote_apk="$(find build/remote-readback/apk -type f -name YuJian-debug.apk -print -quit)"
           remote_zip="build/remote-readback/delivery/${zip_name}"
           unpacked_delivery="build/remote-readback/delivery-unpacked"
@@ -679,9 +682,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload exact-head GitHub readback verification record
+        if: ${{ hashFiles('build/v1_4_delivery/*.zip') != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: YuJian-V1_3-remote-readback-${{ env.SOURCE_SHA }}
+          name: YuJian-V1_4-remote-readback-${{ env.SOURCE_SHA }}
           path: build/remote-readback/REMOTE_READBACK.txt
           if-no-files-found: error
           retention-days: 30

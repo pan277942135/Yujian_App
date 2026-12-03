@@ -16,6 +16,7 @@ import com.yujian.ai.ai.subject.FishSubjectResult
 import com.yujian.ai.ai.subject.SubjectStatus
 import com.yujian.ai.ai.subject.SlimSamMaskQualityGate
 import com.yujian.ai.ai.subject.SlimSamDecoderExecutionBoundary
+import com.yujian.ai.ai.subject.SlimSamModelException
 import com.yujian.ai.model.SelectedImage
 import com.yujian.ai.ui.identify.NormalizedSourceRect
 import com.yujian.ai.ui.recognition.reveal.RecognitionGeometryTrustState
@@ -203,9 +204,14 @@ class RecognitionSubjectAttemptRunner(
 internal fun Throwable.toFishSubjectFailureResult(): FishSubjectResult {
     val chain = generateSequence(this as Throwable?) { it.cause }.take(16).toList()
     val root = chain.lastOrNull() ?: this
-    val failureCode = when (this) {
-        is RecognitionStageFailureException -> failureCode.name
-        is StaleRecognitionAttemptException -> if (message.orEmpty().contains("DETECTOR")) {
+    val stageFailure = chain.filterIsInstance<RecognitionStageFailureException>().firstOrNull()
+    val slimSamFailure = chain.filterIsInstance<SlimSamModelException>().firstOrNull()
+    val staleFailure = chain.filterIsInstance<StaleRecognitionAttemptException>().firstOrNull()
+    val failureCode = when {
+        stageFailure != null -> stageFailure.failureCode.name
+        slimSamFailure != null -> slimSamFailure.errorCode.takeIf { it.isNotBlank() }
+            ?: "SLIMSAM_FAILURE_CODE_MISSING"
+        staleFailure != null -> if (staleFailure.message.orEmpty().contains("DETECTOR")) {
             "DETECTOR_GATE_NOT_ACCEPTED"
         } else "SLIMSAM_ATTEMPT_STALE"
         else -> RecognitionAttemptFailureCode.MODEL_INFERENCE_FAILED
@@ -214,9 +220,11 @@ internal fun Throwable.toFishSubjectFailureResult(): FishSubjectResult {
     return FishSubjectResult(
         status = SubjectStatus.FAILED,
         errorCode = failureCode,
-        errorMessage = message ?: javaClass.simpleName,
+        errorMessage = slimSamFailure?.message ?: message ?: javaClass.simpleName,
         exceptionClass = javaClass.name,
         rootCause = "${root.javaClass.name}: ${root.message.orEmpty()}".take(2_048),
         errorStackTrace = stack,
+        tensorMetadata = slimSamFailure?.tensorMetadata,
+        failureStage = slimSamFailure?.stage,
     )
 }

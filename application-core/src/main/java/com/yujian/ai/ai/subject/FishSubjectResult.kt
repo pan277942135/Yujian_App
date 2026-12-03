@@ -40,6 +40,8 @@ data class FishSubjectResult(
     val maskSha256: String = "",
     /** Actual inference geometry, never reconstructed from a later detector BBox. */
     val geometry: MaskGeometryMetadata? = null,
+    /** Original runtime stage when a typed SlimSAM failure crosses the Attempt boundary. */
+    val failureStage: String? = null,
 )
 
 data class MaskGeometryMetadata(
