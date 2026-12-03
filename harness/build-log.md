@@ -886,3 +886,8 @@
 - The Work V2 issue `a1b24b066cc5590a3740 / WES_SOURCE_SHA_LAGS_PRODUCT_COMMIT` is closed with `FIX_VERIFIED` at attempt 2/3 after rebinding the live baseline to `f625f7ac`; the two distinct failure observations remain in the ledger.
 - Full local `validate_control_plane_admission.py` passed all six layers on the recovery commit candidate `be99b41e9d5c5a0d23f71f1fe9c4dc7c9e392ee3`. This follow-up contains only Project/Work state and build-log updates. No product source, frozen timing, model contract, Goal, B010/B011, or runtime acceptance state was promoted.
 - The state-only follow-up is being fast-forwarded to Main; exact remote-Main Admission will be checked after push.
+
+## 2026-12-03T05:18:47Z — Exact remote Main Admission passed
+
+- Fast-forwarded the recovery and state-evidence checkpoints to App Main `c6bc0ae5265df229bf6206bb8f4b5251df9dc613`; the remote Main head matched this commit.
+- `validate_control_plane_admission.py` passed on exact remote Main across all six layers. The WES stale-source Work V2 issue is recorded FIX_VERIFIED at attempt 2/3; its failure budget was preserved. Runtime, API36 integration, physical-device, camera/export, and historical replay gates remain open or blocked.
