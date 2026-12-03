@@ -18,7 +18,7 @@ source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
   evidence_status: >-
-    Goal V1.0 remains ACTIVE. V1.3 remains P6/RUNNING as the preserved parent. The V1.4 product fix source is 5eb88060e88cd652c84f6d481201acba4841c0a3 and regression-test source aff952a120c1b668ea8b4b1575fb888d7eb0955a. The first frozen API36 runtime candidate is Main source 3f45dac423947120a12709df9d41a11f01f456fe, CI run 47026650336, artifact 15682369566. GitHub API metadata verifies the exact artifact identity, published ZIP digest 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22, and size 200666715 bytes; no local ZIP bytes are available for comparison and the AndroidTest APK hash/size remain unknown. App APK SHA/size remain verified. Work client commit 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5 adds metadata-bound local ZIP/chunk-manifest inputs and is targeted-tested 11/11; the fixed Runner 0.1.3 candidate is committed at ae526fa69d797ed12d3dab2d74ae48ca165a8c9d but upgrade is blocked by missing VM deployment identity and the Runner route/secret binding. A post-push exact-Main Admission exposed a stale source pointer; Work V2 records attempt 2/3 and marks the pointer fix verified after local six-layer Admission passed on recovery checkpoint be99b41e. Exact remote Main c6bc0ae5265df229bf6206bb8f4b5251df9dc613 passed six-layer Control Plane Admission; the stale-source Work V2 issue is FIX_VERIFIED at attempt 2/3. No UI Job, install, or real-photo Result evidence exists. B010 stays OPEN; B011 stays AUTH_REQUIRED.
+    Goal V1.0 remains ACTIVE. V1.3 remains P6/RUNNING as the preserved parent. The V1.4 product fix source is 5eb88060e88cd652c84f6d481201acba4841c0a3 and regression-test source aff952a120c1b668ea8b4b1575fb888d7eb0955a. The first frozen API36 runtime candidate remains source 3f45dac423947120a12709df9d41a11f01f456fe, CI run 47026650336, artifact 15682369566. GitHub API metadata verifies exact artifact identity, published ZIP digest 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22, and size 200666715 bytes; local ZIP bytes are unavailable for digest/size comparison and AndroidTest APK hash/size remain unknown. App APK SHA/size remain verified. Work client commit 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5 adds metadata-bound local ZIP/chunk-manifest input and is targeted-tested 11/11. Exact-head Control Plane Admission Run 47051101244 and Android CI Run 47051101230 passed; API36 physical/smoke jobs were skipped. CI-generated APKs are not substituted for the requested original artifact. QA Runner 0.1.3 candidate remains committed at ae526fa69d797ed12d3dab2d74ae48ca165a8c9d but upgrade is blocked by the missing VM deployment identity and Runner route/secret binding. No UI Job, install, or real-photo Result evidence exists. B010 stays OPEN; B011 stays AUTH_REQUIRED.
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
@@ -90,7 +90,7 @@ runtime_gates:
   exact_head:
     sha: "1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5"
     admission: "CONTROL_PLANE_ADMISSION_PASS_EXACT_REMOTE_MAIN_C6BC0AE"
-    exact_head_ci: PENDING_REPORT_AWARE_RUN
+    exact_head_ci: PASS_RUN_47051101244_CONTROL_PLANE_ADMISSION_AND_47051101230_ANDROID_CI_BUILD_TEST_PACKAGE_READBACK;API36_SKIPPED
     api36_runtime: NOT_RUN
   v1_4_registration:
     exact_head:
