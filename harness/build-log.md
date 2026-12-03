@@ -874,3 +874,9 @@
 - QA Runner 0.1.3 fixed API36 AndroidTest endpoint, production trace validation, Work client identity checks, offline tests, and verified deployment package are committed and pushed fast-forward to `YuJian-Android-QA-Platform` Main at `ae526fa69d797ed12d3dab2d74ae48ca165a8c9d`.
 - Remote deployment was not performed. Cloud environment lacks authorization, the Runner hostname route, and `QA_RUNNER_TOKEN`; Work artifact access also stops at the signed GitHub storage host proxy 403. Candidate App/Test pair was not installed and no runtime Job ID exists.
 - App Work remains RUNNING, Goal ACTIVE, V1.3 P6/RUNNING, B010/B011 open. Integration acceptance and business acceptance remain blocked/not run.
+
+## 2026-12-03T05:12:26Z — Exact-Main provenance pointer recovery
+
+- Post-push Admission on Main `f625f7ac95cbbf604ddd50a1f66e0f56d4365dda` passed the Registry, Feature Matrix, Phase/Task Machine, Unified Contract, and Project Master layers, then failed Work State provenance because `source_sha` still pointed to `aff952a` before the three newly committed `scripts/qa_runner/` paths.
+- Consulted and checked the existing Work V2 gate `V1_4_EXACT_HEAD_CONTROL_PLANE_ADMISSION / WES_SOURCE_SHA_LAGS_PRODUCT_COMMIT`; it allowed a distinct second remediation (attempt 2/3). The exact failure and hypothesis are recorded in `execution_v2`; the retry budget was not reset.
+- Prepared a state-only recovery checkpoint binding WES and Project Master execution baselines to the already tested Work tooling commit `f625f7ac95cbbf604ddd50a1f66e0f56d4365dda`. It preserves candidate APK source `3f45dac`, Runner commit `ae526fa`, and all blocked/active acceptance states. Exact-Main Admission is pending this checkpoint.
