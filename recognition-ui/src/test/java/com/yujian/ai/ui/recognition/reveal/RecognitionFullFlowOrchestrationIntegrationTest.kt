@@ -1659,6 +1659,29 @@ class RecognitionFullFlowOrchestrationIntegrationTest {
     }
 
     @Test
+    fun n16ChangedGeometryVersionIsRejectedByTheProductionResultConsumer() {
+        val fixture = RecognitionV12TestFixture.create()
+        val stableGlyph = requireNotNull(prepareNameStableForAttempt(fixture))
+        fixture.clock.set(fixture.clock.get() + 3L)
+
+        val receipt = fixture.orchestrator.consumeResultHandoff(
+            fixture.identity,
+            fixture.resultEvent(
+                geometryVersion = 8L,
+                stage = RecognitionSceneStage.SPECIES_NAME_REVEAL,
+                timestampMs = fixture.clock.get() + 1L,
+                glyphReadiness = stableGlyph,
+            ),
+        )
+
+        assertFalse(receipt.accepted)
+        assertEquals("CONTROLLER_PREPARE_REJECTED", receipt.rejectionReason)
+        assertTrue(fixture.controller.resultGeometryVersionsSnapshot().contains(7L))
+        assertFalse(fixture.controller.resultGeometryVersionsSnapshot().contains(8L))
+        assertResultBusinessStateUnchanged(fixture)
+    }
+
+    @Test
     fun n08GlyphPathOrDrawReceiptMissingCannotStabilizeName() {
         val fixture = RecognitionV12TestFixture.create()
         assertFalse(RecognitionGlyphReadinessContract.isNameStableClaim(
