@@ -110,43 +110,52 @@ runtime_gates:
       source_sha: "5eb88060e88cd652c84f6d481201acba4841c0a3"
       status: PASS_BUILD_TEST_ANDROIDTEST_COMPILE_APK;API36_SKIPPED;V1_4_DELIVERY_AND_READBACK_SKIPPED_REPORTS_ABSENT
       url: https://github.com/pan277942135/Yujian_App/actions/runs/47019056253
-    latest_source_android_ci: PENDING_REPORT_AWARE_RUN_ON_AFF952
-    api36_runtime: NOT_RUN_DISPATCH_AUTH_REQUIRED
+    latest_source_android_ci: PASS_RUN_47051101230_AT_WORK_CLIENT_SOURCE_1509B7C
+    api36_runtime: BLOCKED_BEFORE_RUNNER_SUBMISSION_NO_APK_BYTES_OR_HTTPS_8443_ROUTE
     target_blockers: ["B010", "B011"]
   v1_4_api36_qa_runner:
     work_client_source_sha: 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5
     runner_source_sha: ae526fa69d797ed12d3dab2d74ae48ca165a8c9d
-    candidate_source_sha: "3f45dac423947120a12709df9d41a11f01f456fe"
-    ci_run_id: "47026650336"
-    artifact_id: "15682369566"
-    artifact_zip_metadata_sha256: "89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22"
+    candidate_source_sha: 3f45dac423947120a12709df9d41a11f01f456fe
+    ci_run_id: '47026650336'
+    artifact_id: '15682369566'
+    artifact_name: YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe-MODEL_CROP_M1_v0.2
+    artifact_zip_metadata_sha256: 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22
     artifact_zip_metadata_bytes: 200666715
     artifact_zip_actual_sha256: null
     artifact_zip_actual_bytes: null
     artifact_zip_metadata_vs_local_bytes: NOT_COMPARED_NO_LOCAL_ARCHIVE_BYTES
-    app_apk_sha256: "125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce"
+    app_apk_sha256: 125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce
     app_apk_bytes: 200151991
     android_test_apk_sha256: null
     android_test_apk_bytes: null
-    artifact_download_failure: "GitHub API metadata passed and supplied the artifact digest/size, but the connector File Service reference failed workspace materialization with proxy HTTP 403; no local ZIP bytes exist for comparison. GitHub Blob access remains unapproved."
-    runner_deployment_candidate: "YuJian-Android-QA-Platform 0.1.3 at Main ae526fa69d797ed12d3dab2d74ae48ca165a8c9d; package hash-verified and offline verified, upgrade not performed."
-    runner_deployed_version: NOT_OBSERVABLE_ROUTE_BLOCKED
-    runner_route: "HTTPS 8443 check returned Cloud proxy CONNECT 403; the network policy tool accepts hostname-only grants, so no broader all-port grant was requested."
-    runner_vm_deployment_identity: NOT_AVAILABLE_NO_SSH_IAP_OUTBOUND_IDENTITY
-    runner_token: "NOT_BOUND_NO_EXISTING_VAULT_REFERENCE_EXPOSED"
+    original_candidate_ci: PASS_BUILD_AND_PACKAGE; API36_JOBS_SKIPPED
+    original_androidtest_pair_log: STAGED_NONEMPTY_AND_SHA256SUMS_CREATED; VALUES_NOT_EXPOSED
+    artifact_download_failure: Connector File Service reference could not be materialized in the Cloud workspace; no local ZIP bytes exist for checksum comparison.
+    user_deployment_authorization: AUTHORIZED_FOR_EXISTING_VM_UPGRADE_AND_EXISTING_TOKEN_USE
+    runner_deployment_candidate: YuJian-Android-QA-Platform 0.1.3 at Main ae526fa69d797ed12d3dab2d74ae48ca165a8c9d; package hash-verified and offline-verified.
+    runner_package_zip_sha256: 790acaf763b38f7d13966d8536fa817ee7b548722246dcddb2a1974c528f651d
+    runner_package_zip_bytes: 93047
+    runner_package_tar_sha256: a3481c60bb8bbc5cef5d2e4e20b2fcb45b9b62eb0c9a6348cc6c1db601247225
+    runner_package_tar_bytes: 91685
+    runner_upgrade: NOT_PERFORMED_NO_VM_ROUTE_OR_DEPLOYMENT_IDENTITY
+    runner_deployed_version: NOT_OBSERVED
+    runner_route_preflight: PROXY_CONNECT_403; startup VPN=false; Tailscale access=false; HTTP egress rule absent; TCP domains/IP ranges empty.
+    runner_token_binding: NOT_PRESENT; no existing QA_RUNNER_TOKEN Vault reference is exposed to the selected environment.
+    runner_vm_deployment_identity: NOT_AVAILABLE_NO_OUTBOUND_IDENTITY
+    test_method: com.yujian.ai.RecognitionResultHandoffProductionNavigationTest#hostedApi36HomePickerAutoRecognitionCompletesResultHandoff
     test_job_id: NOT_CREATED
     test_result: NOT_STARTED
-    offline_runner_suite: 49_OF_49_PASS
+    device_discovery: NOT_RUN
+    result_json: NONE
+    evidence_zip: NONE
     offline_work_client_checks: 11_OF_11_PASS
-    runner_package_zip_sha256: "790acaf763b38f7d13966d8536fa817ee7b548722246dcddb2a1974c528f651d"
-    runner_package_zip_bytes: 93047
-    runner_package_tar_sha256: "a3481c60bb8bbc5cef5d2e4e20b2fcb45b9b62eb0c9a6348cc6c1db601247225"
-    runner_package_tar_bytes: 91685
-    first_test_failure_point: artifact_materialization
-    first_test_error: "Exact Artifact 15682369566 File Service reference failed Cloud workspace materialization with proxy HTTP 403; no local ZIP or AndroidTest APK bytes were available. The fixed UI test was not submitted."
-    r2_library_chunk_fallback: "Work client now supports metadata-bound local ZIP and Library chunk-manifest input (11/11 checks pass), but no exact candidate ZIP, manifest, or chunk files are in the workspace; R2 report and JSON note that the referenced historical blocker EVIDENCE.zip/SHA256SUMS are absent from this checkout."
-    status: BLOCKED_ARTIFACT_MATERIALIZATION_AND_RUNNER_DEPLOYMENT_ACCESS
-    next_action: "Provide a workspace-readable ZIP for Run 47026650336 / Artifact 15682369566 or its local Library chunk manifest and all chunks. Then provide the existing authorized VM deployment identity, the existing QA_RUNNER_TOKEN Vault reference, and a port-scoped HTTPS 8443 route. Do not allow the GitHub Blob domain or change firewall/Tailscale ACL."
+    exact_head_admission_run: 47051101244_PASS
+    exact_head_android_ci_run: 47051101230_PASS_BUILD_TEST_ANDROIDTEST_PACKAGE_AND_DELIVERY_READBACK;API36_SKIPPED
+    first_test_failure_point: PRE_JOB_ARTIFACT_BYTES_AND_RUNNER_ROUTE_PREFLIGHT
+    current_evidence: harness/reports/YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4/API36_RUNNER_PREFLIGHT_2026-12-03.json
+    status: BLOCKED_ARTIFACT_MATERIALIZATION_AND_RUNNER_CONNECTIVITY
+    next_action: Supply the original artifact ZIP or local chunk manifest/files and expose the existing Runner on HTTPS 8443 with the existing Vault binding; then resume the same candidate without Blob access, broader egress, firewall/Tailscale ACL changes, Token rotation, or rebuilt-pair substitution.
   v1_3_parent_exact_head:
     sha: "5e3da1cf55ad8dd329dbd52ca24955db196b9cae"
     admission: "Full local Control Plane Admission PASS at state checkpoint 5e3da1cf55ad; remote C6 Admission Run 46742914074 failed only stale WORK_EXECUTION_STATE.source_sha and the issue is locally FIX_VERIFIED. C8 Admission Run 46748237066 is separately recorded under v1_3_exact_head_artifacts."
@@ -412,8 +421,8 @@ current_work:
   task_id: YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4
   exact_head: 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5
   product_source_sha: 5eb88060e88cd652c84f6d481201acba4841c0a3
-  status: IN_PROGRESS
-  stage: V1_4_LOCAL_ARTIFACT_INPUT_READY_RUNNER_DEPLOYMENT_AND_FILE_MATERIALIZATION_BLOCKED
+  status: BLOCKED
+  stage: V1_4_BLOCKED_ON_ORIGINAL_APK_BYTES_AND_PORT_SCOPED_RUNNER_ROUTE
   requested_task_id: YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4
   requested_task_title: Work P0 V1.4｜真实识别生产链路恢复 × Mask/FishPath 因果闭环 × Result 端到端执行
     × APK 交付
@@ -427,12 +436,24 @@ current_work:
     required run_recognition_result_handoff=true UI dispatch has not been submitted.
     V1.4 runtime must bind to its actual product source SHA; runner availability is
     unconfirmed.'
-  - 'API36_QA_RUNNER_ACCESS_BLOCKED: Exact V1.4 artifact 15682369566 metadata is verified (ZIP digest 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22 / 200666715 bytes), but the connector File Service reference could not be materialized through the Cloud proxy (HTTP 403); local ZIP digest/size comparison and AndroidTest APK bytes remain unverified. No matching local ZIP or Library chunk manifest/chunks are available. The user authorized Runner 0.1.3 upgrade and existing-token use, but this Cloud environment has no Runner route, QA_RUNNER_TOKEN Vault binding/reference, or VM SSH/IAP identity. No Job ID exists; GitHub Blob access remains unapproved.'
-  next_action: Provide a workspace-readable ZIP for Run 47026650336 / Artifact 15682369566 or
-    its local Library chunk manifest and all chunk paths, plus the existing VM deployment
-    route, existing QA_RUNNER_TOKEN Vault reference, and a port-scoped HTTPS 8443 route.
-    Do not allow the GitHub Blob domain or change public firewall/Tailscale ACL. Keep B010/B011
-    open and Goal V1.0 ACTIVE.
+  - 'API36_QA_RUNNER_ACCESS_BLOCKED: Exact V1.4 artifact 15682369566 metadata is verified
+    (ZIP SHA-256 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22 /
+    200666715 bytes), but the connector File Service reference could not be materialized;
+    local ZIP bytes and AndroidTest APK hash/size remain unread. CI confirms both APKs were
+    staged and an inner SHA256SUMS was created, but its values were not logged. The current
+    unauthenticated Runner HTTPS 8443 probe returned proxy CONNECT 403; startup policy has
+    no Tailscale route, Runner egress or TCP grant, and Cloud status has no QA_RUNNER_TOKEN
+    Vault binding/reference or outbound VM deployment identity. Runner 0.1.3 upgrade,
+    authenticated device discovery and fixed UI Job did not occur. No GitHub Blob grant,
+    network/firewall/ACL/Token change was made.'
+  next_action: >-
+    Provide a workspace-readable original ZIP for Run 47026650336 / Artifact 15682369566,
+    or a local Library chunk manifest plus every referenced chunk. Also expose the
+    existing Runner over an HTTPS-8443-scoped route and securely bind the existing
+    QA_RUNNER_TOKEN through its existing Vault reference (do not send the Token value).
+    Resume this same candidate, verify both APK hashes and sizes, discover API 36, and
+    submit only the fixed allowlisted AndroidTest. Do not allow GitHub Blob access, broaden
+    egress, change public firewall/Tailscale ACL, rotate the Token, or substitute a rebuilt pair.
   parent_task_snapshot:
     id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
     phase: P6
@@ -823,28 +844,44 @@ next_actions:
     was confirmed and fixed; N16/N18/N20 regression additions are at aff952a120c1b668ea8b4b1575fb888d7eb0955a.
 - id: V1_4_EXACT_SOURCE_ADMISSION_CI_02
   owner: Codex
+  status: COMPLETED
+  action: Work client commit 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5 passed exact-head
+    Admission Run 47051101244 and Android CI Run 47051101230 including build, AndroidTest
+    compile/package and Delivery ZIP readback. API36 jobs were skipped and the original
+    Run 47026650336 candidate pair was not substituted.
+- id: V1_4_API36_ORIGINAL_PAIR_AND_RUNNER_JOB_03
+  owner: Codex
+  status: BLOCKED
+  action: Resume the original Run 47026650336 / Artifact 15682369566 pair from a
+    workspace-readable ZIP or local chunk manifest/files; once the existing HTTPS 8443
+    route and Vault token binding are available, verify both APKs, discover API 36, and
+    submit the fixed allowlisted AndroidTest with a Job-bound Evidence ZIP.
+- id: V1_4_API36_HANDOFF_INPUT_04
+  owner: Product Owner
   status: READY
-  action: Push the report/state checkpoint atop aff952a120c1b668ea8b4b1575fb888d7eb0955a,
-    obtain fresh exact-head Admission and report-aware Android CI, and verify the V1.4
-    Delivery ZIP upload/readback. Keep physical API36, real-photo runtime, B010 replay,
-    and five-attempt gates open until their required evidence exists.
+  action: Provide a workspace-readable ZIP for original Artifact 15682369566 or a Library
+    chunk manifest and every referenced chunk, and expose the already-authorized existing
+    Runner HTTPS 8443 route plus its existing Vault binding reference (do not send the Token).
 completion_rules:
 - Complete applicable deterministic cross-layer tests before final APK packaging.
 - Separate LOGIC_PASS, EMULATOR_PASS, EXACT_HEAD_CI_PASS and DEVICE_QA_PASS.
 - Close PR #346 only after exact-HEAD CI and APK artifact verification; comment before closing and preserve its source branch. Do not merge.
 state_update:
   initialized_at: '2026-11-22T11:07:35Z'
-  last_updated_at: '2026-12-03T03:13:44Z'
-  note: V1.4 registration remains recorded at b6e67f1c and 048314af. Its exact registration
-    Admission passed on 4ecae86a54a422fca19093d3d6d3e1dce122acc2 (Run 47015917850).
-    Product implementation source is 5eb88060e88cd652c84f6d481201acba4841c0a3; latest
-    regression-test and execution source baseline is aff952a120c1b668ea8b4b1575fb888d7eb0955a.
-    Exact-source Admission Run 47019056238 exposed stale WES.source_sha and is recorded
-    under Failure Gate a1b24b066cc5590a3740. The current state binds to aff952 for a fresh
-    Admission. Android CI 47019056253 passed build/test/compile at 5eb but skipped API36
-    and V1.4 Delivery ZIP/readback because reports were absent at that checkout. V1.3
-    remains P6/RUNNING and Goal V1.0 ACTIVE; B010 OPEN and B011 AUTH_REQUIRED; no device
-    runtime PASS is inferred.
+  last_updated_at: '2026-12-03T06:58:27Z'
+  note: >-
+    V1.4 remains active and blocked before the fixed API36 UI test. User authorized the
+    existing QA Runner 0.1.3 upgrade and existing Token use. Current unauthenticated HTTPS
+    8443 probe returned proxy CONNECT 403; startup policy has no configured Tailscale route,
+    Runner egress or TCP grant; Cloud status has no QA_RUNNER_TOKEN binding/Vault reference
+    or outbound VM identity. Exact original Artifact 15682369566 metadata remains verified,
+    but ZIP bytes cannot be materialized and AndroidTest APK hash/size remain unread. The
+    App APK hash/size remain verified. No Job or Evidence ZIP exists. Work client local ZIP
+    and chunk-manifest support passes 11/11; exact-head Admission 47051101244 and Android CI
+    47051101230 pass for the client commit, with API36 skipped. R2 remains a historical V1.3
+    pre-install record; its absent historical blocker ZIP/checksum file is explicitly
+    disclosed. No GitHub Blob grant, wider egress, public port, firewall/Tailscale ACL,
+    resource, Token or VM change was made. Goal V1.0 remains ACTIVE; B010 and B011 remain open.
   mainline_baseline:
     stage: BASELINE_CODE_AND_EXACT_HEAD_CI_PASS_WAITING_FOR_AUTHENTICATED_APK_READBACK_AND_PR_CLOSE
     source_sha: cea24b53556fb1c83a65fda8b6da671a75dc68ad

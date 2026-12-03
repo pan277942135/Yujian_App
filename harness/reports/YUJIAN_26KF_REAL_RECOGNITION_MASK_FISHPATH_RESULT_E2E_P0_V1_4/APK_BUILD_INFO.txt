@@ -14,3 +14,12 @@ APK SHA-256 / byte count: NOT_READ_BACK in this environment; do not infer from a
 
 Latest exact-source package/readback run: PENDING for the report-aware Main checkpoint.
 Runtime acceptance: NOT_RUN; API36 and physical runtime jobs in Run 47019056253 were SKIPPED.
+
+## Original API36 UI candidate — Run 47026650336
+
+Source SHA: 3f45dac423947120a12709df9d41a11f01f456fe
+Artifact: 15682369566 (`YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe-MODEL_CROP_M1_v0.2`)
+Artifact ZIP metadata: 200666715 bytes, SHA-256 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22; actual ZIP bytes are unavailable for local comparison.
+App APK: 200151991 bytes, SHA-256 125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce (verified).
+AndroidTest APK: packaged by the same CI run; SHA-256 and byte size remain NOT_READ because the original artifact ZIP could not be materialized. Do not substitute another build.
+Fixed AndroidTest: NOT_STARTED; Job ID NOT_CREATED; Evidence ZIP NONE.
