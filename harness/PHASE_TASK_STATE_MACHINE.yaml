@@ -98,7 +98,7 @@ phases:
     exit_condition: "Release-scope feature implementation reaches executable acceptance tasks."
     release_scope: "PRIMARY_PLUS_SECONDARY"
     feature_refs: ["home_normal_v1", "record_date_v2", "share_templates_v1", "auth_register_v2"]
-    task_refs: ["P6-01", "P6-02", "P6-03", "P6-04", "YUJIAN_NH01_ANDROID_FROZEN_V22_IMPLEMENTATION_REPAIR_WORK_B_V1", "YUJIAN_NH01_RESPONSIVE_V2_ANDROID_IMPLEMENTATION_AND_RUNTIME_ACCEPTANCE_V1", "YUJIAN_NH01_LAKE_LIGHT_VISUAL_RESPONSIVE_CLOSURE_V1", "YUJIAN_NH01_POPULATED_HOME_RESPONSIVE_HIFI_V4", "YUJIAN_ANDROID_FISH_CATCH_EFFECT01_UPWARD_SCAN_SHAKE_V1", "YUJIAN_ANDROID_AISTUDIO_PERIMETER_SHADER_PORT_V1", "YUJIAN_ANDROID_SLIMSAM_PIXEL_SEGMENTATION_V1", "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2", "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1", "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1", "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2", "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1", "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3", "YUJIAN_ANDROID_AI_ORB_CORE_COMPONENT_V1", "YUJIAN_UNIFIED_WATERLIGHT_A02_CORE_COMPONENT_V1", "YUJIAN_LAKE_GLASS_V2_ASSET_PACK_ANDROID_RUNTIME_INTEGRATION_V1", "YUJIAN_LAKE_GLASS_V2_OPEN_SOURCE_SHADER_REUSE_V1", "YUJIAN_ORB_WATERLIGHT_WEB_ANDROID_FULL_LIFECYCLE_V3", "YUJIAN_WP1B_RECOGNITION_PIPELINE_AND_VISUAL_HANDOFF_IMPLEMENTATION_V1", "YUJIAN_WP2_13_STAGE_RECOGNITION_EXPERIENCE_RUNTIME_CLOSURE_V3", "YUJIAN_ANDROID_DET_FISH_V03_PRODUCTION_RELEASE_AND_RUNTIME_INTEGRATION_V1"]
+    task_refs: ["P6-01", "P6-02", "P6-03", "P6-04", "YUJIAN_NH01_ANDROID_FROZEN_V22_IMPLEMENTATION_REPAIR_WORK_B_V1", "YUJIAN_NH01_RESPONSIVE_V2_ANDROID_IMPLEMENTATION_AND_RUNTIME_ACCEPTANCE_V1", "YUJIAN_NH01_LAKE_LIGHT_VISUAL_RESPONSIVE_CLOSURE_V1", "YUJIAN_NH01_POPULATED_HOME_RESPONSIVE_HIFI_V4", "YUJIAN_ANDROID_FISH_CATCH_EFFECT01_UPWARD_SCAN_SHAKE_V1", "YUJIAN_ANDROID_AISTUDIO_PERIMETER_SHADER_PORT_V1", "YUJIAN_ANDROID_SLIMSAM_PIXEL_SEGMENTATION_V1", "YUJIAN_ANDROID_RECOGNITION_RUNTIME_ROOT_CAUSE_AND_FULL_FLOW_REPAIR_V2", "YUJIAN_26KF_SYSTEM_LEVEL_ROOT_CAUSE_CROSS_LAYER_RECOVERY_V2_4_R1", "YUJIAN_26KF_TRUE_RECOGNITION_TO_RESULT_END_TO_END_CLOSURE_P0_V1_1", "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2", "YUJIAN_26KF_PRODUCTION_ORCHESTRATION_RESULT_TRANSACTION_P0_V1_2_R1", "YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3", "YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4", "YUJIAN_ANDROID_AI_ORB_CORE_COMPONENT_V1", "YUJIAN_UNIFIED_WATERLIGHT_A02_CORE_COMPONENT_V1", "YUJIAN_LAKE_GLASS_V2_ASSET_PACK_ANDROID_RUNTIME_INTEGRATION_V1", "YUJIAN_LAKE_GLASS_V2_OPEN_SOURCE_SHADER_REUSE_V1", "YUJIAN_ORB_WATERLIGHT_WEB_ANDROID_FULL_LIFECYCLE_V3", "YUJIAN_WP1B_RECOGNITION_PIPELINE_AND_VISUAL_HANDOFF_IMPLEMENTATION_V1", "YUJIAN_WP2_13_STAGE_RECOGNITION_EXPERIENCE_RUNTIME_CLOSURE_V3", "YUJIAN_ANDROID_DET_FISH_V03_PRODUCTION_RELEASE_AND_RUNTIME_INTEGRATION_V1"]
   P7:
     name: "Integration / Full Surface"
     entry_condition: "Feature implementation is executable."
@@ -192,8 +192,9 @@ blocker_semantics:
   n004_target: ["B003", "B004"]
   n007_target: ["B006"]
   n010_target_and_entry: ["B008"]
+  b011_target: ["B011"]
 
-known_blocker_ids: ["B001", "B002", "B003", "B004", "B005", "B006", "B007", "B008", "B009", "B010"]
+known_blocker_ids: ["B001", "B002", "B003", "B004", "B005", "B006", "B007", "B008", "B009", "B010", "B011"]
 
 retry_policy:
   initial_attempt: 1
@@ -783,6 +784,20 @@ tasks:
     gate_id: "G-YUJIAN-26KF-REAL-PRODUCTION-FULL-FLOW-TERMINAL-CLOSURE-P0-V1-3"
     evidence_required: ["source_lock", "historical_device_evidence", "historical_mask_success_baseline", "production_call_graph", "first_failure_causal_graph", "model_parallel_barrier_tests", "decoder_prerequisite_tests", "slimsam_raw_exception", "trusted_mask_evidence", "geometry_anchor_receipts", "mask_contour_fishpath_dual_commit", "gpu_draw_receipts_abc", "fish_stability_1000ms", "orb_dissolve_glyph_evidence", "result_delivery_modes", "result_13_1_13_5", "result_transaction_compensation", "three_failure_replays", "five_attempt_evidence", "evidence_zip", "all_module_jvm_report", "android_test_compile", "api36_runtime_report", "native_memory_report", "lint", "debug_apk", "apk_build_info", "model_asset_manifest", "sha256_sums", "final_main_sha", "exact_head_ci", "main_remote_head"]
     completion: "Repair the existing V1.2 R1 production flow incrementally and prove one real photo through real model inference, trusted Mask, measured Geometry and Anchor, FishPath, GPU fish rendering, Orb dissolve, Chinese Glyph and transactional Result. Replay all three original failures and complete five isolated real attempts. Preserve frozen model, tensor, preprocessing, postprocessing, 13-stage, 6000ms and 60000ms contracts. Run full module JVM regression, API36 runtime, native-memory diagnostics, lint, exact-source APK and Delivery ZIP. Any missing original evidence or real-runtime gate remains a named blocker and prevents overall PASS; no Release or Tag without N009."
+    human_required: false
+  YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4:
+    phase: P6
+    priority: P0
+    owner: Work
+    parent_work: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
+    feature_refs: [recognition_flow_v1_2, recognition_result_v1]
+    journey_refs: [J05-J16]
+    depends_on: []
+    entry_blockers: []
+    target_blockers: [B010, B011]
+    gate_id: G-YUJIAN-26KF-REAL-RECOGNITION-MASK-FISHPATH-RESULT-E2E-P0-V1-4
+    evidence_required: [source_lock, v1_3_source_audit_12, production_call_graph, first_failure_causal_graph, detector_acceptance_receipt, classifier_encoder_parallel_trace, decoder_prerequisite_tests, slimsam_raw_exception, trusted_mask_artifacts, geometry_anchor_receipts, contour_validation, pstar_resolution, fishpath_dual_commit, gpu_draw_receipts_abc, fish_stability_1000ms, orb_dissolve_glyph_receipts, result_delivery_modes, result_13_1_13_5, result_transaction_compensation, negative_tests_n01_n20, production_consumer_integration, three_failure_replays, five_attempt_evidence, evidence_zip, all_module_jvm_report, android_test_compile, api36_runtime_report, native_memory_report, lint, debug_apk, apk_build_info, model_asset_manifest, sha256_sums, delivery_zip, exact_head_ci, main_remote_head]
+    completion: "Continue V1.3 on Main as its V1.4 child without requiring V1.3 PASS. Prove a real photo through real model inference, trusted Mask, Contour, PStar, FishPath, GPU A/B/C draw receipts, 1000ms stability, Orb dissolve, classifier-derived Chinese Glyph and transactional Result 13.1-13.5. Preserve model, tensor, preprocessing, postprocessing, confidence, 13-stage/6000ms, 60000ms deadline and Result transaction contracts. Replay three original failures and complete five isolated attempts when evidence/device inputs exist. Keep B010/B011 and unavailable runtime gates BLOCKED/NOT_RUN; build exact-source APK and Delivery ZIP after applicable code/tests. No Release or Tag without N009."
     human_required: false
   YUJIAN_ORB_WATERLIGHT_WEB_ANDROID_FULL_LIFECYCLE_V3:
     phase: "P6"

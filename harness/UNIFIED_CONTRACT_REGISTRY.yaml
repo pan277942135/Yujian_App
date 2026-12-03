@@ -123,6 +123,10 @@ shared_contracts:
     domain: "EXECUTION"
     status: "ACTIVE_CLOSURE"
     refs: ["harness/task_contracts/YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3.md"]
+  YUJIAN-26KF-REAL-RECOGNITION-MASK-FISHPATH-RESULT-E2E-P0-V1-4:
+    domain: "EXECUTION"
+    status: "ACTIVE_CLOSURE"
+    refs: ["harness/task_contracts/YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4.md"]
   ANDROID-AISTUDIO-FULL-PAGE-RESTORE-V1:
     domain: "DOMAIN"
     status: "ACTIVE_CLOSURE"
@@ -1717,6 +1721,11 @@ gate_contracts:
     contract_refs: ["YUJIAN-26KF-REAL-PRODUCTION-FULL-FLOW-TERMINAL-CLOSURE-P0-V1-3", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE"]
     acceptance_domains: ["source_lock", "historical_device_evidence", "historical_mask_success_baseline", "production_call_graph", "first_failure_causality", "detector_acceptance_order", "classifier_encoder_parallelism", "decoder_prerequisites", "slimsam_encoder", "slimsam_decoder", "trusted_mask", "geometry_receipt", "anchor_measurement_gate", "contour", "pstar", "fishpath_dual_commit", "real_gpu_draw_receipts", "fish_stability_1000ms", "orb_dissolve", "chinese_glyph", "result_delivery_modes", "result_13_1_13_5", "result_transaction_compensation", "three_failure_replays", "five_attempt_stability", "evidence_zip", "all_module_jvm", "android_test_compile", "lint", "api36_runtime", "native_memory", "apk_provenance", "exact_head_ci", "main_remote_head"]
     exact_sha_required: true
+  G-YUJIAN-26KF-REAL-RECOGNITION-MASK-FISHPATH-RESULT-E2E-P0-V1-4:
+    purpose: "Exact-SHA continuation of V1.3 on its existing V1.2 R1 production path. Require real model causal traces, trusted Mask artifacts, measured Geometry/Anchor, Mask-to-Contour-to-PStar-to-FishPath commit, GPU A/B/C draw receipts and 1000ms stability, real Orb dissolve/Glyph, and transactional Result 13.1-13.5. Preserve frozen model, tensor, confidence, timing and Result contracts. B010/B011 remain target blockers and cannot block independent Main work; missing historical evidence or device runtime stays BLOCKED/NOT_RUN and prevents overall PASS."
+    contract_refs: ["YUJIAN-26KF-REAL-RECOGNITION-MASK-FISHPATH-RESULT-E2E-P0-V1-4", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE"]
+    acceptance_domains: ["source_lock", "v1_3_twelve_issue_audit", "production_call_graph", "first_failure_causality", "detector_acceptance_receipt", "classifier_encoder_parallel_trace", "decoder_prerequisites", "slimsam_native_exception", "trusted_mask", "geometry_receipt", "anchor_measurement_gate", "contour_validation", "pstar_resolution", "fishpath_dual_commit", "gpu_draw_receipts_abc", "fish_stability_1000ms", "orb_dissolve", "classifier_derived_glyph", "name_stable", "result_delivery_modes", "result_13_1_13_5", "result_transaction_compensation", "negative_tests_n01_n20", "production_consumer_timing", "three_failure_replays", "five_attempt_stability", "evidence_zip", "all_module_jvm", "android_test_compile", "lint", "api36_runtime", "native_memory", "apk_provenance", "exact_head_ci", "main_remote_head"]
+    exact_sha_required: true
   G-DET-FISH-V03-ANDROID-PRODUCTION-RELEASE-V1:
     purpose: "Exact-SHA acceptance of the authorized DET_FISH v0.3 Release publication and Android production integration, including immutable ZIP/ONNX/checkpoint provenance, inspected ONNX graph semantics, existing Classifier v0.2 parity, real SlimSAM Mask integration, real Android inference smoke, and APK-internal model hashes. No SAM weights are published; physical-device visual acceptance remains a separate product-owner activity."
     contract_refs: ["MODEL-DET-FISH-V03", "MODEL-RECOGNITION", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE"]
@@ -1974,6 +1983,10 @@ task_contract_bindings:
   YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3:
     contract_refs: ["YUJIAN-26KF-REAL-PRODUCTION-FULL-FLOW-TERMINAL-CLOSURE-P0-V1-3", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE", "G-YUJIAN-26KF-REAL-PRODUCTION-FULL-FLOW-TERMINAL-CLOSURE-P0-V1-3"]
     gate_id: "G-YUJIAN-26KF-REAL-PRODUCTION-FULL-FLOW-TERMINAL-CLOSURE-P0-V1-3"
+    phase: "P6"
+  YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4:
+    contract_refs: ["YUJIAN-26KF-REAL-RECOGNITION-MASK-FISHPATH-RESULT-E2E-P0-V1-4", "AI-ORB-WATERLIGHT-WEB-ANDROID-LIFECYCLE-V3", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "MODEL-RECOGNITION", "ANDROID-SLIMSAM-PIXEL-SEGMENTATION-V1", "RECOGNITION-13-STAGE-TIMING-6000MS-V1", "RECOGNITION-VISUAL-HANDOFF-ADDENDUM-V1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE", "G-YUJIAN-26KF-REAL-RECOGNITION-MASK-FISHPATH-RESULT-E2E-P0-V1-4"]
+    gate_id: "G-YUJIAN-26KF-REAL-RECOGNITION-MASK-FISHPATH-RESULT-E2E-P0-V1-4"
     phase: "P6"
   YUJIAN_ANDROID_DET_FISH_V03_PRODUCTION_RELEASE_AND_RUNTIME_INTEGRATION_V1:
     contract_refs: ["MODEL-DET-FISH-V03", "MODEL-RECOGNITION", "FC-recognition_flow_v1_2", "FC-recognition_result_v1", "ANDROID-RUNTIME-HARNESS", "STATE-EVIDENCE-PROVENANCE", "G-DET-FISH-V03-ANDROID-PRODUCTION-RELEASE-V1"]
@@ -2315,8 +2328,8 @@ inventory:
   journey_count: 20
   child_surface_count: 81
   route_count: 22
-  task_count: 86
-  gate_count: 45
+  task_count: 87
+  gate_count: 46
   registry_created_from_pr_head: "ebb6b3904feaa0cf26b4fd4b83bc809a397085a2"
   last_synced_feature_matrix_sha: "a7290748ba443eb65fa8393161c3880beb035c99"
   last_synced_phase_task_state_machine_sha: "019efffc3ce62379c420175e320b126d778936b3"
