@@ -891,3 +891,29 @@
 
 - Fast-forwarded the recovery and state-evidence checkpoints to App Main `c6bc0ae5265df229bf6206bb8f4b5251df9dc613`; the remote Main head matched this commit.
 - `validate_control_plane_admission.py` passed on exact remote Main across all six layers. The WES stale-source Work V2 issue is recorded FIX_VERIFIED at attempt 2/3; its failure budget was preserved. Runtime, API36 integration, physical-device, camera/export, and historical replay gates remain open or blocked.
+
+## 2026-12-03T06:18:48Z — V1.4 artifact handoff and deployment-access correction
+
+- User authorized upgrading existing QA Runner 0.1.2 to the already verified 0.1.3 package on the existing VM, retaining the rollback point and Token. No GitHub Blob domain was approved; no network policy, public firewall, Tailscale ACL, VM, Runner, or Token was changed.
+- The GitHub artifact connector accepted Run 47026650336 / Artifact 15682369566 and returned a temporary File Service reference. The Cloud workspace retrieval attempt to materialize it returned proxy HTTP 403. No V1.4 ZIP bytes were obtained; Test APK hash/size remain unknown.
+- Workspace App APK output (199,405,955 bytes, SHA-256 `14fd1159e79d366ccca07142f4585afec85b9f3a46a91978b12b5e8ec8172d84`) mismatches the locked candidate App SHA `125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce`; it was rejected and not installed or uploaded. The local AndroidTest output was not used.
+- Work client now accepts a local verified artifact ZIP or a local Library chunk manifest. Chunk support checks strict candidate identity, contiguous indexes, path containment, per-chunk bytes/SHA-256, total ZIP bytes/SHA-256, ZIP CRC, source SHA, and same-build APK checksums. Targeted client tests: 8/8 PASS.
+- Cloud environment status confirms custom egress is limited to api.github.com/github.com, no QA_RUNNER_TOKEN binding or visible Vault reference, empty outbound identities, and only a port-22 portal to the current Cloud VM. The Runner HTTPS 8443 route attempt was blocked at proxy CONNECT (403). The egress tool only accepts hostnames, not port-scoped grants; no all-port Runner hostname rule was requested.
+- R2 remains its historical V1.3 pre-install blocker record; a separate follow-up note documents the V1.4 status. No V1.4 Runner request, fixed AndroidTest Job, or Evidence ZIP exists. Next file entry: workspace-readable ZIP for the exact artifact or local Library manifest plus every referenced chunk.
+
+## 2026-12-03T06:18:48Z — V1.4 artifact metadata verified
+
+- GitHub API artifact metadata for Run `47026650336` confirms exact Artifact `15682369566`, source `3f45dac423947120a12709df9d41a11f01f456fe`, expected artifact name `YuJian-runtime-apks-3f45dac423947120a12709df9d41a11f01f456fe-MODEL_CROP_M1_v0.2`, unexpired status, published ZIP digest `89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22`, and metadata size 200,666,715 bytes.
+- These are trusted API metadata values; no local ZIP bytes exist to compare against them. Therefore actual ZIP integrity and the AndroidTest APK hash/size remain unverified. The verified App APK hash/size remain `125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce` / 200,151,991.
+- The Work client now verifies the API metadata identity/digest for local ZIP or chunk-manifest inputs before accepting the artifact and passed 10/10 targeted tests. No blob-host request/allowlist, Runner request, VM change, or Job occurred.
+
+## 2026-12-03T06:28:54Z — V1.4 local-input reconnect identity guard
+
+- Added a Work-client regression proving that the same verified artifact ZIP hash and APK pair reuse the same checkpoint/Job ID when reconnecting through a different local input route (ZIP versus Library chunks); artifact transport mode does not mint a new idempotency key.
+- Work-client targeted suite: 11/11 PASS. No Runner Job was created because the original artifact bytes and approved Runner connectivity/secret/deployment route remain unavailable.
+
+## 2026-12-03T06:33:21Z — Mainline local artifact-input checkpoint
+
+- `scripts/qa_runner/api36_handoff.py` and its README/tests were committed directly on App Main as `1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5` after 11/11 targeted tests. An authenticated request to `api.github.com` returned the exact locked artifact name, run/source/id, unexpired status, published ZIP SHA-256 `89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22`, and size 200,666,715 bytes; no artifact-storage/blob request was needed for that check.
+- Work state and Project Master now point their execution baseline to `1509b7c3`; the subsequent checkpoint commit contains only state and build-log updates. The runtime candidate source remains `3f45dac423947120a12709df9d41a11f01f456fe`.
+- The original ZIP bytes could not be materialized from the connector reference, the AndroidTest APK hash/size are unknown, and the local build output pair fails the frozen App SHA. Runner 0.1.3 deployment remains unperformed because this environment has no target VM deployment identity, bound QA token reference, or port-scoped HTTPS 8443 route. No Job ID or Evidence ZIP exists.

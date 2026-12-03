@@ -6,7 +6,7 @@ project:
   scope: V1.4 is the active Main-only child Work continuing the V1.3 production flow;
     V1.3 remains preserved as its P6/RUNNING parent and Goal V1.0 remains ACTIVE.
 state_control:
-  execution_baseline_sha: f625f7ac95cbbf604ddd50a1f66e0f56d4365dda
+  execution_baseline_sha: 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5
   current_branch: main
   current_pr: null
   base_sha: 22b60d3ea0576427b21758d01ee5722505c59e87
@@ -18,12 +18,12 @@ source_of_truth:
   canonical_control_plane: main:CONTROL_PLANE_REGISTRY.yaml
   current_work_state: WORK_EXECUTION_STATE.json
   evidence_status: >-
-    Goal V1.0 remains ACTIVE. V1.3 remains P6/RUNNING as the preserved parent. The V1.4 product fix source is 5eb88060e88cd652c84f6d481201acba4841c0a3 and regression-test source aff952a120c1b668ea8b4b1575fb888d7eb0955a. The first frozen API36 runtime candidate is Main source 3f45dac423947120a12709df9d41a11f01f456fe, CI run 47026650336, artifact 15682369566; App APK SHA/size is verified and AndroidTest APK bytes remain blocked by the GitHub artifact proxy 403. The Work-side API36 client commit is f625f7ac95cbbf604ddd50a1f66e0f56d4365dda; the fixed Runner 0.1.3 candidate is committed at ae526fa69d797ed12d3dab2d74ae48ca165a8c9d and not deployed. A post-push exact-Main Admission exposed a stale source pointer; Work V2 records attempt 2/3 and marks the pointer fix verified after local six-layer Admission passed on recovery checkpoint be99b41e. Exact remote Main c6bc0ae5265df229bf6206bb8f4b5251df9dc613 passed six-layer Control Plane Admission; the stale-source Work V2 issue is FIX_VERIFIED at attempt 2/3. No UI Job, install, or real-photo Result evidence exists. B010 stays OPEN; B011 stays AUTH_REQUIRED.
+    Goal V1.0 remains ACTIVE. V1.3 remains P6/RUNNING as the preserved parent. The V1.4 product fix source is 5eb88060e88cd652c84f6d481201acba4841c0a3 and regression-test source aff952a120c1b668ea8b4b1575fb888d7eb0955a. The first frozen API36 runtime candidate is Main source 3f45dac423947120a12709df9d41a11f01f456fe, CI run 47026650336, artifact 15682369566. GitHub API metadata verifies the exact artifact identity, published ZIP digest 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22, and size 200666715 bytes; no local ZIP bytes are available for comparison and the AndroidTest APK hash/size remain unknown. App APK SHA/size remain verified. Work client commit 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5 adds metadata-bound local ZIP/chunk-manifest inputs and is targeted-tested 11/11; the fixed Runner 0.1.3 candidate is committed at ae526fa69d797ed12d3dab2d74ae48ca165a8c9d but upgrade is blocked by missing VM deployment identity and the Runner route/secret binding. A post-push exact-Main Admission exposed a stale source pointer; Work V2 records attempt 2/3 and marks the pointer fix verified after local six-layer Admission passed on recovery checkpoint be99b41e. Exact remote Main c6bc0ae5265df229bf6206bb8f4b5251df9dc613 passed six-layer Control Plane Admission; the stale-source Work V2 issue is FIX_VERIFIED at attempt 2/3. No UI Job, install, or real-photo Result evidence exists. B010 stays OPEN; B011 stays AUTH_REQUIRED.
 repositories:
   android_app:
     remote: https://github.com/pan277942135/Yujian_App.git
     branch: main
-    head_sha: f625f7ac95cbbf604ddd50a1f66e0f56d4365dda
+    head_sha: 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5
 pull_requests:
   PR346:
     number: 346
@@ -88,7 +88,7 @@ recognition_main_journey:
   - J20 FishRecordDetail B / Memory
 runtime_gates:
   exact_head:
-    sha: "f625f7ac95cbbf604ddd50a1f66e0f56d4365dda"
+    sha: "1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5"
     admission: "CONTROL_PLANE_ADMISSION_PASS_EXACT_REMOTE_MAIN_C6BC0AE"
     exact_head_ci: PENDING_REPORT_AWARE_RUN
     api36_runtime: NOT_RUN
@@ -114,32 +114,39 @@ runtime_gates:
     api36_runtime: NOT_RUN_DISPATCH_AUTH_REQUIRED
     target_blockers: ["B010", "B011"]
   v1_4_api36_qa_runner:
-    work_client_source_sha: f625f7ac95cbbf604ddd50a1f66e0f56d4365dda
+    work_client_source_sha: 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5
     runner_source_sha: ae526fa69d797ed12d3dab2d74ae48ca165a8c9d
     candidate_source_sha: "3f45dac423947120a12709df9d41a11f01f456fe"
     ci_run_id: "47026650336"
     artifact_id: "15682369566"
+    artifact_zip_metadata_sha256: "89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22"
+    artifact_zip_metadata_bytes: 200666715
+    artifact_zip_actual_sha256: null
+    artifact_zip_actual_bytes: null
+    artifact_zip_metadata_vs_local_bytes: NOT_COMPARED_NO_LOCAL_ARCHIVE_BYTES
     app_apk_sha256: "125e86f388484993e0ddd18ddd9d6c95f2efa6e7ef2984043b6a1b709b50e0ce"
     app_apk_bytes: 200151991
     android_test_apk_sha256: null
     android_test_apk_bytes: null
-    artifact_download_failure: "GitHub signed artifact storage host productionresultssa0.blob.core.windows.net returned Cloud proxy Tunnel 403 before bytes were available."
-    runner_deployment_candidate: "YuJian-Android-QA-Platform 0.1.3 at Main ae526fa69d797ed12d3dab2d74ae48ca165a8c9d; offline verified, not deployed."
-    runner_route: "ai-orb-qa-runner.taild037a8.ts.net:8443 is not present in the current environment allowlist."
-    runner_token: NOT_INJECTED
+    artifact_download_failure: "GitHub API metadata passed and supplied the artifact digest/size, but the connector File Service reference failed workspace materialization with proxy HTTP 403; no local ZIP bytes exist for comparison. GitHub Blob access remains unapproved."
+    runner_deployment_candidate: "YuJian-Android-QA-Platform 0.1.3 at Main ae526fa69d797ed12d3dab2d74ae48ca165a8c9d; package hash-verified and offline verified, upgrade not performed."
+    runner_deployed_version: NOT_OBSERVABLE_ROUTE_BLOCKED
+    runner_route: "HTTPS 8443 check returned Cloud proxy CONNECT 403; the network policy tool accepts hostname-only grants, so no broader all-port grant was requested."
+    runner_vm_deployment_identity: NOT_AVAILABLE_NO_SSH_IAP_OUTBOUND_IDENTITY
+    runner_token: "NOT_BOUND_NO_EXISTING_VAULT_REFERENCE_EXPOSED"
     test_job_id: NOT_CREATED
     test_result: NOT_STARTED
     offline_runner_suite: 49_OF_49_PASS
-    offline_work_client_checks: 5_OF_5_PASS
+    offline_work_client_checks: 11_OF_11_PASS
     runner_package_zip_sha256: "790acaf763b38f7d13966d8536fa817ee7b548722246dcddb2a1974c528f651d"
     runner_package_zip_bytes: 93047
     runner_package_tar_sha256: "a3481c60bb8bbc5cef5d2e4e20b2fcb45b9b62eb0c9a6348cc6c1db601247225"
     runner_package_tar_bytes: 91685
-    first_test_failure_point: artifact_download
-    first_test_error: "Cloud proxy Tunnel connection to productionresultssa0.blob.core.windows.net failed with 403 Forbidden; no Job was created."
-    r2_library_chunk_fallback: "NOT_FOUND_IN_R2_CHECKOUT_OR_EVIDENCE; R2 stopped before APK bytes at the artifact redirect."
-    status: BLOCKED_ARTIFACT_AND_RUNNER_ACCESS
-    next_action: "After one owner authorization, deploy Runner 0.1.3 to the existing VM, allow HTTPS to the signed artifact host and Tailscale Runner endpoint, securely inject QA_RUNNER_TOKEN, then rerun the one-command client against this same source/run/artifact pair."
+    first_test_failure_point: artifact_materialization
+    first_test_error: "Exact Artifact 15682369566 File Service reference failed Cloud workspace materialization with proxy HTTP 403; no local ZIP or AndroidTest APK bytes were available. The fixed UI test was not submitted."
+    r2_library_chunk_fallback: "Work client now supports metadata-bound local ZIP and Library chunk-manifest input (11/11 checks pass), but no exact candidate ZIP, manifest, or chunk files are in the workspace; R2 report and JSON note that the referenced historical blocker EVIDENCE.zip/SHA256SUMS are absent from this checkout."
+    status: BLOCKED_ARTIFACT_MATERIALIZATION_AND_RUNNER_DEPLOYMENT_ACCESS
+    next_action: "Provide a workspace-readable ZIP for Run 47026650336 / Artifact 15682369566 or its local Library chunk manifest and all chunks. Then provide the existing authorized VM deployment identity, the existing QA_RUNNER_TOKEN Vault reference, and a port-scoped HTTPS 8443 route. Do not allow the GitHub Blob domain or change firewall/Tailscale ACL."
   v1_3_parent_exact_head:
     sha: "5e3da1cf55ad8dd329dbd52ca24955db196b9cae"
     admission: "Full local Control Plane Admission PASS at state checkpoint 5e3da1cf55ad; remote C6 Admission Run 46742914074 failed only stale WORK_EXECUTION_STATE.source_sha and the issue is locally FIX_VERIFIED. C8 Admission Run 46748237066 is separately recorded under v1_3_exact_head_artifacts."
@@ -403,10 +410,10 @@ current_work:
   id: YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4
   phase: P6
   task_id: YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4
-  exact_head: f625f7ac95cbbf604ddd50a1f66e0f56d4365dda
+  exact_head: 1509b7c33bd6f4e1263121d5cef4c82f9da0e8b5
   product_source_sha: 5eb88060e88cd652c84f6d481201acba4841c0a3
   status: IN_PROGRESS
-  stage: V1_4_API36_RUNNER_OFFLINE_READY_RUNTIME_ACCESS_BLOCKED
+  stage: V1_4_LOCAL_ARTIFACT_INPUT_READY_RUNNER_DEPLOYMENT_AND_FILE_MATERIALIZATION_BLOCKED
   requested_task_id: YUJIAN_26KF_REAL_RECOGNITION_MASK_FISHPATH_RESULT_E2E_P0_V1_4
   requested_task_title: Work P0 V1.4｜真实识别生产链路恢复 × Mask/FishPath 因果闭环 × Result 端到端执行
     × APK 交付
@@ -420,14 +427,12 @@ current_work:
     required run_recognition_result_handoff=true UI dispatch has not been submitted.
     V1.4 runtime must bind to its actual product source SHA; runner availability is
     unconfirmed.'
-  - 'API36_QA_RUNNER_ACCESS_BLOCKED: The 3f45dac artifact pair could not be downloaded
-    because productionresultssa0.blob.core.windows.net returned proxy HTTP 403. Runner
-    0.1.3 is offline verified but not deployed; its Tailscale route is not allowlisted
-    and QA_RUNNER_TOKEN is not injected. No Job ID was created.'
-  next_action: Obtain one authorization to deploy the versioned Runner 0.1.3 package to
-    the existing VM and configure the narrow signed-artifact/Runner routes and secure
-    QA_RUNNER_TOKEN injection; rerun the same one-command client on the locked 3f45dac
-    source/run/artifact pair. Keep B010/B011 open and Goal V1.0 ACTIVE.
+  - 'API36_QA_RUNNER_ACCESS_BLOCKED: Exact V1.4 artifact 15682369566 metadata is verified (ZIP digest 89d7fc45fea21767f484df1b3b67c98fd2ffb37ccf8f7ae475794096fc859b22 / 200666715 bytes), but the connector File Service reference could not be materialized through the Cloud proxy (HTTP 403); local ZIP digest/size comparison and AndroidTest APK bytes remain unverified. No matching local ZIP or Library chunk manifest/chunks are available. The user authorized Runner 0.1.3 upgrade and existing-token use, but this Cloud environment has no Runner route, QA_RUNNER_TOKEN Vault binding/reference, or VM SSH/IAP identity. No Job ID exists; GitHub Blob access remains unapproved.'
+  next_action: Provide a workspace-readable ZIP for Run 47026650336 / Artifact 15682369566 or
+    its local Library chunk manifest and all chunk paths, plus the existing VM deployment
+    route, existing QA_RUNNER_TOKEN Vault reference, and a port-scoped HTTPS 8443 route.
+    Do not allow the GitHub Blob domain or change public firewall/Tailscale ACL. Keep B010/B011
+    open and Goal V1.0 ACTIVE.
   parent_task_snapshot:
     id: YUJIAN_26KF_REAL_PRODUCTION_FULL_FLOW_TERMINAL_CLOSURE_P0_V1_3
     phase: P6
